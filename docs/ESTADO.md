@@ -2,18 +2,24 @@
 
 Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publicación.
 
-**Última actualización: 15 de noviembre de 2026 (escritorio 1.8.1).**
+**Última actualización: 2 de diciembre de 2026 (escritorio y web 1.8.1.1).**
 
 | Pieza | Versión publicada | Dónde | Notas |
 |---|---|---|---|
-| App de escritorio · macOS (actualizador) | **1.8.1** Labradorita (nativa 1.8.100), publicada el 15 nov · [release](https://github.com/santiagohzszmex/GBA-VISTA-seeitdifferently/releases/tag/workspace-v1.8.1-beta.1) | `latest-darwin.json` en la release `workspace-updates` de `GBA-VISTA-seeitdifferently` | Antes: 1.8.0 (12 nov). Beta sin notarización; paquetes firmados con la llave de Workspace |
-| App de escritorio · Windows (actualizador) | **1.8.1** Labradorita (nativa 1.8.100), publicada el 15 nov | `latest-windows.json` | Antes: 1.8.0 (12 nov). Actualización probada en un Windows real de CI: 1.6.6.3 → 1.8.100 conservando datos ([run 43752507904](https://github.com/santiagohzszmex/gba-workspace/actions/runs/43752507904)). Instalador sin Authenticode |
+| App de escritorio · macOS (actualizador) | **1.8.1.1** Labradorita (nativa 1.8.101), publicada el 21 nov · [release](https://github.com/santiagohzszmex/GBA-VISTA-seeitdifferently/releases/tag/workspace-v1.8.1.1-beta.1) | `latest-darwin.json` en la release `workspace-updates` de `GBA-VISTA-seeitdifferently` | Antes: 1.8.1 (15 nov). Beta sin notarización; paquetes firmados con la llave de Workspace |
+| App de escritorio · Windows (actualizador) | **1.8.1.1** Labradorita (nativa 1.8.101), publicada el 21 nov | `latest-windows.json` | Antes: 1.8.1 (15 nov). Prueba de actualización en Windows de CI ([run 44945681828](https://github.com/santiagohzszmex/gba-workspace/actions/runs/44945681828)). Instalador sin Authenticode |
 | Canal compartido (instalaciones antiguas) | 1.6.6.3 puente | `latest.json` (17 oct) | Lleva a las Mac antiguas a Lapislázuli |
 | Página pública de descargas | 1.5.0 base | `gba.software/workspace` (`public/gba/workspace/releases.json`) | Intencionalmente fija; los scripts de publicación exigen que no cambie |
-| Web | **1.8.1** (`3a24aeb`, 15 nov) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue automático desde `main`. Incluye 1.8.0 Labradorita |
+| Web | **1.8.1.1** (`main`, 21 nov) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue automático desde `main`. Incluye 1.8.0 Labradorita y 1.8.1 |
 | Pasarela de archivos (Worker `workspace-originals`) | 1.7.5 · versión `20d761b4` | `workspace-originals.gba-vista.workers.dev` | 11 nov: acepta `workspace.gba.software` (mismo código que `b49b83d0`). Antes: 1.7.0 (`937db032`, 17 oct) |
 | Base de datos (Supabase `wgihpztgwsovhykboyru`) | **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
+
+## 1.8.1.1 publicada (21 de noviembre)
+
+Corrección de Codex autorizada por Santiago: al asignar «Dirección de producción» se abre el paso para definir sus
+permisos delegados, motivo y vigencia (ver `docs/workspace/1.8.1.1-release.md`). Sin migraciones. Commit `b5b1199`,
+canales de Mac y Windows en 1.8.101. Anotado aquí el 2 de diciembre al preparar el traspaso a Codex (`AGENTS.md`).
 
 ## Escritorio 1.8.1 publicado (15 de noviembre)
 
