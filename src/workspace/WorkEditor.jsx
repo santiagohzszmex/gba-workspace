@@ -111,7 +111,7 @@ export default function WorkEditor({ task, data, actorId, api, command, onDirtyC
   const saveText = { saving: 'Guardando…', dirty: 'Cambios sin guardar', saved: `Borrador guardado · ${savedLabel(saved?.updated_at)}`, new: 'Tu borrador', error: 'Cambios pendientes de guardar. Reintenta con Guardar borrador.' }[saveState];
   const cannotSend = !permissions['content.request_review'];
   const readOnly = task.state === 'review' ? { tone: 'wait', Icon: Hourglass, text: 'Enviaste esta versión a revisión. Aquí verás si el responsable solicita cambios o acepta el documento.' }
-    : ['area_approved','in_qa','qa_approved','published','archived'].includes(task.state) ? { tone: 'ok', Icon: CheckCircle2, text: 'Esta versión ya fue aceptada. Puedes consultarla en Documentos.' }
+    : ['area_approved','in_qa','qa_approved','published','archived'].includes(task.state) ? { tone: 'ok', Icon: CheckCircle2, text: 'Esta versión ya fue aceptada. Puedes consultarla en la Biblioteca.' }
     : !permissions['content.edit_assigned'] ? { tone: 'idle', Icon: Lock, text: 'Tu cargo no permite editar este trabajo. Puedes consultarlo en modo de lectura.' }
     : { tone: 'idle', Icon: Lock, text: 'Este trabajo no se puede editar en su estado actual.' };
   return <ReferenceSplit open={referenceOpen} project={data.projects.find(item => item.id === task.project_id)} data={data} onClose={() => setReferenceOpen(false)} task={task} initialReferenceId={referenceTarget}><section className="gw-wk-sheet" aria-label={`Trabajo: ${task.title}`}>

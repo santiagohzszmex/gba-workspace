@@ -19,6 +19,11 @@ import SaveNotice from '../workspace/SaveNotice';
 import { originalMime } from '../workspace/referenceModel';
 import { uploadReferenceOriginal } from '../workspace/referenceAssets';
 import { WorkspaceNavigation, EditionTabs, EditionNavigation } from '../workspace/WorkspaceNavigation';
+import ProductionHome from '../workspace/ProductionHome';
+import { UnitContext } from '../workspace/UnitContext';
+import TeamWelcome from '../workspace/TeamWelcome';
+import '../workspace/productionHome.css';
+import { visibleSections } from '../workspace/homeModel.mjs';
 import { DEMO_ACTORS, createWorkflowDemo, demoPermissions, workflowDemoData, runWorkflowDemo, demoNotifications } from '../workspace/workflowDemo';
 import { rpc } from '../workspace/ui';
 import '../workspace/workspace.css';
@@ -31,7 +36,7 @@ import {clearImageCache} from '../workspace/images/originalCache.mjs';
 
 const EMPTY = { projects: [], areas: [], tasks: [], members: [], events: [], audit: [], versions: [], comments: [], assignments: [], grants: [], delegations: [], approvedDocuments: [], references: [], referenceStorage: {}, areaPermissions: {}, taskPermissions: {} };
 function savedMessage(action, payload) {
-  if (action === 'task.transition' && payload.state === 'area_approved') return payload.video ? 'Video aprobado por el área. Continúa con QA.' : payload.image ? 'Imagen aprobada por el área. Continúa con QA.' : 'Documento aceptado. Ya está disponible en Documentos.';
+  if (action === 'task.transition' && payload.state === 'area_approved') return payload.video ? 'Video aprobado por el área. Continúa con QA.' : payload.image ? 'Imagen aprobada por el área. Continúa con QA.' : 'Documento aceptado. Ya está disponible en la Biblioteca.';
   return ({'member.save':'Acceso del integrante guardado.','grant.save':'Rol y alcance guardados. Puedes realizar otra asignación.','assignment.save':'Función organizacional guardada.','delegation.save':'Delegación registrada con su vigencia.','grant.revoke':'Rol revocado.','delegation.revoke':'Delegación revocada.','task.assign':'Asignación guardada.','project.save':'Producción guardada.','project.create':'Producción creada. Añade sus referencias y asignaciones.','event.save':'Evento guardado en el calendario.'})[action] || 'Cambios guardados en Workspace.';
 }
 const TABLES = { projects: 'workspace_projects', areas: 'workspace_areas', tasks: 'workspace_deliverables', events: 'workspace_events', audit: 'workspace_audit', assignments: 'workspace_assignments', grants: 'workspace_access_grants', delegations: 'workspace_delegations' };
@@ -58,6 +63,8 @@ export default function Workspace({ previewMode = false }) {
   const demoState = useRef(null), imageDemoModule=useRef(null), videoDemoModule=useRef(null);
   const lapisPreview=previewMode && import.meta.env.DEV && new URLSearchParams(location.search).get('lapis-preview')==='1';
   const videoPreview=previewMode && import.meta.env.DEV && new URLSearchParams(location.search).get('video-preview')==='1';
+  // 1.8.5: «&sin-equipo=1» muestra la bienvenida de quien todavía no pertenece a una unidad.
+  const noTeamPreview=previewMode && import.meta.env.DEV && new URLSearchParams(location.search).get('sin-equipo')==='1';
   const viewDemo=(state,person,id)=>({...workflowDemoData(state,person,id),images:lapisPreview&&imageDemoModule.current?imageDemoModule.current.imageDemoBundle(state,person,id):{enabled:false},video:videoPreview&&videoDemoModule.current?videoDemoModule.current.videoDemoBundle(state,person,id):{enabled:false},ultramar:state.ultramar||{enabled:true,snapshots:{},versions:{}}});
   if (previewMode && !demoState.current) { demoState.current = createWorkflowDemo(); if(import.meta.env.DEV && new URLSearchParams(location.search).get('closed-preview')==='1')demoState.current.projects[0].status='closed'; }
   const actor = DEMO_ACTORS[demoActorKey];
@@ -78,7 +85,7 @@ export default function Workspace({ previewMode = false }) {
         if(videoPreview){videoDemoModule.current ||= await import('../workspace/video/videoDemo');videoDemoModule.current.initializeVideoDemo(demoState.current);}
         if(seq!==generation.current)return;
         const id = selectedEdition(demoState.current.projects.filter(item=>actor.projects.includes(item.id)),projectId,requestedScreen);
-        setContext({ units: [{ id: 'gimg-demo', name: 'GIMG' }], platform_owner: actor.platformOwner === true, keynotes_access: actor.keynotesAccess === true });
+        setContext({ units: noTeamPreview ? [] : [{ id: 'gimg-demo', name: 'GIMG' }], platform_owner: actor.platformOwner === true, keynotes_access: actor.keynotesAccess === true });
         setUnitId('gimg-demo'); setProjectId(id);
         const next = viewDemo(demoState.current, actor, id);
         setRemovedEditions(demoState.current.projects.filter(item=>item.deleted_at && actor.projects.includes(item.id) && demoPermissions(actor,item.id)['project.archive']));
@@ -426,21 +433,24 @@ export default function Workspace({ previewMode = false }) {
   const { canAssign, canReview } = editionCapabilities(data);
   const canTeam = Boolean(data.team?.areas?.length);
   const canWork = Boolean(context?.units?.length) || Boolean(data.support?.creation_areas?.length || data.support?.documents?.length) || data.tasks.some(item => item.project_id === projectId && taskIsMine(item, userId)) || Object.values(data.areaPermissions || {}).some(item => item['content.create'] || item['task.create']);
-  const defaultSection = initialSection(data, projectId, userId);
-  const visibleSection = section === 'auto' || section === 'assignments' && !canAssign || section === 'reviews' && !canReview ? defaultSection : section;
+  // 1.8.5: cada producción abre en «Inicio»; la sección donde suele trabajar cada persona queda como «Empieza aquí».
+  const recommendedSection = initialSection(data, projectId, userId);
+  const sections = visibleSections({ canWork, canAssign, canReview, canTeam });
+  const visibleSection = section === 'auto' || section === 'assignments' && !canAssign || section === 'reviews' && !canReview ? 'home' : section;
   const visibleProjects=editionsForScreen(data.projects,screen);
   const displayedProject=visibleProjects.some(p=>p.id===projectId)?project:null;
   const unitName = context?.units?.find(unit => unit.id === unitId)?.name || 'GBA';
 
-  return <DocumentContext.Provider value={documentContext}><div className="gw gw-editions">
+  return <UnitContext.Provider value={context?.units?.find(unit => unit.id === unitId)?.name || ''}><DocumentContext.Provider value={documentContext}><div className="gw gw-editions">
     <WorkspaceNavigation screen={screen} onScreenChange={selectScreen} context={context} unitName={unitName} name={previewMode ? actor.name : user?.nombre_publico || user?.nombre || 'GBA ID'} loading={loading || busy} onRefresh={() => navigate(() => void load())} previewMode={previewMode} blocked={Boolean(pendingNavigation)} closedCount={editionsForScreen(data.projects,'closed').length} notifications={<Notifications key={userId} actorId={userId} previewMode={previewMode} previewItems={previewMode ? demoNotifications(demoState.current,actor) : []} onOpen={openNotification} blocked={loading || busy || Boolean(pendingNavigation)}/>} />
     <main className="gw-main" aria-hidden={Boolean(pendingNavigation) || undefined}>
       {previewMode && <div className="gw-demo-flow"><span>Demostración local · prueba el flujo sin modificar datos reales.</span><label>Ver como<select value={demoActorKey} disabled={busy} onChange={event => { const next = event.target.value; if (next === demoActorKey) return; navigate(() => { setDemoActorKey(next); setSection('auto'); setSelectedId(''); setLoading(true); setData(EMPTY); setNotice(''); }); }}>{Object.entries(DEMO_ACTORS).map(([key, value]) => <option key={key} value={key}>{value.name}</option>)}</select></label></div>}
       {screen === 'keynotes' && context?.keynotes_access ? <KeynotesWorkspace previewMode={previewMode} /> : screen === 'settings' ? <WorkspaceSettings context={context} data={data} permissions={permissions} command={command} busy={disabled || previewMode} loading={loading} unitId={unitId} projectId={projectId} onUnitChange={selectUnit} onProjectChange={selectProject} previewMode={previewMode} onNotice={setNotice} actorId={userId} peopleCommand={peopleCommand} removedEditions={removedEditions} onRemoveEdition={(...args)=>changeEditionRemoval('project.remove',...args)} onRestoreEdition={item=>changeEditionRemoval('project.restore',item)} /> : <>
-        {visibleProjects.length > 0 && <EditionTabs projects={visibleProjects} selectedId={projectId} onSelect={selectProject} busy={busy} closed={screen==='closed'} />}
-        {loading ? <p className="gw-loading" role="status">Abriendo producción…</p> : !context?.units?.length ? <div className="gw-empty"><h2>Tu equipo está por comenzar.</h2><p>Dirección debe incorporar tu GBA ID y asignarte permisos para una unidad. Una licencia de escritorio no concede acceso editorial.</p></div> : !displayedProject ? <div className="gw-empty"><h2>{screen==='closed'?'Todavía no hay producciones cerradas.':'No hay producciones de trabajo disponibles.'}</h2><p>{screen==='closed'?'Las producciones cerradas aparecerán aquí para consulta, según tus accesos.':'Las producciones cerradas se conservan en la sección Cerradas.'}</p>{screen!=='closed' && editionsForScreen(data.projects,'closed').length>0 && <button type="button" onClick={()=>selectScreen('closed')}>Ver producciones cerradas</button>}{permissions['project.create'] && <button type="button" onClick={() => setScreen('settings')}>Ir a Configuración</button>}</div> : <section role="tabpanel" id="workspace-edition-panel" aria-labelledby={`workspace-edition-${projectId}`} tabIndex={0}>
+        {visibleProjects.length > 0 && context?.units?.length > 0 && <EditionTabs projects={visibleProjects} selectedId={projectId} onSelect={selectProject} busy={busy} closed={screen==='closed'} />}
+        {loading ? <p className="gw-loading" role="status">Abriendo producción…</p> : !context?.units?.length ? <TeamWelcome handle={previewMode ? demoActorKey : user?.nombre} name={previewMode ? actor.name : user?.nombre_publico || user?.nombre} busy={loading || busy} onRefresh={() => navigate(() => void load())} /> : !displayedProject ? <div className="gw-empty"><h2>{screen==='closed'?'Todavía no hay producciones cerradas.':'No hay producciones de trabajo disponibles.'}</h2><p>{screen==='closed'?'Las producciones cerradas aparecerán aquí para consulta, según tus accesos.':'Las producciones cerradas se conservan en la sección Cerradas.'}</p>{screen!=='closed' && editionsForScreen(data.projects,'closed').length>0 && <button type="button" onClick={()=>selectScreen('closed')}>Ver producciones cerradas</button>}{permissions['project.create'] && <button type="button" onClick={() => setScreen('settings')}>Ir a Configuración</button>}</div> : <section role="tabpanel" id="workspace-edition-panel" aria-labelledby={`workspace-edition-${projectId}`} tabIndex={0}>
           {isClosedEdition(project) ? <ClosedEdition key={`${project.id}-${notificationTarget?.id||notificationTarget?.reference_id||notificationTarget?.deliverable_id||notificationTarget?.support_id||notificationTarget?.delivery_id||''}`} unitId={unitId} inboxApi={previewMode?undefined:inboxApi} project={project} data={data} actorId={userId} permissions={permissions} imageApi={imageApi} videoApi={videoApi} workApi={workApi} initialTarget={notificationTarget} initialTaskId={notificationTarget?.deliverable_id} onSettings={()=>selectScreen('settings')}/> : <>
           <EditionNavigation section={visibleSection} onSelect={selectSection} canAssign={canAssign} canReview={canReview} canWork={canWork} canTeam={canTeam} />
+          {visibleSection === 'home' && <ProductionHome key={project.id} project={project} data={data} actorId={userId} sections={sections} recommended={recommendedSection} onSection={selectSection} onPick={pick} />}
           {visibleSection === 'work' && <PersonalWork ultramarApi={ultramarApi} key={`${project.id}-${userId}`} initialSupportId={selectedSupportId} initialDeliveryId={notificationTarget?.delivery_id} initialAnchorId={notificationTarget?.anchor_id} initialImageNoteId={notificationTarget?.image_note_id} initialImageVersionId={notificationTarget?.image_version_id} imageApi={imageApi} videoApi={videoApi} inboxApi={previewMode ? undefined : inboxApi} unitId={unitId} supportApi={supportApi} project={project} data={data} task={task} actorId={userId} command={command} api={workApi} previewMode={previewMode} busy={disabled} onPick={item => pick(item, 'work')} onDirtyChange={setHasDraft} onReference={() => selectSection('documents')} referenceApi={referenceApi} />}
           {visibleSection === 'team' && <TeamWorkspace project={project} data={data} actorId={userId} onOpenTask={item=>pick(item,taskIsMine(item,userId)?'work':data.taskPermissions?.[item.id]?.['task.assign']?'assignments':'reviews')} onOpenDocument={item=>navigate(()=>{if(item.document_kind){setSelectedSupportId(item.id);setSection('work');}else{setNotificationTarget({reference_id:item.id});setSection('documents');}})}/>}
           {visibleSection === 'assignments' && <AreaAssignments ultramarApi={ultramarApi} imageApi={imageApi} videoApi={videoApi} project={project} data={data} task={task} command={command} busy={disabled} onPick={item => pick(item, 'assignments')} onReview={item => pick(item, 'reviews')} referenceApi={referenceApi} />}
@@ -454,5 +464,5 @@ export default function Workspace({ previewMode = false }) {
     </main>
     <SaveNotice message={notice} onDismiss={() => setNotice('')} />
     {pendingNavigation && <DraftExitDialog onStay={() => setPendingNavigation(null)} onDiscard={() => { const next = pendingNavigation; setPendingNavigation(null); setHasDraft(false); next(); }} />}
-  </div></DocumentContext.Provider>;
+  </div></DocumentContext.Provider></UnitContext.Provider>;
 }

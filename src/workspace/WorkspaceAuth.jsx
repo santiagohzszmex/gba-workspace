@@ -63,7 +63,7 @@ export default function WorkspaceAuth({productName = 'Workspace'}) {
     <header className="wa-header"><div className="wa-brand"><img src={workspaceIcon} alt="" width="36" height="36" /><span>{productName}</span></div><span className="wa-byline">GBA Forge</span></header>
     <section className="wa-card">
       <img className="wa-icon" src={workspaceIcon} alt="" width="88" height="88" />
-      <p className="wa-eyebrow">{productName === 'Mothership' ? 'ADMINISTRACIÓN DE GBA' : 'EL ESPACIO DE TRABAJO DE GIMG'}</p>
+      <p className="wa-eyebrow">{productName === 'Mothership' ? 'ADMINISTRACIÓN DE GBA' : 'EL ESPACIO DE TRABAJO DE TU EQUIPO'}</p>
       <h1 id="workspace-access-title">{recovering ? 'Recupera tu acceso.' : registering ? 'Crea tu GBA ID.' : `Bienvenido a ${productName}.`}</h1>
       <p className="wa-intro">{recovering ? 'Usa el código o la frase que guardaste al crear tu GBA ID y elige un nuevo PIN.' : registering ? 'Una misma cuenta para GBA y Workspace. Elige tu nombre y un PIN de 4 dígitos; no necesitas correo.' : 'Entra con tu GBA ID para continuar con tu equipo.'}</p>
       {!recovering && <div className="wa-modes" role="group" aria-label="Acceso con GBA ID"><button type="button" disabled={busy} aria-pressed={!registering} onClick={() => changeMode('login')}>Iniciar sesión</button><button type="button" disabled={busy} aria-pressed={registering} onClick={() => changeMode('register')}>Crear GBA ID</button></div>}
@@ -72,7 +72,7 @@ export default function WorkspaceAuth({productName = 'Workspace'}) {
           <label className="wa-field" htmlFor="workspace-gba-id">Tu GBA ID
             <input ref={nameInput} id="workspace-gba-id" name="username" autoComplete="username" type="text" maxLength={65} autoCapitalize="none" spellCheck="false" required value={handle} onChange={event => setHandle(event.target.value)} placeholder="Tu nombre o @usuario" aria-describedby="workspace-account-help" />
           </label>
-          <p id="workspace-account-help" className="wa-field-help">{recovering ? 'El mismo nombre que usas para iniciar sesión.' : registering ? 'Si ya te postulaste a GIMG o tienes una cuenta de GBA, inicia sesión con ella.' : 'Si te postulaste a GIMG, usa el nombre de esa cuenta.'}</p>
+          <p id="workspace-account-help" className="wa-field-help">{recovering ? 'El mismo nombre que usas para iniciar sesión.' : registering ? 'Si ya tienes una cuenta de GBA (también si la creaste al postularte), inicia sesión con ella.' : 'Usa el nombre de tu cuenta de GBA, también si la creaste al postularte.'}</p>
           <div className="wa-field"><label htmlFor="workspace-pin">{recovering ? 'Nuevo PIN' : registering ? 'Elige tu PIN' : 'Tu PIN'}</label>
             <span className="wa-pin"><input id="workspace-pin" name="password" type={showPin ? 'text' : 'password'} inputMode="numeric" pattern="[0-9]{4}" minLength={4} maxLength={4} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required value={pin} onChange={event => setPin(event.target.value.replace(/\D/g, '').slice(0, 4))} aria-describedby="workspace-pin-help" /><button type="button" onClick={() => setShowPin(current => !current)} aria-label={showPin ? 'Ocultar PIN' : 'Mostrar PIN'} aria-pressed={showPin}>{showPin ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}</button></span>
           </div>

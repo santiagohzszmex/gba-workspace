@@ -69,7 +69,7 @@ export const CARGOS = [
     "accessRole": "gimg_direction",
     "assignmentRole": "direction",
     "scope": "unit",
-    "scopeText": "Toda la unidad GIMG",
+    "scopeText": "Toda la unidad",
     "expiry": "none",
     "notice": "Este cargo no vence y da la aprobación final. Confirma que sea la persona correcta."
   },
@@ -79,7 +79,7 @@ export const CARGOS = [
     "accessRole": "gimg_production_lead",
     "assignmentRole": "production",
     "scope": "unit",
-    "scopeText": "Toda la unidad GIMG durante el ciclo activo",
+    "scopeText": "Toda la unidad durante el ciclo activo",
     "expiry": "optional"
   },
   {
@@ -88,7 +88,7 @@ export const CARGOS = [
     "accessRole": "gimg_workspace_coordinator",
     "assignmentRole": "production",
     "scope": "unit",
-    "scopeText": "Toda la unidad GIMG durante el ciclo activo",
+    "scopeText": "Toda la unidad durante el ciclo activo",
     "expiry": "optional",
     "notice": "Sólo puede apoyar altas que Dirección ya autorizó, mediante delegación.",
     "needsProject": true
@@ -150,7 +150,7 @@ export const CARGOS = [
     "accessRole": "gimg_quality_manager",
     "assignmentRole": "qa",
     "scope": "unit",
-    "scopeText": "Proyectos activos de GIMG",
+    "scopeText": "Proyectos activos de la unidad",
     "expiry": "optional",
     "needsProject": true
   },

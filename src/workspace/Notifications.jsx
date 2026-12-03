@@ -5,9 +5,11 @@ import {createNotificationInbox} from './notificationInbox.mjs';
 import {closeReadDeviceNotices,nativeWorkspace} from './devicePush.mjs';
 import DeviceNotifications from './DeviceNotifications';
 import { dateLabel } from './gimgModel';
+import { useUnitName } from './UnitContext';
 const isMention = item => ['mention','support.mention'].includes(item.event_type) || item.event_type==='document.received' && Boolean(item.anchor_id);
 
 export default function Notifications({ actorId, previewMode, previewItems = [], onOpen, blocked }) {
+  const unitName = useUnitName();
   const [open,setOpen]=useState(()=>!previewMode&&new URLSearchParams(location.search).has('device-notifications')), [unreadOnly,setUnreadOnly]=useState(false),[mentionsOnly,setMentionsOnly]=useState(false);
   const [inbox,setInbox]=useState({items:[],unread_count:0,error:'',reading:false}), [previewRead,setPreviewRead]=useState([]);
   const controller=useRef(null), trigger=useRef(null), panel=useRef(null),deepLink=useRef(false);
@@ -52,7 +54,7 @@ export default function Notifications({ actorId, previewMode, previewItems = [],
       {message&&<p className="gw-notification-status" role="status">{message}</p>}
       <DeviceNotifications key={actorId} actorId={actorId} previewMode={previewMode}/>
       <div className="gw-notification-list">{items.filter(item=>(!unreadOnly || !item.read_at) && (!mentionsOnly || isMention(item))).map(item=><article key={item.id} className={!item.read_at ? 'gw-notification-unread' : ''}><button type="button" disabled={reading} onClick={()=>visit(item)}><strong>{item.title}</strong><span>{item.body}</span><small>{(item.project_title || item.edition_title) ? `${item.project_title || item.edition_title} · ` : ''}{dateLabel(item.created_at)}</small>{!item.read_at && <span className="gw-sr-only">Sin leer</span>}</button>{!item.read_at&&<button className="gw-notification-mark" type="button" disabled={reading} aria-label={`Marcar como leída: ${item.title}`} onClick={()=>void mark(item)}><CheckCheck size={15}/>Marcar como leída</button>}</article>)}{!items.some(item=>(!unreadOnly || !item.read_at) && (!mentionsOnly || isMention(item))) && <p className="gw-notification-empty">{mentionsOnly ? 'Todavía no tienes menciones en este alcance.' : unreadOnly ? 'No tienes notificaciones pendientes.' : 'Aquí aparecerán tus asignaciones, revisiones y avisos de tus producciones.'}</p>}</div>
-      <footer>Los avisos corresponden a tus funciones y accesos vigentes en GIMG.</footer>
+      <footer>Los avisos corresponden a tus funciones y accesos vigentes en {unitName}.</footer>
     </aside>}
   </div>;
 }

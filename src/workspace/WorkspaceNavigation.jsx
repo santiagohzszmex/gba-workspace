@@ -2,8 +2,7 @@ import React, { useRef } from 'react';
 import { BookOpen, Layers, Settings, RefreshCw, Archive } from 'lucide-react';
 import workspaceIcon from '../../src-tauri/icons/64x64.png';
 import { productionTag } from './productionKinds.mjs';
-
-const EDITION_SECTIONS = { work: 'Mi trabajo', assignments: 'Asignaciones', reviews: 'Revisión', documents: 'Documentos', team: 'Equipo', calendar: 'Calendario' };
+import { EDITION_SECTIONS, visibleSections } from './homeModel.mjs';
 
 export function WorkspaceNavigation({ screen, onScreenChange, context, unitName, name, loading, onRefresh, previewMode, blocked, notifications, closedCount = 0 }) {
   return <header className="gw-topbar" aria-hidden={blocked || undefined}>
@@ -53,6 +52,6 @@ export function EditionTabs({ projects, selectedId, onSelect, busy, closed = fal
 
 export function EditionNavigation({ section, onSelect, canAssign, canReview, canWork, canTeam = false }) {
   return <nav className="gw-section-nav" aria-label="Trabajo de la producción">
-    {Object.entries(EDITION_SECTIONS).filter(([id]) => (id !== 'work' || canWork) && (id !== 'assignments' || canAssign) && (id !== 'reviews' || canReview) && (id !== 'team' || canTeam)).map(([id, label]) => <button type="button" key={id} aria-current={section === id ? 'page' : undefined} onClick={() => onSelect(id)}>{label}</button>)}
+    {visibleSections({ canWork, canAssign, canReview, canTeam }).map(id => <button type="button" key={id} aria-current={section === id ? 'page' : undefined} onClick={() => onSelect(id)}>{EDITION_SECTIONS[id]}</button>)}
   </nav>;
 }
