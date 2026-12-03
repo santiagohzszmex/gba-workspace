@@ -25,19 +25,3 @@
 .gw-home-guide span{font-size:13px;color:var(--wk-muted)}
 @media (max-width:720px){.gw-home .gw-wk-head{flex-direction:column;align-items:flex-start}.gw-home-grid{grid-template-columns:1fr}}
 
-/* Workspace 1.8.5 · Bienvenida sin equipo */
-.gw-welcome{max-width:620px;margin:40px auto;padding:28px;border:1px solid #e2e2e9;border-radius:16px;background:#fff;color:#3c3c45}
-.gw .gw-welcome h2{margin:2px 0 8px;font-size:24px;letter-spacing:-.5px;color:#27272b}
-.gw-welcome-eyebrow{margin:0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7b7b85}
-.gw-welcome-intro{margin:0 0 18px;font-size:14px;line-height:1.55}
-.gw-welcome-id{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:0 0 18px;border-radius:12px;background:#f6f6f9}
-.gw-welcome-id span{display:block;font-size:12px;color:#6b6b76}.gw-welcome-id strong{font-size:18px;color:#27272b;overflow-wrap:anywhere}
-.gw-welcome-id button,.gw-welcome-actions button{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid #d6d6de;border-radius:8px;background:#fff;font-size:13px;font-weight:600;color:#363640;cursor:pointer}
-.gw-welcome-steps{margin:0 0 18px;padding:0;list-style:none;display:grid;gap:12px;counter-reset:gw-step}
-.gw-welcome-steps li{position:relative;padding-left:38px;counter-increment:gw-step}
-.gw-welcome-steps li::before{content:counter(gw-step);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:50%;background:#ececf1;color:#363640;font-size:13px;font-weight:700;display:grid;place-items:center}
-.gw-welcome-steps li strong{display:block;color:#27272b}.gw-welcome-steps li span{font-size:13px;color:#6b6b76}
-.gw-welcome-actions{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
-.gw-welcome-actions .gw-welcome-primary{background:#363640;border-color:#363640;color:#fff}
-.gw-welcome-note{margin:0;font-size:12px;color:#6b6b76}
-@media (max-width:720px){.gw-welcome{margin:16px 0;padding:20px}.gw-welcome-id{flex-direction:column;align-items:flex-start}}

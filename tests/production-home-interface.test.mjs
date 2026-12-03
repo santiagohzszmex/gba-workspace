@@ -6,7 +6,7 @@ let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++;};const ok=(v,m
 
 const folder=await fs.mkdtemp(path.resolve('release-candidates','workspace-185-home-'));
 try{
- await build({stdin:{contents:"export * from './src/workspace/homeModel.mjs';export {default as ProductionHome} from './src/workspace/ProductionHome.jsx';export {default as TeamWelcome} from './src/workspace/TeamWelcome.jsx';export {EditionNavigation} from './src/workspace/WorkspaceNavigation.jsx';export {UnitContext,useUnitName} from './src/workspace/UnitContext.jsx';",resolveDir:process.cwd(),sourcefile:'home-entry.jsx',loader:'jsx'},outfile:path.join(folder,'home.js'),bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty','.png':'dataurl'},define:{'import.meta.env':JSON.stringify({VITE_SUPABASE_URL:'https://fixture.supabase.co',VITE_SUPABASE_ANON_KEY:'fixture-local-only',DEV:false})},logLevel:'error'});
+ await build({stdin:{contents:"export * from './src/workspace/homeModel.mjs';export * from './src/workspace/onboardingModel.mjs';export {default as ProductionHome} from './src/workspace/ProductionHome.jsx';export {default as TeamWelcome} from './src/workspace/TeamWelcome.jsx';export {EditionNavigation} from './src/workspace/WorkspaceNavigation.jsx';export {UnitContext,useUnitName} from './src/workspace/UnitContext.jsx';",resolveDir:process.cwd(),sourcefile:'home-entry.jsx',loader:'jsx'},outfile:path.join(folder,'home.js'),bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty','.png':'dataurl'},define:{'import.meta.env':JSON.stringify({VITE_SUPABASE_URL:'https://fixture.supabase.co',VITE_SUPABASE_ANON_KEY:'fixture-local-only',DEV:false})},logLevel:'error'});
  const m=await import(pathToFileURL(path.join(folder,'home.js')));
  const render=(c,p)=>renderToStaticMarkup(React.createElement(c,p));
 
@@ -55,12 +55,30 @@ try{
  const reader=render(m.ProductionHome,{project:{...project,kind:'video'},data,actorId:'u9',sections:['home','documents','calendar'],recommended:'documents',onSection:()=>{},onPick:()=>{},now});
  ok(!/Lo que te toca|Espera tu revisión|Sin persona asignada/.test(reader)&&/Fechas límite/.test(reader)&&/Inicio de la producción/.test(reader)&&/Video y animación/.test(reader));
 
- // Bienvenida sin equipo: muestra el GBA ID para pedir la invitación; no promete crear equipos.
- const welcome=render(m.TeamWelcome,{handle:'ana',name:'Ana',onRefresh:()=>{}});
- ok(/Hola, Ana\. Te damos la bienvenida\./.test(welcome)&&/<strong>@ana<\/strong>/.test(welcome)&&/Copiar/.test(welcome));
- ok(/Comparte tu GBA ID/.test(welcome)&&/Ya me invitaron, actualizar/.test(welcome)&&/no te une a un equipo/.test(welcome));
- ok(!/GIMG|crear (un|tu) equipo/i.test(welcome));
- ok(!/Tu GBA ID/.test(render(m.TeamWelcome,{onRefresh:()=>{}})));
+ // Bienvenida por pasos sin equipo: saludo, perfil, recorrido adaptado y siguiente paso con el GBA ID.
+ eq(m.STEPS,['hello','profile','tour','next']);
+ eq(Object.keys(m.PROFILES),['student','teacher','freelance','studio','company']);
+ ok(Object.values(m.PROFILES).every(p=>p.label&&p.tagline&&p.example&&p.who&&p.highlights.length===3));
+ eq(m.TOUR.map(t=>t.id),['plan','create','review','library']);ok(/tu proyecto de clase/.test(m.TOUR[0].text(m.PROFILES.student.example)));
+ const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
+ eq(m.readOnboarding(storage,'u1'),null);m.writeOnboarding(storage,'u1',{profile:'teacher',done:true});
+ eq(m.readOnboarding(storage,'u1'),{profile:'teacher',done:true});eq(m.readOnboarding(storage,'u2'),null,'cada cuenta por separado');
+ m.writeOnboarding(storage,'u1',{profile:'otro',done:true});eq(m.readOnboarding(storage,'u1').profile,'teacher','perfil desconocido no se guarda');
+ store.set(m.onboardingKey('u3'),'{roto');eq(m.readOnboarding(storage,'u3'),null);m.writeOnboarding(storage,'u1',null);eq(m.readOnboarding(storage,'u1'),null);
+ m.writeOnboarding({setItem(){throw Error('lleno');}},'u1',{profile:'student'});checks++;
+ const hello=render(m.TeamWelcome,{userId:'u1',handle:'ana',name:'Ana',onRefresh:()=>{}});
+ ok(/Hola, Ana\./.test(hello)&&/>Empezar/.test(hello)&&/Saltar introducción/.test(hello)&&/aria-label="Paso 1 de 4"/.test(hello)&&!/@ana/.test(hello),'empieza por el saludo');
+ const profiles=render(m.TeamWelcome,{userId:'u1',onRefresh:()=>{},initialStep:'profile'});
+ ok(/¿Qué te trae a Workspace\?/.test(profiles)&&/role="radiogroup"/.test(profiles)&&(profiles.match(/role="radio"/g)||[]).length===5&&/Estudiante/.test(profiles)&&/Docente o escuela/.test(profiles));
+ ok(/Continuar<svg[^]*?<\/button>/.test(profiles)&&/disabled=""[^>]*>Continuar/.test(profiles),'no avanza sin elegir');
+ const tour=render(m.TeamWelcome,{userId:'u1',onRefresh:()=>{},initialStep:'tour',initialProfile:'student'});
+ ok(/Paso 3 de 4 · Estudiante/.test(tour)&&/Ve en un solo lugar qué te toca/.test(tour)&&/role="tablist"/.test(tour)&&/tu proyecto de clase/.test(tour)&&/Siguiente etapa/.test(tour));
+ const next=render(m.TeamWelcome,{userId:'u1',handle:'@ana',name:'Ana',onRefresh:()=>{},initialStep:'next',initialProfile:'teacher'});
+ ok(/Únete a tu equipo/.test(next)&&/<strong>@ana<\/strong>/.test(next)&&/Copiar/.test(next)&&/quien ya administra Workspace en tu escuela/.test(next)&&/Ya me invitaron, actualizar/.test(next));
+ ok(/todavía no se pueden crear desde aquí/.test(next)&&/no te une a un equipo/.test(next)&&!/Saltar introducción/.test(next),'honesta: no promete crear espacios');
+ ok(!/espacio propio/.test(render(m.TeamWelcome,{userId:'u1',onRefresh:()=>{},initialStep:'next',initialProfile:'student'})));
+ ok(!/Tu GBA ID/.test(render(m.TeamWelcome,{onRefresh:()=>{},initialStep:'next'})));
+ for(const html of [hello,profiles,tour,next])ok(!/GIMG/.test(html));
 
  // Nombre de la unidad para los textos.
  const Probe=()=>React.createElement('span',null,m.useUnitName());
