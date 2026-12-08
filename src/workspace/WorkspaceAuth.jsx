@@ -1,12 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { authenticateGbaId } from '../auth/identityGateway';
 import { workspaceIdentityRequest } from '../auth/workspaceIdentity.mjs';
 import workspaceIcon from '../../src-tauri/icons/128x128.png';
 import './workspaceAuth.css';
 
-export default function WorkspaceAuth({productName = 'Workspace'}) {
-  const [mode, setMode] = useState('login');
+export default function WorkspaceAuth({productName = 'Workspace', initialMode = 'login', registrationProfile, onRegistrationStart, onBack, onAuthenticated, preview = false}) {
+  const [mode, setMode] = useState(initialMode);
   const [handle, setHandle] = useState('');
   const [pin, setPin] = useState('');
   const [recovery, setRecovery] = useState('');
@@ -22,6 +22,10 @@ export default function WorkspaceAuth({productName = 'Workspace'}) {
   const registering = mode === 'register';
 
   function changeMode(nextMode) {
+    if (nextMode === 'register' && onRegistrationStart && !registrationProfile) {
+      onRegistrationStart();
+      return;
+    }
     setMode(nextMode);
     setPin('');
     setRecovery('');
@@ -35,7 +39,7 @@ export default function WorkspaceAuth({productName = 'Workspace'}) {
 
   async function submit(event) {
     event.preventDefault();
-    if (submitting.current) return;
+    if (preview || submitting.current) return;
     setError('');
     let request;
     try {
@@ -47,7 +51,8 @@ export default function WorkspaceAuth({productName = 'Workspace'}) {
     submitting.current = true;
     setBusy(true);
     try {
-      await authenticateGbaId(request.action, request.handle, request.pin, request.recovery);
+      const session = await authenticateGbaId(request.action, request.handle, request.pin, request.recovery);
+      onAuthenticated?.(session.user?.id, request.action);
       setRecovery('');
     } catch (failed) {
       setError(failed.message || 'No pudimos entrar. Revisa tus datos e inténtalo de nuevo.');
@@ -59,20 +64,22 @@ export default function WorkspaceAuth({productName = 'Workspace'}) {
     }
   }
 
-  return <main className="wa" aria-labelledby="workspace-access-title">
-    <header className="wa-header"><div className="wa-brand"><img src={workspaceIcon} alt="" width="36" height="36" /><span>{productName}</span></div><span className="wa-byline">GBA Forge</span></header>
+  return <main className={onBack ? 'wa wa-onboarding' : 'wa'} aria-labelledby="workspace-access-title">
+    <header className="wa-header"><div className="wa-brand"><img src={workspaceIcon} alt="" width="36" height="36" /><span>{productName}</span></div>{onBack ? <button type="button" className="wa-back" onClick={onBack} disabled={busy}><ArrowLeft size={16} aria-hidden="true" />Volver a la bienvenida</button> : <span className="wa-byline">GBA Forge</span>}</header>
     <section className="wa-card">
       <img className="wa-icon" src={workspaceIcon} alt="" width="88" height="88" />
-      <p className="wa-eyebrow">{productName === 'Mothership' ? 'ADMINISTRACIÓN DE GBA' : 'EL ESPACIO DE TRABAJO DE TU EQUIPO'}</p>
+      <p className="wa-eyebrow">{productName === 'Mothership' ? 'ADMINISTRACIÓN DE GBA' : 'ACCESO CON GBA ID'}</p>
       <h1 id="workspace-access-title">{recovering ? 'Recupera tu acceso.' : registering ? 'Crea tu GBA ID.' : `Bienvenido a ${productName}.`}</h1>
-      <p className="wa-intro">{recovering ? 'Usa el código o la frase que guardaste al crear tu GBA ID y elige un nuevo PIN.' : registering ? 'Una misma cuenta para GBA y Workspace. Elige tu nombre y un PIN de 4 dígitos; no necesitas correo.' : 'Entra con tu GBA ID para continuar con tu equipo.'}</p>
+      <p className="wa-intro">{recovering ? 'Usa el código o la frase que guardaste al crear tu GBA ID y elige un nuevo PIN.' : registering ? 'Una misma cuenta para GBA y Workspace. Puedes registrarte sin correo.' : 'Entra con tu GBA ID para continuar en Workspace.'}</p>
+      {registering && registrationProfile && <p className="wa-profile">Perfil de Workspace <strong>{registrationProfile}</strong></p>}
+      {preview && <p className="wa-preview">Demostración local. El envío del formulario está desactivado.</p>}
       {!recovering && <div className="wa-modes" role="group" aria-label="Acceso con GBA ID"><button type="button" disabled={busy} aria-pressed={!registering} onClick={() => changeMode('login')}>Iniciar sesión</button><button type="button" disabled={busy} aria-pressed={registering} onClick={() => changeMode('register')}>Crear GBA ID</button></div>}
       <form onSubmit={submit} aria-busy={busy}>
         <fieldset disabled={busy}>
-          <label className="wa-field" htmlFor="workspace-gba-id">Tu GBA ID
-            <input ref={nameInput} id="workspace-gba-id" name="username" autoComplete="username" type="text" maxLength={65} autoCapitalize="none" spellCheck="false" required value={handle} onChange={event => setHandle(event.target.value)} placeholder="Tu nombre o @usuario" aria-describedby="workspace-account-help" />
+          <label className="wa-field" htmlFor="workspace-gba-id">{registering ? 'Elige tu GBA ID' : 'Tu GBA ID'}
+            <input ref={nameInput} id="workspace-gba-id" name="username" autoComplete="username" type="text" maxLength={65} autoCapitalize="none" spellCheck="false" required value={handle} onChange={event => setHandle(event.target.value)} placeholder="Ej. ana.garcia" aria-describedby="workspace-account-help" />
           </label>
-          <p id="workspace-account-help" className="wa-field-help">{recovering ? 'El mismo nombre que usas para iniciar sesión.' : registering ? 'Si ya tienes una cuenta de GBA (también si la creaste al postularte), inicia sesión con ella.' : 'Usa el nombre de tu cuenta de GBA, también si la creaste al postularte.'}</p>
+          <p id="workspace-account-help" className="wa-field-help">{registering ? 'Debe tener de 3 a 64 caracteres. Lo usarás para iniciar sesión.' : 'Puedes escribirlo con o sin @.'}</p>
           <div className="wa-field"><label htmlFor="workspace-pin">{recovering ? 'Nuevo PIN' : registering ? 'Elige tu PIN' : 'Tu PIN'}</label>
             <span className="wa-pin"><input id="workspace-pin" name="password" type={showPin ? 'text' : 'password'} inputMode="numeric" pattern="[0-9]{4}" minLength={4} maxLength={4} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required value={pin} onChange={event => setPin(event.target.value.replace(/\D/g, '').slice(0, 4))} aria-describedby="workspace-pin-help" /><button type="button" onClick={() => setShowPin(current => !current)} aria-label={showPin ? 'Ocultar PIN' : 'Mostrar PIN'} aria-pressed={showPin}>{showPin ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}</button></span>
           </div>
@@ -84,12 +91,11 @@ export default function WorkspaceAuth({productName = 'Workspace'}) {
             <span className="wa-pin"><input id="workspace-recovery" name="recovery" type={showRecovery ? 'text' : 'password'} autoComplete="off" minLength={registering ? 8 : undefined} maxLength={256} required value={recovery} onChange={event => {setRecovery(event.target.value);setRecoverySaved(false);}} aria-describedby={registering ? 'workspace-recovery-help' : undefined} /><button type="button" onClick={() => setShowRecovery(current => !current)} aria-label={showRecovery ? 'Ocultar frase de recuperación' : 'Mostrar frase de recuperación'} aria-pressed={showRecovery}>{showRecovery ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}</button></span>
           </div>{registering && <><p id="workspace-recovery-help" className="wa-field-help">Usa al menos 8 caracteres y guarda esta frase en un lugar privado. La necesitarás si olvidas tu PIN.</p><label className="wa-check"><input type="checkbox" required checked={recoverySaved} onChange={event => setRecoverySaved(event.target.checked)} /><span>He guardado mi frase de recuperación.</span></label></>}</>}
           {error && <p className="wa-error" role="alert">{error}</p>}
-          <button className="wa-submit" type="submit">{busy ? <><Loader2 size={18} className="wa-spinner" aria-hidden="true" />{registering ? 'Creando tu cuenta…' : 'Comprobando acceso…'}</> : <>{recovering ? 'Recuperar y entrar' : registering ? 'Crear mi GBA ID' : 'Entrar a Workspace'}<ArrowRight size={18} aria-hidden="true" /></>}</button>
+          <button className="wa-submit" type="submit" disabled={preview}>{busy ? <><Loader2 size={18} className="wa-spinner" aria-hidden="true" />{registering ? 'Creando tu cuenta…' : 'Comprobando acceso…'}</> : <>{recovering ? 'Recuperar y entrar' : registering ? 'Crear mi GBA ID' : 'Entrar a Workspace'}<ArrowRight size={18} aria-hidden="true" /></>}</button>
         </fieldset>
       </form>
       {!registering && <button className="wa-text-button" type="button" disabled={busy} onClick={() => changeMode(recovering ? 'login' : 'recover')}>{recovering ? 'Volver al inicio de sesión' : '¿Olvidaste tu PIN?'}</button>}
-      {!recovering && <p className="wa-team-note">{registering ? 'Crear tu GBA ID no activa el acceso a Workspace. Tus producciones y asignaciones aparecerán cuando tu equipo te dé acceso.' : 'Tus producciones y asignaciones aparecerán cuando el equipo active tu acceso.'}</p>}
     </section>
-    <footer className="wa-footer">GBA ID · Una misma cuenta para tu equipo.</footer>
+    <footer className="wa-footer">GBA ID · Tu cuenta para los productos de GBA.</footer>
   </main>;
 }

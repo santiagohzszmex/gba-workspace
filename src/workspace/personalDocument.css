@@ -1,0 +1,25 @@
+.gw-personal-document { max-width: 900px; margin: 19px auto 0; }
+.gw-personal-doc-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.gw-personal-doc-editor { min-width: 0; overflow: hidden; border: 1px solid #e0e5ed; border-radius: 12px; background: #fff; }
+.gw .gw-personal-doc-title input { width: 100%; min-height: 60px; margin: 0; border: 0; border-radius: 0; padding: 15px 22px; color: #19283c; background: transparent; font-size: clamp(21px, 4vw, 27px); font-weight: 680; }
+.gw .gw-personal-doc-title input:focus { outline-offset: -3px; }
+.gw-personal-doc-editor .gw-writing-paper .tiptap { min-height: 360px; }
+.gw-personal-paper { color: #1c2636; background: #fff; font: 11pt/1.55 Inter, Arial, sans-serif; overflow-wrap: anywhere; }
+.gw-personal-document > .gw-personal-paper { box-sizing: border-box; max-width: 816px; min-height: 750px; margin: 0 auto; padding: clamp(23px, 6vw, 70px); border: 1px solid #e0e5ed; }
+.gw-personal-paper > h1 { margin: 0 0 20pt; color: #142235; font-size: 24pt; letter-spacing: -.025em; line-height: 1.16; }
+.gw-personal-paper .gw-document-content { font-size: 11pt; line-height: 1.55; }
+.gw-personal-paper .gw-document-content p, .gw-personal-paper .gw-document-content li { color: inherit; }
+.gw-personal-paper .gw-document-content h1, .gw-personal-paper .gw-document-content h2 { font-size: 16pt; }
+.gw-personal-paper .gw-document-content h3 { font-size: 13pt; }
+.gw-personal-print { display: none; }
+
+@media print {
+  @page { size: letter; margin: 20mm; }
+  body.gw-print-personal { margin: 0; background: #fff; }
+  body.gw-print-personal > :not(.gw-personal-print) { display: none !important; }
+  body.gw-print-personal > .gw-personal-print { display: block; }
+  .gw-personal-print .gw-personal-paper { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .gw-personal-print h1, .gw-personal-print h2, .gw-personal-print h3, .gw-personal-print h4 { break-after: avoid-page; }
+  .gw-personal-print tr, .gw-personal-print img { break-inside: avoid-page; }
+  .gw-personal-print p, .gw-personal-print li { widows: 2; orphans: 2; }
+}

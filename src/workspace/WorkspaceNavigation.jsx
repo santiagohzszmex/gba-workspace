@@ -4,9 +4,13 @@ import workspaceIcon from '../../src-tauri/icons/64x64.png';
 import { productionTag } from './productionKinds.mjs';
 import { EDITION_SECTIONS, visibleSections } from './homeModel.mjs';
 
-export function WorkspaceNavigation({ screen, onScreenChange, context, unitName, name, loading, onRefresh, previewMode, blocked, notifications, closedCount = 0 }) {
+export function WorkspaceBrand() {
+  return <div className="gw-brand"><img src={workspaceIcon} width="32" height="32" alt="" /><strong>Workspace</strong></div>;
+}
+
+export function WorkspaceNavigation({ screen, onScreenChange, context, name, loading, onRefresh, blocked, notifications, closedCount = 0, embeddedPreview = false }) {
   return <header className="gw-topbar" aria-hidden={blocked || undefined}>
-    <div className="gw-brand"><img src={workspaceIcon} width="32" height="32" alt="" /><strong>Workspace</strong><span>{unitName}</span></div>
+    {!embeddedPreview && <WorkspaceBrand />}
     <nav className="gw-global-nav" aria-label="Menú general">
       <button type="button" aria-current={screen === 'editions' ? 'page' : undefined} onClick={() => onScreenChange('editions')}><Layers size={16} aria-hidden="true" />Producciones</button>
       <button type="button" aria-current={screen === 'closed' ? 'page' : undefined} onClick={() => onScreenChange('closed')}><Archive size={16} aria-hidden="true"/>Cerradas{closedCount>0 && <small>{closedCount}</small>}</button>

@@ -4,6 +4,14 @@
 .wa-brand { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 650; letter-spacing: -.3px; }
 .wa-brand img { object-fit: contain; }
 .wa-byline { font-size: 12px; color: #747480; }
+.wa-onboarding { background: radial-gradient(ellipse at 20% 0, #ece9ff, transparent 56%), #f8f7fb; }
+.wa .wa-back { display: inline-flex; gap: 6px; align-items: center; padding: 8px 0; border: 0; background: transparent; color: #5147a4; font: inherit; font-size: 13px; cursor: pointer; }
+.wa-preview { margin: -8px 0 16px; padding: 9px 12px; border-radius: 8px; background: #efedff; color: #5147a4; font-size: 12px; }
+.wa-profile { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 0 0 16px; padding: 10px 12px; border-radius: 8px; background: #efedff; color: #5147a4; font-size: 13px; }
+.wa-profile + .wa-preview { margin-top: 0; }
+.wa-onboarding .wa-submit { background: #5147a4; border-color: #5147a4; }
+.wa-onboarding .wa-submit:hover:not(:disabled) { background: #403687; }
+.wa-onboarding .wa-submit:disabled { cursor: default; }
 .wa-card { width: min(440px, calc(100% - 40px)); margin: auto; padding: 24px 0 32px; }
 .wa-icon { display: block; margin: 0 auto 24px; object-fit: contain; }
 .wa-eyebrow { margin: 0 0 10px; font-size: 10px; font-weight: 600; letter-spacing: 1.7px; text-align: center; color: #747480; }
@@ -29,7 +37,6 @@
 .wa-submit:hover { background: #252535; }
 .wa-error { margin: 16px 0 0; color: #a42c42; font-size: 12px; line-height: 1.65; }
 .wa-text-button { display: block; margin: 20px auto 0; padding: 8px 12px; border: 0; border-radius: 4px; background: transparent; color: #555568; font-size: 12px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
-.wa-team-note { margin: 22px auto 0; max-width: 330px; color: #777784; font-size: 12px; line-height: 1.7; text-align: center; }
 .wa-footer { padding: 24px 20px; text-align: center; color: #888894; font-size: 11px; }
 .wa button:focus-visible { outline: 2px solid #5d5d7a; outline-offset: 4px; }
 .wa button:disabled, .wa fieldset:disabled { opacity: .65; cursor: wait; }

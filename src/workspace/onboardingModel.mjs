@@ -1,17 +1,15 @@
-// Workspace 1.8.5 · Bienvenida por pasos para quien todavía no pertenece a un equipo.
-// El perfil elegido sólo adapta textos y se guarda en este dispositivo: guardarlo en la cuenta requiere la etapa 1 del
-// plan de usuarios externos (datos de la cuenta GBA), que espera decisiones de Santiago.
+// El perfil adapta la experiencia de Workspace. Los cargos y permisos se gestionan por separado.
 
 export const PROFILES = {
   student: {
-    label: 'Estudiante', tagline: 'Proyectos de clase, servicio social o tu primer equipo creativo.',
+    label: 'Estudiante', tagline: 'Organiza tus apuntes, entregas y proyectos de clase.',
     example: 'tu proyecto de clase', who: 'tu profesor, profesora o quien coordina el proyecto',
-    highlights: ['Ve en un solo lugar qué te toca y para cuándo.', 'Recibe comentarios claros en cada entrega.', 'Guarda un historial de tu trabajo aprobado.']
+    highlights: ['Ten tus fechas en un calendario.', 'Escribe y reúne tus documentos.', 'Lleva el control de tus avances.']
   },
   teacher: {
-    label: 'Docente o escuela', tagline: 'Coordina los proyectos de tus grupos y revisa sus avances.',
-    example: 'el proyecto de tu grupo', who: 'quien ya administra Workspace en tu escuela', space: 'tu grupo o escuela',
-    highlights: ['Reparte el trabajo por equipos y áreas.', 'Revisa entregas y pide correcciones sin perder versiones.', 'Sigue las fechas límite de todo el grupo.']
+    label: 'Docente', tagline: 'Organiza tus clases, materiales y fechas.',
+    example: 'tu próxima clase', who: 'quien coordina el proyecto compartido',
+    highlights: ['Planea tus clases en el calendario.', 'Prepara instrucciones y materiales.', 'Reúne tus apuntes y documentos.']
   },
   freelance: {
     label: 'Creativo independiente', tagline: 'Ilustración, video, diseño o escritura por tu cuenta o por encargo.',
@@ -37,18 +35,45 @@ export const TOUR = [
   { id: 'library', label: 'Consulta', title: 'Todo lo aprobado, a la mano', text: () => 'Las entregas aceptadas y las referencias quedan en la Biblioteca para todo el equipo.' }
 ];
 
+const STUDENT_TOUR = {
+  plan: { title: 'Organiza tus fechas', text: 'Pon en el calendario tus entregas y el tiempo que quieres dedicarle a tu proyecto de clase.' },
+  create: { title: 'Crea tus documentos', text: 'Escribe apuntes, esquemas y borradores en el mismo lugar donde organizas tu proyecto.' },
+  review: { title: 'Revisa tu avance', text: 'Vuelve a leer tu borrador, anota qué falta y guarda la versión que vas a entregar.' },
+  library: { title: 'Encuentra lo que guardaste', text: 'Vuelve a tus apuntes, fuentes y entregas desde la Biblioteca de tu proyecto.' },
+};
+
+const TEACHER_TOUR = {
+  plan: { title: 'Organiza tus próximas clases', text: 'Reserva fechas para preparar actividades, revisar materiales y actualizar tus apuntes.' },
+  create: { title: 'Escribe tus materiales', text: 'Prepara instrucciones, guías y ejercicios en tus documentos personales.' },
+  review: { title: 'Revisa lo que preparaste', text: 'Vuelve a tus borradores y actualízalos antes de compartirlos con tus estudiantes.' },
+  library: { title: 'Retoma tus materiales', text: 'Encuentra tus guías, apuntes y actividades cuando vuelvas a necesitarlos.' },
+};
+
+export const isPersonalProfile = profile => profile === 'student' || profile === 'teacher';
+
+export function tourForProfile(profile) {
+  if (!isWorkspaceProfile(profile)) return [];
+  const personalTour = profile === 'student' ? STUDENT_TOUR : profile === 'teacher' ? TEACHER_TOUR : null;
+  return TOUR.map(({ text, ...stage }) => personalTour ? { ...stage, ...personalTour[stage.id] } : { ...stage, text: text(PROFILES[profile].example) });
+}
+
 export const STEPS = ['hello', 'profile', 'tour', 'next'];
+export const isWorkspaceProfile = profile => typeof profile === 'string' && Object.prototype.hasOwnProperty.call(PROFILES, profile);
 
 export const onboardingKey = userId => `gba-workspace-bienvenida:${userId || 'anonimo'}`;
 export function readOnboarding(storage, userId) {
   try {
     const value = JSON.parse(storage?.getItem(onboardingKey(userId)) || 'null');
-    return value && PROFILES[value.profile] ? { profile: value.profile, done: value.done === true } : null;
+    return value && isWorkspaceProfile(value.profile) ? {
+      profile: value.profile,
+      done: value.done === true,
+      ...(value.pendingSync === true && { pendingSync: true }),
+    } : null;
   } catch { return null; }
 }
 export function writeOnboarding(storage, userId, value) {
   try {
     if (!value) storage?.removeItem(onboardingKey(userId));
-    else if (PROFILES[value.profile]) storage?.setItem(onboardingKey(userId), JSON.stringify({ profile: value.profile, done: Boolean(value.done) }));
+    else if (isWorkspaceProfile(value.profile)) storage?.setItem(onboardingKey(userId), JSON.stringify({ profile: value.profile, done: Boolean(value.done), ...(value.pendingSync && { pendingSync: true }) }));
   } catch { /* almacenamiento no disponible: la bienvenida sigue funcionando */ }
 }

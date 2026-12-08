@@ -2,6 +2,8 @@ import { WORKSPACE_DEMO } from './workspaceDemo';
 import matrix from './permissionMatrix.json';
 import { documentMarkdown, taskIsMine } from './documentModel';
 import { referencePermission } from './referenceModel';
+import { calendarDate, calendarDay, calendarMonth } from './calendarModel.mjs';
+import { mexicoInstant } from './deadlines.mjs';
 export const DEMO_ACTORS = {
  researcher: { id: 'demo-researcher', name: 'Investigador', role: 'gimg_contributor', area: 'research-demo', projects: ['halloween-demo'] },
  lead: { id: 'demo-lead', name: 'Responsable de Investigación', role: 'gimg_area_lead', area: 'research-demo', projects: ['halloween-demo'] },
@@ -16,7 +18,7 @@ export const DEMO_ACTORS = {
  direction: { id: 'demo-direction', name: 'Dirección', role: 'gimg_direction', platformOwner: true, keynotesAccess: true, projects: ['halloween-demo', 'muertos-demo', 'leyendas-demo'] }
 };
 const clone = value => JSON.parse(JSON.stringify(value));
-export function createWorkflowDemo() {
+export function createWorkflowDemo({ calendar = false } = {}) {
   const state = clone(WORKSPACE_DEMO);
   state.tasks = state.tasks.map(task => ({ ...task, responsible_id: task.area_id === 'research-demo' ? 'demo-researcher' : 'demo-artist' }));
   state.members = Object.values(DEMO_ACTORS).map(actor => ({ user_id: actor.id, display_name: actor.name, handle: actor.id, membership_status: 'active' }));
@@ -50,6 +52,26 @@ export function createWorkflowDemo() {
   state.dependencies = [];
   state.sequence = 0;
   state.drafts = {};
+  if (calendar) {
+    const today = calendarDay(new Date());
+    const last = calendarMonth(today, 1) - 1;
+    const at = (offset, time) => mexicoInstant(calendarDate(Math.min(today + offset, last)).toISOString().slice(0, 10), time);
+    const dates = [
+      ['research-date-demo', 'deadline', 'Entrega de investigación', 'research-task-demo', 0, '12:00'],
+      ['art-date-demo', 'review', 'Revisión de portada', 'cover-demo', 0, '15:00'],
+      ['calendar-editorial-demo', 'editorial', 'Cierre de referencias', null, 0, '17:00'],
+      ['calendar-text-demo', 'deadline', 'Entrega del texto de apertura', 'writing-demo', 4, '13:00'],
+      ['calendar-milestone-demo', 'milestone', 'Envío a maquetación', null, 4, '16:00'],
+      ['calendar-publication-demo', 'editorial', 'Salida de la edición', null, 9, '10:00'],
+    ];
+    const examples = dates.map(([id, kind, title, deliverable_id, offset, time]) => ({
+      id, kind, title, deliverable_id, project_id: 'halloween-demo', starts_at: at(offset, time), revision: 1,
+    }));
+    state.events = [...state.events.filter(event => event.project_id !== 'halloween-demo'), ...examples];
+    for (const event of examples.filter(item => item.kind === 'deadline')) {
+      state.tasks.find(task => task.id === event.deliverable_id).due_at = event.starts_at;
+    }
+  }
   // Synthetic receipts only; real historical timestamps are never inferred this way.
   state.versions=state.versions.map(v=>({...v,deadline_snapshot_known:true,due_at_on_submit:state.tasks.find(t=>t.id===v.deliverable_id)?.due_at||null}));
   return state;

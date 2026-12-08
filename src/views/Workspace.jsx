@@ -4,7 +4,9 @@ import { supabase } from '../supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import KeynotesWorkspace from '../workspace/KeynotesWorkspace';
 import EditionDocuments from '../workspace/EditionDocuments';
-import { EditionCalendar, PersonalWork, AreaAssignments } from '../workspace/EditionWork';
+import { PersonalWork, AreaAssignments } from '../workspace/EditionWork';
+import EditionCalendar from '../workspace/EditionCalendar.jsx';
+import useCalendarDestination from '../workspace/useCalendarDestination';
 import EditionReviews from '../workspace/EditionReviews';
 import TeamWorkspace from '../workspace/TeamWorkspace';
 import { taskIsMine, canReviewTask, editionCapabilities, initialSection, hasReviewPermission } from '../workspace/documentModel';
@@ -41,14 +43,16 @@ function savedMessage(action, payload) {
 }
 const TABLES = { projects: 'workspace_projects', areas: 'workspace_areas', tasks: 'workspace_deliverables', events: 'workspace_events', audit: 'workspace_audit', assignments: 'workspace_assignments', grants: 'workspace_access_grants', delegations: 'workspace_delegations' };
 
-export default function Workspace({ previewMode = false }) {
+export default function Workspace({ previewMode = false, embeddedPreview = false, accountProfile, profileLoading, onProfileChange, retryProfile }) {
   const { user } = useAuth();
+  const calendarPreview = previewMode && import.meta.env.DEV && new URLSearchParams(location.search).get('calendario-demo') === '1';
   const [screen, setScreen] = useState('editions');
-  const [section, setSection] = useState('auto');
+  const [section, setSection] = useState(calendarPreview ? 'calendar' : 'auto');
   const [context, setContext] = useState(null);
   const [unitId, setUnitId] = useState('');
   const [projectId, setProjectId] = useState('');
   const [selectedId, setSelectedId] = useState('');
+  const { destination, markCalendarDestination } = useCalendarDestination(section, selectedId);
   const [selectedSupportId, setSelectedSupportId] = useState('');
   const [data, setData] = useState(EMPTY);
   const [removedEditions,setRemovedEditions] = useState([]);
@@ -59,14 +63,14 @@ export default function Workspace({ previewMode = false }) {
   const [busy, setBusy] = useState(false);
   const [hasDraft, setHasDraft] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState(null);
-  const [demoActorKey, setDemoActorKey] = useState('researcher');
+  const [demoActorKey, setDemoActorKey] = useState(calendarPreview ? 'direction' : 'researcher');
   const demoState = useRef(null), imageDemoModule=useRef(null), videoDemoModule=useRef(null);
   const lapisPreview=previewMode && import.meta.env.DEV && new URLSearchParams(location.search).get('lapis-preview')==='1';
   const videoPreview=previewMode && import.meta.env.DEV && new URLSearchParams(location.search).get('video-preview')==='1';
   // 1.8.5: «&sin-equipo=1» muestra la bienvenida de quien todavía no pertenece a una unidad.
   const noTeamPreview=previewMode && import.meta.env.DEV && new URLSearchParams(location.search).get('sin-equipo')==='1';
   const viewDemo=(state,person,id)=>({...workflowDemoData(state,person,id),images:lapisPreview&&imageDemoModule.current?imageDemoModule.current.imageDemoBundle(state,person,id):{enabled:false},video:videoPreview&&videoDemoModule.current?videoDemoModule.current.videoDemoBundle(state,person,id):{enabled:false},ultramar:state.ultramar||{enabled:true,snapshots:{},versions:{}}});
-  if (previewMode && !demoState.current) { demoState.current = createWorkflowDemo(); if(import.meta.env.DEV && new URLSearchParams(location.search).get('closed-preview')==='1')demoState.current.projects[0].status='closed'; }
+  if (previewMode && !demoState.current) { demoState.current = createWorkflowDemo({ calendar: calendarPreview }); if(import.meta.env.DEV && new URLSearchParams(location.search).get('closed-preview')==='1')demoState.current.projects[0].status='closed'; }
   const actor = DEMO_ACTORS[demoActorKey];
   const generation = useRef(0);
   const userId = previewMode ? actor.id : user?.id;
@@ -396,7 +400,13 @@ export default function Workspace({ previewMode = false }) {
     const scopedPermissions = data.taskPermissions?.[item.id] || {};
     const nextSection = target || (taskIsMine(item, userId) ? 'work' : canReviewTask(item, data.taskPermissions?.[item.id] || {}, data.areas.find(area => area.id === item.area_id)) || (!scopedPermissions['task.assign'] && hasReviewPermission(scopedPermissions)) ? 'reviews' : scopedPermissions['task.assign'] ? 'assignments' : 'documents');
     if (item.id === selectedId && section === nextSection && screen === 'editions') return;
-    navigate(() => { if (item.project_id !== projectId) changeProject(item.project_id); setSelectedId(item.id); setSection(nextSection); setScreen(isClosedEdition(data.projects.find(p=>p.id===item.project_id))?'closed':'editions'); });
+    navigate(() => {
+      if (section === 'calendar' && item.project_id === projectId) markCalendarDestination();
+      if (item.project_id !== projectId) changeProject(item.project_id);
+      setSelectedId(item.id);
+      setSection(nextSection);
+      setScreen(isClosedEdition(data.projects.find(p=>p.id===item.project_id)) ? 'closed' : 'editions');
+    });
   }
   const candidateCache = useRef(new Map());
   const documentContext = {
@@ -439,17 +449,17 @@ export default function Workspace({ previewMode = false }) {
   const visibleSection = section === 'auto' || section === 'assignments' && !canAssign || section === 'reviews' && !canReview ? 'home' : section;
   const visibleProjects=editionsForScreen(data.projects,screen);
   const displayedProject=visibleProjects.some(p=>p.id===projectId)?project:null;
-  const unitName = context?.units?.find(unit => unit.id === unitId)?.name || 'GBA';
-
   return <UnitContext.Provider value={context?.units?.find(unit => unit.id === unitId)?.name || ''}><DocumentContext.Provider value={documentContext}><div className="gw gw-editions">
-    <WorkspaceNavigation screen={screen} onScreenChange={selectScreen} context={context} unitName={unitName} name={previewMode ? actor.name : user?.nombre_publico || user?.nombre || 'GBA ID'} loading={loading || busy} onRefresh={() => navigate(() => void load())} previewMode={previewMode} blocked={Boolean(pendingNavigation)} closedCount={editionsForScreen(data.projects,'closed').length} notifications={<Notifications key={userId} actorId={userId} previewMode={previewMode} previewItems={previewMode ? demoNotifications(demoState.current,actor) : []} onOpen={openNotification} blocked={loading || busy || Boolean(pendingNavigation)}/>} />
+    <WorkspaceNavigation screen={screen} onScreenChange={selectScreen} context={context} name={previewMode ? actor.name : user?.nombre_publico || user?.nombre || 'GBA ID'} loading={loading || busy} onRefresh={() => navigate(() => void load())} embeddedPreview={embeddedPreview} blocked={Boolean(pendingNavigation)} closedCount={editionsForScreen(data.projects,'closed').length} notifications={<Notifications key={userId} actorId={userId} previewMode={previewMode} previewItems={previewMode ? demoNotifications(demoState.current,actor) : []} onOpen={openNotification} blocked={loading || busy || Boolean(pendingNavigation)}/>} />
     <main className="gw-main" aria-hidden={Boolean(pendingNavigation) || undefined}>
-      {previewMode && <div className="gw-demo-flow"><span>Demostración local · prueba el flujo sin modificar datos reales.</span><label>Ver como<select value={demoActorKey} disabled={busy} onChange={event => { const next = event.target.value; if (next === demoActorKey) return; navigate(() => { setDemoActorKey(next); setSection('auto'); setSelectedId(''); setLoading(true); setData(EMPTY); setNotice(''); }); }}>{Object.entries(DEMO_ACTORS).map(([key, value]) => <option key={key} value={key}>{value.name}</option>)}</select></label></div>}
-      {screen === 'keynotes' && context?.keynotes_access ? <KeynotesWorkspace previewMode={previewMode} /> : screen === 'settings' ? <WorkspaceSettings context={context} data={data} permissions={permissions} command={command} busy={disabled || previewMode} loading={loading} unitId={unitId} projectId={projectId} onUnitChange={selectUnit} onProjectChange={selectProject} previewMode={previewMode} onNotice={setNotice} actorId={userId} peopleCommand={peopleCommand} removedEditions={removedEditions} onRemoveEdition={(...args)=>changeEditionRemoval('project.remove',...args)} onRestoreEdition={item=>changeEditionRemoval('project.restore',item)} /> : <>
+      {retryProfile && <div className="gw-alert" role="status">No pudimos sincronizar el perfil de Workspace con tu GBA ID. <button type="button" onClick={retryProfile}>Reintentar</button></div>}
+      {previewMode && <div className="gw-demo-flow"><span>Demostración local · prueba el flujo sin modificar datos reales.</span><label>Ver como<select value={demoActorKey} disabled={busy} onChange={event => { const next = event.target.value; if (next === demoActorKey) return; navigate(() => { setDemoActorKey(next); setSection(calendarPreview && visibleSection === 'calendar' ? 'calendar' : 'auto'); setSelectedId(''); setLoading(true); setData(EMPTY); setNotice(''); }); }}>{Object.entries(DEMO_ACTORS).map(([key, value]) => <option key={key} value={key}>{value.name}</option>)}</select></label></div>}
+      {screen === 'keynotes' && context?.keynotes_access ? <KeynotesWorkspace previewMode={previewMode} /> : screen === 'settings' ? <WorkspaceSettings accountProfile={accountProfile} context={context} data={data} permissions={permissions} command={command} busy={disabled || previewMode} loading={loading} unitId={unitId} projectId={projectId} onUnitChange={selectUnit} onProjectChange={selectProject} previewMode={previewMode} onNotice={setNotice} actorId={userId} peopleCommand={peopleCommand} removedEditions={removedEditions} onRemoveEdition={(...args)=>changeEditionRemoval('project.remove',...args)} onRestoreEdition={item=>changeEditionRemoval('project.restore',item)} /> : <>
         {visibleProjects.length > 0 && context?.units?.length > 0 && <EditionTabs projects={visibleProjects} selectedId={projectId} onSelect={selectProject} busy={busy} closed={screen==='closed'} />}
-        {loading ? <p className="gw-loading" role="status">Abriendo producción…</p> : !context?.units?.length ? <TeamWelcome userId={userId} handle={previewMode ? demoActorKey : user?.nombre} name={previewMode ? actor.name : user?.nombre_publico || user?.nombre} busy={loading || busy} onRefresh={() => navigate(() => void load())} /> : !displayedProject ? <div className="gw-empty"><h2>{screen==='closed'?'Todavía no hay producciones cerradas.':'No hay producciones de trabajo disponibles.'}</h2><p>{screen==='closed'?'Las producciones cerradas aparecerán aquí para consulta, según tus accesos.':'Las producciones cerradas se conservan en la sección Cerradas.'}</p>{screen!=='closed' && editionsForScreen(data.projects,'closed').length>0 && <button type="button" onClick={()=>selectScreen('closed')}>Ver producciones cerradas</button>}{permissions['project.create'] && <button type="button" onClick={() => setScreen('settings')}>Ir a Configuración</button>}</div> : <section role="tabpanel" id="workspace-edition-panel" aria-labelledby={`workspace-edition-${projectId}`} tabIndex={0}>
+        {loading || (profileLoading && !context?.units?.length) ? <p className="gw-loading" role="status">Abriendo Workspace…</p> : !context?.units?.length ? <TeamWelcome key={userId} userId={userId} accountProfile={accountProfile} onProfileChange={onProfileChange} handle={previewMode ? demoActorKey : user?.nombre} name={previewMode ? actor.name : user?.nombre_publico || user?.nombre} busy={loading || busy} onRefresh={() => navigate(() => void load())} /> : !displayedProject ? <div className="gw-empty"><h2>{screen==='closed'?'Todavía no hay producciones cerradas.':'No hay producciones de trabajo disponibles.'}</h2><p>{screen==='closed'?'Las producciones cerradas aparecerán aquí para consulta, según tus accesos.':'Las producciones cerradas se conservan en la sección Cerradas.'}</p>{screen!=='closed' && editionsForScreen(data.projects,'closed').length>0 && <button type="button" onClick={()=>selectScreen('closed')}>Ver producciones cerradas</button>}{permissions['project.create'] && <button type="button" onClick={() => setScreen('settings')}>Ir a Configuración</button>}</div> : <section role="tabpanel" id="workspace-edition-panel" aria-labelledby={`workspace-edition-${projectId}`} tabIndex={0}>
           {isClosedEdition(project) ? <ClosedEdition key={`${project.id}-${notificationTarget?.id||notificationTarget?.reference_id||notificationTarget?.deliverable_id||notificationTarget?.support_id||notificationTarget?.delivery_id||''}`} unitId={unitId} inboxApi={previewMode?undefined:inboxApi} project={project} data={data} actorId={userId} permissions={permissions} imageApi={imageApi} videoApi={videoApi} workApi={workApi} initialTarget={notificationTarget} initialTaskId={notificationTarget?.deliverable_id} onSettings={()=>selectScreen('settings')}/> : <>
           <EditionNavigation section={visibleSection} onSelect={selectSection} canAssign={canAssign} canReview={canReview} canWork={canWork} canTeam={canTeam} />
+          <div ref={destination} tabIndex={-1} className="gw-calendar-destination">
           {visibleSection === 'home' && <ProductionHome key={project.id} project={project} data={data} actorId={userId} sections={sections} recommended={recommendedSection} onSection={selectSection} onPick={pick} />}
           {visibleSection === 'work' && <PersonalWork ultramarApi={ultramarApi} key={`${project.id}-${userId}`} initialSupportId={selectedSupportId} initialDeliveryId={notificationTarget?.delivery_id} initialAnchorId={notificationTarget?.anchor_id} initialImageNoteId={notificationTarget?.image_note_id} initialImageVersionId={notificationTarget?.image_version_id} imageApi={imageApi} videoApi={videoApi} inboxApi={previewMode ? undefined : inboxApi} unitId={unitId} supportApi={supportApi} project={project} data={data} task={task} actorId={userId} command={command} api={workApi} previewMode={previewMode} busy={disabled} onPick={item => pick(item, 'work')} onDirtyChange={setHasDraft} onReference={() => selectSection('documents')} referenceApi={referenceApi} />}
           {visibleSection === 'team' && <TeamWorkspace project={project} data={data} actorId={userId} onOpenTask={item=>pick(item,taskIsMine(item,userId)?'work':data.taskPermissions?.[item.id]?.['task.assign']?'assignments':'reviews')} onOpenDocument={item=>navigate(()=>{if(item.document_kind){setSelectedSupportId(item.id);setSection('work');}else{setNotificationTarget({reference_id:item.id});setSection('documents');}})}/>}
@@ -457,7 +467,8 @@ export default function Workspace({ previewMode = false }) {
           {visibleSection === 'reviews' && <EditionReviews imageApi={imageApi} videoApi={videoApi} initialNoteId={notificationTarget?.image_note_id} initialVersionId={notificationTarget?.image_version_id} actorId={userId} previewMode={previewMode} project={project} data={data} task={section === 'auto' ? undefined : task} command={command} busy={disabled} onPick={item => pick(item, 'reviews')} />}
           {visibleSection === 'documents' && <EditionDocuments initialTaskId={notificationTarget?.deliverable_id || selectedId} initialReferenceId={notificationTarget?.reference_id} key={`${project.id}-${notificationTarget?.reference_id || notificationTarget?.deliverable_id || selectedId}`} project={project} data={data} actorId={userId} permissions={permissions} referenceApi={referenceApi} onDirtyChange={setHasDraft} busy={disabled} onOpenTask={item => pick(item, 'work')} />}
           {visibleSection === 'mention' && <MentionDocument target={notificationTarget} previewMode={previewMode} previewState={demoState.current} onOpenCurrent={target=>{setNotificationTarget(target);const current=data.tasks.find(item=>item.id===target.deliverable_id);if(target.reference_id)setSection('documents');else if(current)pick(current);else setSection('documents');}}/>}
-          {visibleSection === 'calendar' && <EditionCalendar actorId={userId} project={project} data={data} permissions={permissions} command={command} busy={disabled} onPick={pick} />}
+          {visibleSection === 'calendar' && <EditionCalendar key={`${project.id}-${userId}`} actorId={userId} project={project} data={data} permissions={permissions} command={command} busy={disabled} onPick={pick} />}
+          </div>
           </>}
         </section>}
       </>}

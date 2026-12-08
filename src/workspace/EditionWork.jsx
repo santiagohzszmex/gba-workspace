@@ -10,10 +10,10 @@ import VideoKindForm from './video/VideoKindForm';
 import VideoPublications from './video/VideoPublications';
 import { productionNoun } from './productionKinds.mjs';
 import { CommandForm, choices } from './ui';
-import { PRIORITIES, dateLabel } from './gimgModel';
+import { PRIORITIES } from './gimgModel';
 import WorkConversation from './WorkConversation';
 import WorkOperations from './WorkOperations';
-import { taskIsMine, canReviewTask, nextStep, hasReviewPermission } from './documentModel';
+import { taskIsMine, canReviewTask, nextStep } from './documentModel';
 import TaskMaterials from './TaskMaterials';
 import { UltramarPrepare, UltramarOpen } from './UltramarPanel';
 import ReferenceSplit from './ReferenceSplit';
@@ -184,14 +184,5 @@ export function AreaAssignments({ project, data, task, command, busy, onPick, on
         </div>
       </section></ReferenceSplit> : <div className="gw-wk-empty"><Inbox size={30} aria-hidden="true" /><h2>Selecciona una asignación</h2><p>{scoped.length ? 'Elige una de la lista para ver sus indicaciones, su fecha y a quién está asignada.' : 'Cuando crees una asignación, aparecerá aquí con su responsable y su fecha.'}</p></div>}
     </div>
-  </section>;
-}
-
-export function EditionCalendar({ actorId, project, data, permissions, command, busy, onPick }) {
-  const events = data.events.filter(event => event.project_id === project.id).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
-  return <section className="gw-work-section"><h2>Calendario de la {productionNoun(project)}</h2><p>Entregas, revisiones y fechas editoriales de {project.title}.</p>
-    {permissions['task.update_schedule'] && <details className="gw-disclosure"><summary>Añadir fecha</summary><CommandForm busy={busy} button="Añadir hito" fields={{ title: 'Título', kind: { label: 'Tipo', options: { milestone: 'Hito', review: 'Revisión', editorial: 'Fecha editorial' } }, starts_at: { label: 'Inicio', type: 'datetime-local' }, ends_at: { label: 'Fin', type: 'datetime-local', optional: true } }} onSave={values => command('event.save', values)} /></details>}
-    {!events.length && <p className="gw-empty">Todavía no hay fechas registradas para esta {productionNoun(project)}.</p>}
-    <div className="gw-list">{events.map(event => <article key={event.id}><h3>{event.title}</h3><p>{dateLabel(event.starts_at)}{event.ends_at && ` → ${dateLabel(event.ends_at)}`} · {{ milestone: 'Hito', review: 'Revisión', editorial: 'Fecha editorial', deadline: 'Entrega' }[event.kind] || event.kind}</p>{event.kind==='deadline'&&data.tasks.find(t=>t.id===event.deliverable_id)&&<TaskDates task={withDeadlineFacts(data.tasks.find(t=>t.id===event.deliverable_id),data)}/>}<span className="gw-sr-only">Las fechas límite usan Ciudad de México.</span>{event.deliverable_id && data.tasks.some(task => task.id === event.deliverable_id && (taskIsMine(task, actorId) || data.taskPermissions?.[task.id]?.['task.assign'] || hasReviewPermission(data.taskPermissions?.[task.id] || {}) || data.approvedDocuments?.some(document => document.deliverable_id === task.id))) && <button type="button" onClick={() => onPick(data.tasks.find(task => task.id === event.deliverable_id))}>Abrir trabajo</button>}{permissions['task.update_schedule'] && event.kind !== 'deadline' && <details className="gw-disclosure"><summary>Modificar fecha</summary><CommandForm key={`${event.id}-${event.revision}`} initial={event} busy={busy} fields={{ title: 'Título', starts_at: { label: 'Inicio', type: 'datetime-local' }, ends_at: { label: 'Fin', type: 'datetime-local', optional: true } }} button="Guardar fecha" onSave={values => command('event.save', { ...values, id: event.id, kind: event.kind }, event.revision)} /></details>}</article>)}</div>
   </section>;
 }
