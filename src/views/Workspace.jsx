@@ -1,5 +1,5 @@
 import {withDeadlineFacts} from '../workspace/deadlines.mjs';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import KeynotesWorkspace from '../workspace/KeynotesWorkspace';
@@ -24,6 +24,10 @@ import { WorkspaceNavigation, EditionTabs, EditionNavigation } from '../workspac
 import ProductionHome from '../workspace/ProductionHome';
 import { UnitContext } from '../workspace/UnitContext';
 import TeamWelcome from '../workspace/TeamWelcome';
+import PersonalSpace from '../workspace/PersonalSpace';
+import { personalSpaceApi, demoPersonalSpaceApi, personalDemoSeed } from '../workspace/personalSpaceApi';
+import { calendarDay } from '../workspace/calendarModel.mjs';
+import { LAUNCH_KEYS, dateFromDay, readLaunch } from '../workspace/personalModel.mjs';
 import '../workspace/productionHome.css';
 import { visibleSections } from '../workspace/homeModel.mjs';
 import { DEMO_ACTORS, createWorkflowDemo, demoPermissions, workflowDemoData, runWorkflowDemo, demoNotifications } from '../workspace/workflowDemo';
@@ -35,6 +39,7 @@ import {videoStorageApi} from '../workspace/video/videoApi';
 import {productionNoun} from '../workspace/productionKinds.mjs';
 import {chatMessages,sameMessages} from '../workspace/chatModel.mjs';
 import {clearImageCache} from '../workspace/images/originalCache.mjs';
+import {BRAND} from '../workspace/brand.mjs';
 
 const EMPTY = { projects: [], areas: [], tasks: [], members: [], events: [], audit: [], versions: [], comments: [], assignments: [], grants: [], delegations: [], approvedDocuments: [], references: [], referenceStorage: {}, areaPermissions: {}, taskPermissions: {} };
 function savedMessage(action, payload) {
@@ -43,10 +48,27 @@ function savedMessage(action, payload) {
 }
 const TABLES = { projects: 'workspace_projects', areas: 'workspace_areas', tasks: 'workspace_deliverables', events: 'workspace_events', audit: 'workspace_audit', assignments: 'workspace_assignments', grants: 'workspace_access_grants', delegations: 'workspace_delegations' };
 
+// Abrir para anotar (ver readLaunch): se lee una vez y se quita de la dirección.
+function clearLaunch() {
+  try {
+    const query = new URLSearchParams(location.search);
+    if (!LAUNCH_KEYS.some(key => query.has(key))) return;
+    LAUNCH_KEYS.forEach(key => query.delete(key));
+    history.replaceState(history.state, '', `${location.pathname}${query.toString() ? `?${query}` : ''}${location.hash}`);
+  } catch { /* sin historial: no importa */ }
+}
+
 export default function Workspace({ previewMode = false, embeddedPreview = false, accountProfile, profileLoading, onProfileChange, retryProfile }) {
   const { user } = useAuth();
   const calendarPreview = previewMode && import.meta.env.DEV && new URLSearchParams(location.search).get('calendario-demo') === '1';
   const [screen, setScreen] = useState('editions');
+  // Espacio personal: tareas, documentos y calendario propios de cada GBA ID, con o sin equipo.
+  const personalApi = useMemo(() => previewMode
+    ? demoPersonalSpaceApi(globalThis.localStorage, 'gba-workspace-personal-demo-3', () => personalDemoSeed(dateFromDay(calendarDay(new Date()))))
+    : personalSpaceApi(supabase), [previewMode]);
+  const landed = useRef(false);
+  const [launch] = useState(() => readLaunch(globalThis.location?.search || ''));
+  useEffect(() => { if (launch) clearLaunch(); }, [launch]);
   const [section, setSection] = useState(calendarPreview ? 'calendar' : 'auto');
   const [context, setContext] = useState(null);
   const [unitId, setUnitId] = useState('');
@@ -156,11 +178,17 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
       setSelectedId(current => next.tasks.some(item => item.id === current && item.project_id === id) ? current : next.tasks.find(item => item.project_id === id && taskIsMine(item, userId))?.id || '');
       localStorage.setItem('gba-workspace-last-visit', String(Date.now()));
     } catch (error) {
-      if (seq === generation.current) { setPermissions({}); setNotice(error.message || 'No pudimos abrir Workspace. Vuelve a intentarlo.'); }
+      if (seq === generation.current) { setPermissions({}); setNotice(error.message || `No pudimos abrir ${BRAND.name}. Vuelve a intentarlo.`); }
     } finally { if (seq === generation.current) setLoading(false); }
   }
 
   useEffect(() => { void load(); return () => { generation.current++; }; }, [userId, unitId, projectId, previewMode]);
+  // Quien todavía no tiene equipo y ya eligió su perfil entra directo a «Mi espacio»; la bienvenida sigue en «Producciones».
+  useEffect(() => {
+    if (landed.current || !context || profileLoading) return;
+    landed.current = true;
+    if (launch || (!context.units?.length && (accountProfile || previewMode))) setScreen('personal');
+  }, [context, profileLoading, accountProfile, previewMode, launch]);
 
   function navigate(action) {
     if (hasDraft) setPendingNavigation(() => action);
@@ -452,11 +480,11 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
   return <UnitContext.Provider value={context?.units?.find(unit => unit.id === unitId)?.name || ''}><DocumentContext.Provider value={documentContext}><div className="gw gw-editions">
     <WorkspaceNavigation screen={screen} onScreenChange={selectScreen} context={context} name={previewMode ? actor.name : user?.nombre_publico || user?.nombre || 'GBA ID'} loading={loading || busy} onRefresh={() => navigate(() => void load())} embeddedPreview={embeddedPreview} blocked={Boolean(pendingNavigation)} closedCount={editionsForScreen(data.projects,'closed').length} notifications={<Notifications key={userId} actorId={userId} previewMode={previewMode} previewItems={previewMode ? demoNotifications(demoState.current,actor) : []} onOpen={openNotification} blocked={loading || busy || Boolean(pendingNavigation)}/>} />
     <main className="gw-main" aria-hidden={Boolean(pendingNavigation) || undefined}>
-      {retryProfile && <div className="gw-alert" role="status">No pudimos sincronizar el perfil de Workspace con tu GBA ID. <button type="button" onClick={retryProfile}>Reintentar</button></div>}
+      {retryProfile && <div className="gw-alert" role="status">No pudimos sincronizar el perfil de {BRAND.name} con tu GBA ID. <button type="button" onClick={retryProfile}>Reintentar</button></div>}
       {previewMode && <div className="gw-demo-flow"><span>Demostración local · prueba el flujo sin modificar datos reales.</span><label>Ver como<select value={demoActorKey} disabled={busy} onChange={event => { const next = event.target.value; if (next === demoActorKey) return; navigate(() => { setDemoActorKey(next); setSection(calendarPreview && visibleSection === 'calendar' ? 'calendar' : 'auto'); setSelectedId(''); setLoading(true); setData(EMPTY); setNotice(''); }); }}>{Object.entries(DEMO_ACTORS).map(([key, value]) => <option key={key} value={key}>{value.name}</option>)}</select></label></div>}
-      {screen === 'keynotes' && context?.keynotes_access ? <KeynotesWorkspace previewMode={previewMode} /> : screen === 'settings' ? <WorkspaceSettings accountProfile={accountProfile} context={context} data={data} permissions={permissions} command={command} busy={disabled || previewMode} loading={loading} unitId={unitId} projectId={projectId} onUnitChange={selectUnit} onProjectChange={selectProject} previewMode={previewMode} onNotice={setNotice} actorId={userId} peopleCommand={peopleCommand} removedEditions={removedEditions} onRemoveEdition={(...args)=>changeEditionRemoval('project.remove',...args)} onRestoreEdition={item=>changeEditionRemoval('project.restore',item)} /> : <>
+      {screen === 'personal' ? <PersonalSpace key={userId} api={personalApi} previewMode={previewMode} name={previewMode ? actor.name : user?.nombre_publico || user?.nombre || ''} hasTeam={Boolean(context?.units?.length)} profile={accountProfile || (previewMode ? 'student' : '')} launch={launch} onTeam={() => selectScreen('editions')} /> : screen === 'keynotes' && context?.keynotes_access ? <KeynotesWorkspace previewMode={previewMode} /> : screen === 'settings' ? <WorkspaceSettings accountProfile={accountProfile} context={context} data={data} permissions={permissions} command={command} busy={disabled || previewMode} loading={loading} unitId={unitId} projectId={projectId} onUnitChange={selectUnit} onProjectChange={selectProject} previewMode={previewMode} onNotice={setNotice} actorId={userId} peopleCommand={peopleCommand} removedEditions={removedEditions} onRemoveEdition={(...args)=>changeEditionRemoval('project.remove',...args)} onRestoreEdition={item=>changeEditionRemoval('project.restore',item)} /> : <>
         {visibleProjects.length > 0 && context?.units?.length > 0 && <EditionTabs projects={visibleProjects} selectedId={projectId} onSelect={selectProject} busy={busy} closed={screen==='closed'} />}
-        {loading || (profileLoading && !context?.units?.length) ? <p className="gw-loading" role="status">Abriendo Workspace…</p> : !context?.units?.length ? <TeamWelcome key={userId} userId={userId} accountProfile={accountProfile} onProfileChange={onProfileChange} handle={previewMode ? demoActorKey : user?.nombre} name={previewMode ? actor.name : user?.nombre_publico || user?.nombre} busy={loading || busy} onRefresh={() => navigate(() => void load())} /> : !displayedProject ? <div className="gw-empty"><h2>{screen==='closed'?'Todavía no hay producciones cerradas.':'No hay producciones de trabajo disponibles.'}</h2><p>{screen==='closed'?'Las producciones cerradas aparecerán aquí para consulta, según tus accesos.':'Las producciones cerradas se conservan en la sección Cerradas.'}</p>{screen!=='closed' && editionsForScreen(data.projects,'closed').length>0 && <button type="button" onClick={()=>selectScreen('closed')}>Ver producciones cerradas</button>}{permissions['project.create'] && <button type="button" onClick={() => setScreen('settings')}>Ir a Configuración</button>}</div> : <section role="tabpanel" id="workspace-edition-panel" aria-labelledby={`workspace-edition-${projectId}`} tabIndex={0}>
+        {loading || (profileLoading && !context?.units?.length) ? <p className="gw-loading" role="status">Abriendo {BRAND.name}…</p> : !context?.units?.length ? <TeamWelcome key={userId} userId={userId} onPersonal={() => selectScreen('personal')} accountProfile={accountProfile} onProfileChange={onProfileChange} handle={previewMode ? demoActorKey : user?.nombre} name={previewMode ? actor.name : user?.nombre_publico || user?.nombre} busy={loading || busy} onRefresh={() => navigate(() => void load())} /> : !displayedProject ? <div className="gw-empty"><h2>{screen==='closed'?'Todavía no hay producciones cerradas.':'No hay producciones de trabajo disponibles.'}</h2><p>{screen==='closed'?'Las producciones cerradas aparecerán aquí para consulta, según tus accesos.':'Las producciones cerradas se conservan en la sección Cerradas.'}</p>{screen!=='closed' && editionsForScreen(data.projects,'closed').length>0 && <button type="button" onClick={()=>selectScreen('closed')}>Ver producciones cerradas</button>}{permissions['project.create'] && <button type="button" onClick={() => setScreen('settings')}>Ir a Configuración</button>}</div> : <section role="tabpanel" id="workspace-edition-panel" aria-labelledby={`workspace-edition-${projectId}`} tabIndex={0}>
           {isClosedEdition(project) ? <ClosedEdition key={`${project.id}-${notificationTarget?.id||notificationTarget?.reference_id||notificationTarget?.deliverable_id||notificationTarget?.support_id||notificationTarget?.delivery_id||''}`} unitId={unitId} inboxApi={previewMode?undefined:inboxApi} project={project} data={data} actorId={userId} permissions={permissions} imageApi={imageApi} videoApi={videoApi} workApi={workApi} initialTarget={notificationTarget} initialTaskId={notificationTarget?.deliverable_id} onSettings={()=>selectScreen('settings')}/> : <>
           <EditionNavigation section={visibleSection} onSelect={selectSection} canAssign={canAssign} canReview={canReview} canWork={canWork} canTeam={canTeam} />
           <div ref={destination} tabIndex={-1} className="gw-calendar-destination">

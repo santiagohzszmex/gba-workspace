@@ -51,7 +51,7 @@ function EventForm({ event, day, busy, onSave, onCancel }) {
   </form>;
 }
 
-export default function EditionCalendar({ actorId, project, data, permissions, command, busy, onPick }) {
+export default function EditionCalendar({ actorId, project, data, permissions, command, busy, onPick, personal = false }) {
   const today = calendarDay(new Date());
   const [selected, setSelected] = useState(today);
   const [filter, setFilter] = useState('all');
@@ -143,7 +143,7 @@ export default function EditionCalendar({ actorId, project, data, permissions, c
             <button type="button" aria-label="Mes siguiente" onClick={() => setSelected(calendarMonth(month, 1))}><ChevronRight size={18} aria-hidden="true" /></button>
           </div>
         </div>
-        <div className="gw-cal-filters" role="group" aria-label="Filtrar fechas">{Object.entries(filters).map(([id, label]) => <button type="button" key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>)}</div>
+        {!personal && <div className="gw-cal-filters" role="group" aria-label="Filtrar fechas">{Object.entries(filters).map(([id, label]) => <button type="button" key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>)}</div>}
         <p id="gw-cal-keys" className="gw-sr-only">Usa las flechas para moverte entre los días y ver su agenda.</p>
         <div className="gw-cal-week" aria-hidden="true">{weekdays.map(day => <span key={day}>{day}</span>)}</div>
         <div className="gw-cal-grid" role="group" aria-label="Días del mes" aria-describedby="gw-cal-keys">
@@ -171,12 +171,12 @@ export default function EditionCalendar({ actorId, project, data, permissions, c
           <div className="gw-cal-agenda" key={selected}>
             {selectedEntries.length === 0 && <p className="gw-cal-empty">{filter === 'all' ? 'Sin fechas programadas.' : 'Sin fechas para este filtro.'}</p>}
             {selectedEntries.map(({ event, task, canOpen }) => <article className="gw-cal-event" key={event.id}>
-            <span className="gw-cal-tag" data-kind={event.kind}>{eventTypes[event.kind] || 'Evento'}</span>
+            <span className="gw-cal-tag" data-kind={event.kind}>{personal ? (task?.done_at ? 'Lista' : 'Tarea') : eventTypes[event.kind] || 'Evento'}</span>
             <h4>{event.title}</h4>
             {task?.due_has_time !== false || event.kind !== 'deadline' ? <p><Clock3 size={13} aria-hidden="true" /><span>{dateLabel(event.starts_at)}{event.ends_at && ` a ${dateLabel(event.ends_at)}`}</span></p> : <p>Sin hora fija · vence a las 23:59</p>}
-            {task && <p>{[areas.get(task.area_id)?.name, people.get(task.responsible_id)].filter(Boolean).join(' · ') || 'Sin responsable visible'}</p>}
-            {event.kind === 'deadline' && task && <details><summary>Historial del plazo</summary><TaskDates task={withDeadlineFacts(task, data)} /></details>}
-            {canOpen && <button type="button" className="gw-cal-link" onClick={() => onPick(task)}>Abrir trabajo <ArrowRight size={14} aria-hidden="true" /></button>}
+            {personal ? task?.subject && <p>{task.subject}</p> : task && <p>{[areas.get(task.area_id)?.name, people.get(task.responsible_id)].filter(Boolean).join(' · ') || 'Sin responsable visible'}</p>}
+            {!personal && event.kind === 'deadline' && task && <details><summary>Historial del plazo</summary><TaskDates task={withDeadlineFacts(task, data)} /></details>}
+            {canOpen && <button type="button" className="gw-cal-link" onClick={() => onPick(task)}>{personal ? 'Abrir tarea' : 'Abrir trabajo'} <ArrowRight size={14} aria-hidden="true" /></button>}
             {editable && event.kind !== 'deadline' && <button type="button" className="gw-cal-link" onClick={e => openDateForm(e.currentTarget, event)} disabled={busy}>Editar fecha</button>}
           </article>)}</div>
         </section>

@@ -6,11 +6,12 @@ import { startWorkspacePwa } from './workspace/pwa.mjs';
 import './index.css';
 import './workspace/workspace.css';
 import './workspace/workspaceMobile.css';
+import { BRAND } from './workspace/brand.mjs';
 
 // Workspace web (gba.software/workspace/web). Exige sesión de GBA ID y membresía en el servidor;
 // a diferencia del escritorio, no pide licencia ni incluye el actualizador nativo.
 startWorkspacePwa();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode><AuthProvider productName="Workspace"><WorkspaceEntry /></AuthProvider></React.StrictMode>
+  <React.StrictMode><AuthProvider productName={BRAND.name}><WorkspaceEntry /></AuthProvider></React.StrictMode>
 );

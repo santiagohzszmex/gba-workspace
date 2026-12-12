@@ -44,3 +44,21 @@
 @keyframes wa-spin { to { transform: rotate(360deg); } }
 @media (max-width: 480px) { .wa-header { padding: 16px 20px; } .wa-card { padding-top: 20px; } .wa form { padding: 22px; } }
 @media (prefers-reduced-motion: reduce) { .wa-spinner { animation: none; } }
+.wa-secondary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 10px; padding: 10px 16px; border: 1px solid #d8d8e2; border-radius: 6px; background: #fff; color: #343444; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.wa-secondary:hover:not(:disabled) { background: #f3f3f8; }
+.wa-card-loading { display: flex; align-items: center; gap: 8px; margin: 20px 0 0; color: #686875; font-size: 12px; }
+.wa-recovery-card { padding: 16px; border: 1px solid #e0e0e8; border-radius: 10px; background: #fafafd; }
+.wa-card-words { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px 14px; margin: 0; padding: 0; list-style: none; counter-reset: wa-word; }
+.wa-card-words li { counter-increment: wa-word; display: flex; align-items: baseline; gap: 8px; font-size: 17px; font-weight: 600; letter-spacing: -.2px; color: #272733; }
+.wa-card-words li::before { content: counter(wa-word); min-width: 12px; font-size: 11px; font-weight: 500; color: #92929e; font-variant-numeric: tabular-nums; }
+.wa-card-for { margin: 12px 0 0; font-size: 11px; font-weight: 400; line-height: 1.6; color: #777784; overflow-wrap: anywhere; }
+.wa-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.wa-card-actions button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 6px 12px; border: 1px solid #d8d8e2; border-radius: 6px; background: #fff; color: #343444; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.wa-card-actions button:hover { background: #f3f3f8; }
+.wa-approval { border: 1px solid #e0e0e8; border-radius: 12px; padding: 26px; background: #fff; box-shadow: 0 5px 20px #24243204; text-align: center; }
+.wa-code { margin: 0; font-size: 34px; font-weight: 650; letter-spacing: 4px; font-variant-numeric: tabular-nums; color: #272733; }
+.wa-approval-where { margin: 14px 0 0; font-size: 12px; line-height: 1.65; color: #686875; }
+.wa-approval-where a { color: #5147a4; }
+.wa-waiting { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 18px 0 6px; font-size: 12px; color: #686875; }
+@media (max-width: 480px) { .wa-approval { padding: 22px; } .wa-code { font-size: 30px; } }
+.wa-field .wa-field-help, .wa-field .wa-check { font-weight: 400; }

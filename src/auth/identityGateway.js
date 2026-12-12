@@ -1,9 +1,24 @@
 import { supabase } from '../supabaseClient';
-import { requestIdentity } from './identityRequest.mjs';
-export async function authenticateGbaId(action, handle, pin, recovery = '', candidate = false) {
-  const endpoint = import.meta.env.VITE_GBA_ID_API_URL || '/api/gba-id';
-  const session = await requestIdentity(endpoint, { action, handle, pin, recovery, candidate });
+import { checkApproval, identityDeviceLabel, requestApproval, requestIdentity, requestRecoveryCard } from './identityRequest.mjs';
+
+const endpoint = () => import.meta.env.VITE_GBA_ID_API_URL || '/api/gba-id';
+
+async function keepSession(session) {
   const { data, error } = await supabase.auth.setSession(session);
-  if (error || !data.session) throw Error('No pudimos guardar la sesión');
+  if (error || !data.session) throw Object.assign(Error('No pudimos guardar la sesión'), { sessionFailed: true });
   return data.session;
+}
+
+export async function authenticateGbaId(action, handle, pin, recovery = '', candidate = false, label = identityDeviceLabel()) {
+  return keepSession(await requestIdentity(endpoint(), { action, handle, pin, recovery, candidate, label }));
+}
+
+export const gbaIdRecoveryCard = () => requestRecoveryCard(endpoint());
+
+export const requestGbaIdApproval = (handle, pin, label = identityDeviceLabel()) => requestApproval(endpoint(), { handle, pin, label });
+
+// Returns {pending: true} while waiting, or the saved session once another device approves.
+export async function checkGbaIdApproval(approval) {
+  const answer = await checkApproval(endpoint(), approval);
+  return answer.pending ? answer : { session: await keepSession(answer.session) };
 }

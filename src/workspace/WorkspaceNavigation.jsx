@@ -1,17 +1,19 @@
 import React, { useRef } from 'react';
-import { BookOpen, Layers, Settings, RefreshCw, Archive } from 'lucide-react';
-import workspaceIcon from '../../src-tauri/icons/64x64.png';
+import { BookOpen, Layers, Settings, RefreshCw, Archive, UserRound } from 'lucide-react';
+import { brandIcon64 } from './brandAssets';
+import { BRAND } from './brand.mjs';
 import { productionTag } from './productionKinds.mjs';
 import { EDITION_SECTIONS, visibleSections } from './homeModel.mjs';
 
 export function WorkspaceBrand() {
-  return <div className="gw-brand"><img src={workspaceIcon} width="32" height="32" alt="" /><strong>Workspace</strong></div>;
+  return <div className="gw-brand"><img src={brandIcon64} width="32" height="32" alt="" /><strong>{BRAND.name}</strong></div>;
 }
 
 export function WorkspaceNavigation({ screen, onScreenChange, context, name, loading, onRefresh, blocked, notifications, closedCount = 0, embeddedPreview = false }) {
   return <header className="gw-topbar" aria-hidden={blocked || undefined}>
     {!embeddedPreview && <WorkspaceBrand />}
     <nav className="gw-global-nav" aria-label="Menú general">
+      <button type="button" aria-current={screen === 'personal' ? 'page' : undefined} onClick={() => onScreenChange('personal')}><UserRound size={16} aria-hidden="true" />Mi espacio</button>
       <button type="button" aria-current={screen === 'editions' ? 'page' : undefined} onClick={() => onScreenChange('editions')}><Layers size={16} aria-hidden="true" />Producciones</button>
       <button type="button" aria-current={screen === 'closed' ? 'page' : undefined} onClick={() => onScreenChange('closed')}><Archive size={16} aria-hidden="true"/>Cerradas{closedCount>0 && <small>{closedCount}</small>}</button>
       {context?.keynotes_access && <button type="button" aria-current={screen === 'keynotes' ? 'page' : undefined} onClick={() => onScreenChange('keynotes')}><BookOpen size={16} aria-hidden="true" />Keynotes</button>}

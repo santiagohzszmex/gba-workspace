@@ -27,7 +27,7 @@ function WorkspaceAccess({ preview }) {
   }
 
   if (mode) return <WorkspaceAuth initialMode={mode} registrationProfile={PROFILES[welcome?.profile]?.label}
-    onRegistrationStart={() => openAccess('register', welcome)} onBack={() => setMode(null)} onAuthenticated={saveWelcome} preview={preview} />;
+    onRegistrationStart={() => openAccess('register', welcome)} onBack={() => setMode(null)} onAuthenticated={saveWelcome} preview={preview} previewState={preview ? new URLSearchParams(globalThis.location?.search || '').get('acceso') || '' : ''} />;
   return <main className="gw gw-ob-access"><TeamWelcome initialStep={welcome?.step} initialProfile={welcome?.profile} initialStage={welcome?.stage} onAccess={openAccess} /></main>;
 }
 

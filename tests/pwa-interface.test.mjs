@@ -28,6 +28,9 @@ for (const { src, sizes } of [...manifest.icons, ...iosIcons.map(icon => ({ ...i
   assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, sizes);
 }
 
+// Abrir para anotar: acceso directo «Nueva tarea» y «Compartir» (Android) dentro del alcance de la app.
+assert.deepEqual(manifest.shortcuts.map(item => [item.name, item.url]), [['Nueva tarea', base + '?nueva-tarea=1']]);
+assert.deepEqual([manifest.share_target.action, manifest.share_target.method, manifest.share_target.params], [base, 'GET', { title: 'tarea-titulo', text: 'tarea-texto', url: 'tarea-enlace' }]);
 assert.equal(workspaceInstallMode({ ios: false, prompt: true }), 'prompt');
 assert.equal(workspaceInstallMode({ ios: true }), 'ios');
 assert.equal(workspaceInstallMode({ ios: true, native: true, prompt: true }), null);

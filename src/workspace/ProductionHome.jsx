@@ -1,60 +1,154 @@
 import React from 'react';
-import { ArrowRight, CalendarDays, ClipboardCheck, PenLine, UserPlus } from 'lucide-react';
-import { EDITION_SECTIONS, SECTION_GUIDE, homeSummary } from './homeModel.mjs';
+import { ArrowRight, CalendarDays, CheckCircle2, ClipboardCheck, Compass, ListChecks, PenLine, Plus, RotateCcw, AlertTriangle, UserPlus } from 'lucide-react';
+import { EDITION_SECTIONS, SECTION_GUIDE, homeFocus, homeProgress, homeSummary } from './homeModel.mjs';
 import { nextStep } from './documentModel';
-import { deadlineStatus, deliveryGroup } from './deadlines.mjs';
-
-// Para lo ya entregado importa en qué etapa va, no el plazo de entrega.
-const STAGE = { review: 'Espera la revisión del área', area_approved: 'Aprobada por el área · sigue QA', in_qa: 'En revisión de QA', qa_approved: 'Falta la aprobación final', published: 'Publicada' };
+import { deadlineDate, deadlineInstant, deadlineStatus, deliveryGroup, mexicoParts, relativeDate } from './deadlines.mjs';
 import { PRODUCTION_KINDS, productionKind, productionNoun } from './productionKinds.mjs';
 import './productionHome.css';
 
-function TaskRow({ task, detail, onOpen, now }) {
-  const status = deadlineStatus(task, now), delivered = deliveryGroup(task) === 'delivered';
-  return <li><button type="button" onClick={onOpen}>
-    <span className="gw-home-title">{task.title || 'Sin título'}</span>
-    {detail && <span className="gw-home-detail">{detail}</span>}
-    {delivered ? <span className="gw-home-due">{task.qa_blocked ? 'QA detuvo la entrega' : STAGE[task.state] || 'Entregada'}</span> : <span className="gw-home-due" data-tone={status.tone || undefined}>{status.key === 'none' ? 'Sin fecha' : `${status.text} · ${status.label}`}</span>}
-  </button></li>;
+// Inicio de cada producción, con la misma claridad que Mi espacio:
+// arriba una sola cosa (la que más urge para ti) con su acción; al lado, lo que viene con su fecha;
+// abajo, el resto de tu lista sin repetir nada y, para quien coordina, cómo va la producción.
+
+// Para lo ya entregado importa en qué etapa va, no el plazo de entrega.
+const STAGE = { review: 'Espera la revisión del área', area_approved: 'Aprobada por el área · sigue QA', in_qa: 'En revisión de QA', qa_approved: 'Falta la aprobación final', published: 'Publicada' };
+const MONTH = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const today = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'long' });
+
+const FOCUS = {
+  fix: { icon: RotateCcw, label: 'Te pidieron cambios', action: 'Abrir y corregir' },
+  late: { icon: AlertTriangle, label: 'Te toca · ya venció', action: 'Abrir entrega' },
+  review: { icon: ClipboardCheck, label: 'Espera tu revisión', action: 'Revisar ahora' },
+  soon: { icon: PenLine, label: 'Te toca pronto', action: 'Abrir entrega' },
+  assign: { icon: UserPlus, label: 'Falta asignar', action: 'Asignar persona' },
+  next: { icon: PenLine, label: 'Lo siguiente', action: 'Abrir entrega' }
+};
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+function DateTile({ value, tone }) {
+  if (!value) return <span className="gw-home-date" data-empty="true" aria-hidden="true"><strong>—</strong><span>sin fecha</span></span>;
+  const parts = mexicoParts(deadlineInstant(value));
+  return <time className="gw-home-date" data-tone={tone || undefined} dateTime={deadlineInstant(value)} aria-hidden="true"><strong>{Number(parts.day)}</strong><span>{MONTH[Number(parts.month) - 1]}</span></time>;
 }
 
-function HomeCard({ id, icon: Icon, title, summary, empty, more, onMore, children }) {
-  return <section className="gw-home-card" aria-labelledby={`gw-home-${id}`}>
-    <h2 id={`gw-home-${id}`}><Icon size={16} aria-hidden="true" />{title} <span>{summary.total}</span></h2>
-    {summary.total ? <ul>{children}</ul> : <p className="gw-home-empty">{empty}</p>}
-    {summary.total > summary.rows.length && onMore && <button type="button" className="gw-home-more" onClick={onMore}>{more} ({summary.total})<ArrowRight size={14} aria-hidden="true" /></button>}
+function status(task, now) {
+  if (deliveryGroup(task) === 'delivered') return { text: task.qa_blocked ? 'QA detuvo la entrega' : STAGE[task.state] || 'Entregada', tone: '' };
+  const s = deadlineStatus(task, now);
+  return { text: s.key === 'none' ? 'Sin fecha límite' : `${s.text} · ${s.label}`, tone: s.tone };
+}
+
+function Focus({ focus, area, person, noun, now, counts, recommended, onPick, onSection }) {
+  if (!focus) {
+    const go = recommended && recommended !== 'home' ? recommended : null;
+    return <section className="gw-home-focus" data-calm="true" aria-labelledby="gw-home-focus">
+      <div className="gw-home-focus-label"><CheckCircle2 size={17} aria-hidden="true" />Estás al día</div>
+      <h2 id="gw-home-focus">Nada te espera por ahora</h2>
+      <p>{counts.canWork ? `No tienes entregas ni revisiones pendientes en esta ${noun}.` : `En esta ${noun} puedes consultar lo que el equipo ya preparó.`}</p>
+      {go && <div className="gw-home-focus-actions"><button type="button" onClick={() => onSection(go)}>Ir a {EDITION_SECTIONS[go]}<ArrowRight size={16} aria-hidden="true" /></button></div>}
+    </section>;
+  }
+  const { task, kind, section } = focus, meta = FOCUS[kind], Icon = meta.icon, s = status(task, now);
+  const detail = kind === 'review' ? 'Revísala y apruébala, o pide cambios con indicaciones claras.'
+    : kind === 'assign' ? 'Elige quién la hace y confirma su fecha límite.'
+    : nextStep(task, true);
+  const who = kind === 'review' && person(task.responsible_id) ? `Entregó ${person(task.responsible_id)}` : null;
+  const rest = counts.mine + counts.reviews + counts.unassigned - 1;
+  return <section className="gw-home-focus" data-kind={kind} aria-labelledby="gw-home-focus">
+    <div className="gw-home-focus-label"><Icon size={17} aria-hidden="true" />{meta.label}</div>
+    <h2 id="gw-home-focus">{task.title || 'Sin título'}</h2>
+    <p className="gw-home-focus-meta">{[area(task), who, s.text].filter(Boolean).join(' · ')}</p>
+    {detail && <p>{detail}</p>}
+    <div className="gw-home-focus-actions">
+      <button type="button" onClick={() => onPick(task, section)}>{meta.action}<ArrowRight size={16} aria-hidden="true" /></button>
+    </div>
+    {rest > 0 && <p className="gw-home-focus-more">{rest === 1 ? 'Además, te espera 1 cosa más; está abajo.' : `Además, te esperan ${rest} cosas más; están abajo.`}</p>}
   </section>;
 }
 
-export default function ProductionHome({ project, data, actorId, sections, recommended, onSection, onPick, now }) {
+function Group({ id, icon: Icon, title, rows, total, more, onMore, detail, onOpen, now }) {
+  if (!total) return null;
+  return <section className="gw-home-group" aria-labelledby={`gw-home-${id}`}>
+    <h3 id={`gw-home-${id}`}><Icon size={15} aria-hidden="true" />{title}<span>{total}</span></h3>
+    {rows.length > 0 && <ul>{rows.map(task => {
+      const s = status(task, now);
+      return <li key={task.id}><button type="button" onClick={() => onOpen(task)}>
+        <span className="gw-home-title">{task.title || 'Sin título'}</span>
+        <span className="gw-home-detail">{detail(task)}</span>
+        <span className="gw-home-due" data-tone={s.tone || undefined}>{s.text}</span>
+      </button></li>;
+    })}</ul>}
+    {total > rows.length && <button type="button" className="gw-home-more" onClick={onMore}>{more}<ArrowRight size={14} aria-hidden="true" /></button>}
+  </section>;
+}
+
+export default function ProductionHome({ project, data, actorId, sections, recommended, onSection, onPick, now = new Date() }) {
   const summary = homeSummary(data, project.id, actorId);
-  const area = task => (data.areas || []).find(item => item.id === task.area_id)?.name;
-  const noun = productionNoun(project);
   const has = id => sections.includes(id);
+  const visible = { mine: has('work') ? summary.mine : { total: 0, rows: [] }, reviews: has('reviews') ? summary.reviews : { total: 0, rows: [] }, unassigned: has('assignments') ? summary.unassigned : { total: 0, rows: [] }, upcoming: summary.upcoming };
+  const focus = homeFocus(visible, now);
+  const without = list => list.rows.filter(task => task.id !== focus?.task.id);
+  const area = task => (data.areas || []).find(item => item.id === task.area_id)?.name;
+  const person = id => (data.members || []).find(member => member.user_id === id)?.display_name;
+  const noun = productionNoun(project);
+  const coordinates = has('team') || has('assignments');
+  const progress = coordinates ? homeProgress(data, project.id, now) : null;
   const guide = sections.filter(id => id !== 'home');
+  const upcoming = without(summary.upcoming).slice(0, 5);
+  const lists = [
+    { id: 'mine', icon: PenLine, title: 'Te toca', rows: without(visible.mine), total: visible.mine.total - (focus?.section === 'work' ? 1 : 0), more: `Ver todo en Mi trabajo`, section: 'work', detail: task => nextStep(task, true) },
+    { id: 'reviews', icon: ClipboardCheck, title: 'Espera tu revisión', rows: without(visible.reviews), total: visible.reviews.total - (focus?.section === 'reviews' ? 1 : 0), more: 'Ver todo en Revisión', section: 'reviews', detail: task => [area(task), person(task.responsible_id) && `entregó ${person(task.responsible_id)}`].filter(Boolean).join(' · ') },
+    { id: 'unassigned', icon: UserPlus, title: 'Sin persona asignada', rows: without(visible.unassigned), total: visible.unassigned.total - (focus?.section === 'assignments' ? 1 : 0), more: 'Ver todo en Asignaciones', section: 'assignments', detail: task => area(task) || 'Sin área' }
+  ].filter(list => list.total > 0);
+  const ends = project.ends_at ? `Cierra ${deadlineDate(project.ends_at)} (${relativeDate(project.ends_at, now)})` : null;
+
   return <section className="gw-wk gw-home" aria-label={`Inicio de la ${noun}`}>
-    <div className="gw-wk-head"><div><h1>{project.title}</h1><p>{PRODUCTION_KINDS[productionKind(project)]} · Aquí ves lo que te toca y dónde encontrar cada cosa.</p></div>
-      {recommended && recommended !== 'home' && has(recommended) && <button type="button" className="gw-home-start" onClick={() => onSection(recommended)}>Ir a {EDITION_SECTIONS[recommended]}<ArrowRight size={15} aria-hidden="true" /></button>}
+    <div className="gw-wk-head gw-home-head"><div><h1>{project.title}</h1>
+      <p>{[PRODUCTION_KINDS[productionKind(project)], today.format(now).replace(/^./, c => c.toUpperCase()), ends].filter(Boolean).join(' · ')}</p></div>
+      {has('assignments') && <button type="button" className="gw-home-start" onClick={() => onSection('assignments')}><Plus size={15} aria-hidden="true" />Nuevo trabajo</button>}
     </div>
-    <div className="gw-home-grid">
-      {has('work') && <HomeCard id="mine" icon={PenLine} title="Lo que te toca" summary={summary.mine} empty={`No tienes entregas pendientes en esta ${noun}.`} more="Ver todo en Mi trabajo" onMore={() => onSection('work')}>
-        {summary.mine.rows.map(task => <TaskRow key={task.id} task={task} now={now} detail={nextStep(task, true)} onOpen={() => onPick(task, 'work')} />)}
-      </HomeCard>}
-      {has('reviews') && <HomeCard id="reviews" icon={ClipboardCheck} title="Espera tu revisión" summary={summary.reviews} empty="Nada espera tu revisión por ahora." more="Ver todo en Revisión" onMore={() => onSection('reviews')}>
-        {summary.reviews.rows.map(task => <TaskRow key={task.id} task={task} now={now} detail={area(task)} onOpen={() => onPick(task, 'reviews')} />)}
-      </HomeCard>}
-      {has('assignments') && <HomeCard id="unassigned" icon={UserPlus} title="Sin persona asignada" summary={summary.unassigned} empty="Todos los trabajos tienen a alguien asignado." more="Ver todo en Asignaciones" onMore={() => onSection('assignments')}>
-        {summary.unassigned.rows.map(task => <TaskRow key={task.id} task={task} now={now} detail={area(task)} onOpen={() => onPick(task, 'assignments')} />)}
-      </HomeCard>}
-      <HomeCard id="upcoming" icon={CalendarDays} title="Fechas límite" summary={summary.upcoming} empty="No hay fechas límite pendientes." more="Ver el calendario" onMore={() => onSection('calendar')}>
-        {summary.upcoming.rows.map(task => <TaskRow key={task.id} task={task} now={now} detail={area(task)} onOpen={() => onPick(task)} />)}
-      </HomeCard>
+
+    <div className="gw-home-top">
+      <Focus focus={focus} area={area} person={person} noun={noun} now={now} recommended={recommended} onPick={onPick} onSection={onSection}
+        counts={{ canWork: has('work') || has('reviews') || has('assignments'), mine: visible.mine.total, reviews: visible.reviews.total, unassigned: visible.unassigned.total }} />
+      <section className="gw-home-card gw-home-agenda" aria-labelledby="gw-home-upcoming">
+        <div className="gw-home-card-head"><h2 id="gw-home-upcoming"><CalendarDays size={17} aria-hidden="true" />Lo que viene</h2>
+          {has('calendar') && <button type="button" className="gw-home-link" onClick={() => onSection('calendar')}>Calendario<ArrowRight size={14} aria-hidden="true" /></button>}</div>
+        {upcoming.length ? <ul>{upcoming.map(task => {
+          const s = deadlineStatus(task, now), mine = task.responsible_id === actorId;
+          return <li key={task.id}><button type="button" onClick={() => onPick(task)}>
+            <DateTile value={task.due_at} tone={s.tone} />
+            <span className="gw-home-agenda-copy"><strong>{task.title || 'Sin título'}{mine && <small>Tú</small>}</strong>
+              <span data-tone={s.tone || undefined}>{[relativeDate(task.due_at, now).replace(/^./, c => c.toUpperCase()), area(task)].filter(Boolean).join(' · ')}</span></span>
+          </button></li>;
+        })}</ul> : <p className="gw-home-empty">{summary.upcoming.total ? 'La única fecha pendiente es la de arriba.' : 'No hay fechas límite pendientes.'}</p>}
+      </section>
     </div>
-    <section className="gw-home-guide" aria-labelledby="gw-home-guide">
-      <h2 id="gw-home-guide">Dónde está cada cosa</h2>
+
+    {(lists.length > 0 || progress?.total > 0) && <div className="gw-home-bottom" data-single={!progress?.total || !lists.length ? 'true' : undefined}>
+      {lists.length > 0 && <section className="gw-home-card" aria-labelledby="gw-home-list">
+        <div className="gw-home-card-head"><h2 id="gw-home-list"><ListChecks size={17} aria-hidden="true" />{focus ? 'También pendiente' : 'Pendiente'}</h2></div>
+        {lists.map(list => <Group key={list.id} {...list} now={now} onOpen={task => onPick(task, list.section)} onMore={() => onSection(list.section)} />)}
+      </section>}
+      {progress?.total > 0 && <section className="gw-home-card gw-home-progress" aria-labelledby="gw-home-progress">
+        <div className="gw-home-card-head"><h2 id="gw-home-progress"><Compass size={17} aria-hidden="true" />Cómo va la {noun}</h2>
+          {has('team') && <button type="button" className="gw-home-link" onClick={() => onSection('team')}>Equipo<ArrowRight size={14} aria-hidden="true" /></button>}</div>
+        <p className="gw-home-progress-total"><strong>{progress.delivered}</strong> de {plural(progress.total, 'entrega', 'entregas')} ya se entregaron</p>
+        <div className="gw-home-bar" role="img" aria-label={`${progress.delivered} de ${progress.total} entregadas`}><span style={{ width: `${Math.round(progress.delivered / progress.total * 100)}%` }} /></div>
+        <ul className="gw-home-facts">
+          <li><strong>{progress.inReview}</strong>en revisión</li>
+          <li><strong>{progress.published}</strong>{progress.published === 1 ? 'publicada' : 'publicadas'}</li>
+          <li data-tone={progress.late ? 'late' : undefined}><strong>{progress.late}</strong>{progress.late === 1 ? 'vencida' : 'vencidas'}</li>
+          <li data-tone={progress.unassigned ? 'soon' : undefined}><strong>{progress.unassigned}</strong>sin asignar</li>
+        </ul>
+      </section>}
+    </div>}
+
+    {guide.length > 0 && <details className="gw-home-guide" open={!focus && !summary.upcoming.total}>
+      <summary>¿Dónde está cada cosa en esta {noun}?</summary>
       <ul>{guide.map(id => <li key={id}><button type="button" onClick={() => onSection(id)}>
         <strong>{EDITION_SECTIONS[id]}{id === recommended && <small>Empieza aquí</small>}</strong><span>{SECTION_GUIDE[id]}</span>
       </button></li>)}</ul>
-    </section>
+    </details>}
   </section>;
 }

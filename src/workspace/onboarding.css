@@ -109,3 +109,16 @@
   .gw-ob-profiles .gw-ob-icon{grid-row:span 2;margin:0}
 }
 @media (prefers-reduced-motion:reduce){.gw-onboarding *,.gw-ob-glow{animation:none!important;transition:none!important}}
+.gw .gw-ob-inline{display:inline;min-height:0;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:650;text-decoration:underline;cursor:pointer}
+
+/* Recorrido escolar: la línea de registro rápido y la hora de cada clase. */
+.gw-ob-line{display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:10px;background:#fff;border:1.5px solid var(--ob-accent);font-size:13px;color:var(--ob-ink)}.gw-ob-line svg{color:var(--ob-accent)}
+.gw-ob-caret{width:1.5px;height:15px;margin-left:-6px;background:var(--ob-ink);animation:gw-ob-blink 1s steps(1) infinite}
+@keyframes gw-ob-blink{50%{opacity:0}}
+.gw-ob-time{min-width:38px;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ob-accent)}
+.gw-ob-row small strong{color:var(--ob-ink);font-size:14px}
+.gw-ob-row>svg{color:var(--ob-accent);flex:none}
+@media (prefers-reduced-motion:reduce){.gw-ob-caret{animation:none}}
+/* Las tarjetas del saludo toman el ancho de su texto para no partirlo en tres líneas. */
+.gw-ob-float{width:max-content;min-width:200px;max-width:280px}.gw-ob-float b,.gw-ob-float small{white-space:nowrap}
+@media (max-width:760px){.gw-ob-stack{height:220px}.gw-ob-float{min-width:0;max-width:calc(100% - var(--i) * 20px);top:calc(var(--i) * 72px)}}

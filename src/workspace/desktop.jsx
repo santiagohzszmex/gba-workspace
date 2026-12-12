@@ -6,5 +6,6 @@ import { LicenseGate } from './LicensePanel';
 import DesktopUpdates from './DesktopUpdates';
 import '../index.css';
 import './workspace.css';
+import { BRAND } from './brand.mjs';
 const DevelopmentFrame=import.meta.env.DEV&&new URLSearchParams(location.search).get('lapis-preview')==='1'?React.Fragment:DesktopUpdates;
-ReactDOM.createRoot(document.getElementById('root')).render(<React.StrictMode><DevelopmentFrame><AuthProvider productName="Workspace"><WorkspaceEntry gate={LicenseGate}/></AuthProvider></DevelopmentFrame></React.StrictMode>);
+ReactDOM.createRoot(document.getElementById('root')).render(<React.StrictMode><DevelopmentFrame><AuthProvider productName={BRAND.name}><WorkspaceEntry gate={LicenseGate}/></AuthProvider></DevelopmentFrame></React.StrictMode>);
