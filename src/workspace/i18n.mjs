@@ -16,17 +16,28 @@ export function resolveLanguage(value) {
   return Object.hasOwn(LANGUAGES, code) ? code : null;
 }
 
-export function initialLanguage(search, storage) {
+// Sin sesión: el enlace, lo que ya se eligió en este aparato o el idioma del navegador. Con sesión manda el GBA ID
+// (accountLanguage.js), y se cambia en Configuración.
+export function initialLanguage(search, storage, browser = []) {
   const fromLink = resolveLanguage(new URLSearchParams(search).get('lang'));
   if (fromLink) return fromLink;
-  try { return resolveLanguage(storage?.getItem(LANGUAGE_KEY)) || 'es'; }
-  catch { return 'es'; }
+  let stored = null;
+  try { stored = resolveLanguage(storage?.getItem(LANGUAGE_KEY)); } catch { /* Sin almacenamiento. */ }
+  if (stored) return stored;
+  for (const value of browser || []) { const language = resolveLanguage(value); if (language) return language; }
+  return 'es';
 }
 
+// Sólo en un navegador de verdad (Node también tiene `navigator`, y las pruebas esperan español).
+const browserLanguages = () => !globalThis.document ? [] : globalThis.navigator?.languages || (globalThis.navigator?.language ? [globalThis.navigator.language] : []);
+
 function pick() {
-  try { return initialLanguage(globalThis.location?.search || '', globalThis.localStorage); }
-  catch { return initialLanguage(globalThis.location?.search || ''); }
+  try { return initialLanguage(globalThis.location?.search || '', globalThis.localStorage, browserLanguages()); }
+  catch { return initialLanguage(globalThis.location?.search || '', null, browserLanguages()); }
 }
+
+/** Como lo guarda el GBA ID: es-MX, en o pt-BR. */
+export const gbaIdLanguage = value => ({ es: 'es-MX', en: 'en', pt: 'pt-BR' })[resolveLanguage(value)] || null;
 
 export let LANG = pick();
 export const getLanguage = () => LANG;

@@ -5,10 +5,15 @@ export function useWorkspaceLanguage() {
   return useSyncExternalStore(subscribeLanguage, getLanguage, getLanguage);
 }
 
-export default function LanguageSelect() {
+// Sólo en Configuración: con `account`, el cambio también se guarda en el GBA ID.
+export default function LanguageSelect({ account = false }) {
   const language = useWorkspaceLanguage();
+  const change = value => {
+    chooseLanguage(value);
+    if (account) import('./accountLanguage').then(m => m.saveAccountLanguage(value)).catch(() => {});
+  };
   return <label>{tr('Idioma de la aplicación')}
-    <select value={language} onChange={event => chooseLanguage(event.target.value)}>
+    <select value={language} onChange={event => change(event.target.value)}>
       {Object.entries(LANGUAGES).map(([id, item]) => <option key={id} value={id} lang={item.locale}>{item.label}</option>)}
     </select>
   </label>;

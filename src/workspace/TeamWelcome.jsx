@@ -1,5 +1,4 @@
 import { tr } from './i18n.mjs';
-import LanguageSelect from './LanguageSelect';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Award, Building2, Check, Clapperboard, Clock, Copy, Feather, GraduationCap, Music, Palette, Plus, Presentation, RefreshCw, Shapes, Sparkles, Users } from 'lucide-react';
 import { brandIcon64 } from './brandAssets';
@@ -147,8 +146,6 @@ export default function TeamWelcome({ userId, handle, name, onRefresh, busy, ini
         </div>
         <HelloLoop moments={helloMoments} />
       </div>}
-
-      {step === 'hello' && onAccess && <LanguageSelect />}
 
       {step === 'profile' && <div className="gw-ob-body" key="profile">
         <h2 id="gw-ob-title" ref={heading} tabIndex={-1}>{tr('¿Qué te trae a {name}?', { name: BRAND.name })}</h2>

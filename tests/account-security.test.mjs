@@ -87,7 +87,7 @@ await checkAsync(async () => {
   await assert.rejects(requestAccount('/api/gba-id', 'account_overview', {}, { storage, fetchRequest: server(() => [200, {}]) }), (error) => error.status === 401);
   await assert.rejects(requestAccount('/api/gba-id', 'delete_account', {}, options(server(() => [200, {}]))), /desconocida/);
   assert.equal(sent.length, before, 'sin sesión o con una acción desconocida no se manda nada');
-  assert.deepEqual(ACCOUNT_ACTIONS, ['account_overview', 'approve', 'deny', 'revoke_device', 'new_card']);
+  assert.deepEqual(ACCOUNT_ACTIONS, ['account_overview', 'approve', 'deny', 'revoke_device', 'new_card', 'set_language']);
 });
 await checkAsync(async () => {
   await assert.rejects(requestAccount('/api/gba-id', 'account_overview', {}, options(server(() => [503, { error: 'Servicio no disponible' }]))), (error) => error.unavailable === true);

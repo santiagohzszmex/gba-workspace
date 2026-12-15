@@ -242,7 +242,7 @@ export function AccountView({ name, initialsFrom = '', spaces, onSpace, onBack, 
     {security ? <AccountSecurityPanel security={security} focus={focus} onMessage={onMessage} />
       : <section className="ar-card"><h2>{tr('Seguridad')}</h2><p className="ar-muted">{tr('Tu PIN, tu tarjeta de recuperación y los aparatos donde entras se administran en tu página del GBA ID.')}</p>
         <a className="ar-secondary ar-link-button" href="https://gba.software/id" target="_blank" rel="noopener noreferrer">{tr('Abrir gba.software/id')}<ExternalLink size={14} aria-hidden="true" /></a></section>}
-    <section className="ar-card"><LanguageSelect /></section>
+    <section className="ar-card"><LanguageSelect account /></section>
     <section className="ar-card"><h2>{tr('Tus espacios')}</h2><ul className="ar-settings-list">{spaces.map(item => <li key={item.id}>
       <span className="ar-space-line"><SpaceAvatar name={item.avatarName ?? item.name} imageId={item.imageId} size={30} square={item.kind !== 'personal'} />{item.name}<small>{item.category}</small></span>
       <button type="button" className="ar-secondary" onClick={() => onSpace(item.id)}>{tr('Entrar')}</button></li>)}</ul></section>

@@ -78,7 +78,7 @@ export async function checkApproval(endpoint, approval, options = {}) {
 
 // Acciones de la cuenta con la sesión abierta: resumen (aparatos y solicitudes), aprobar o rechazar un aparato nuevo,
 // quitar un aparato y hacer una tarjeta nueva. La cuenta sale del token en el servidor, nunca del cuerpo.
-export const ACCOUNT_ACTIONS = ['account_overview', 'approve', 'deny', 'revoke_device', 'new_card'];
+export const ACCOUNT_ACTIONS = ['account_overview', 'approve', 'deny', 'revoke_device', 'new_card', 'set_language'];
 export async function requestAccount(endpoint, action, fields = {}, options = {}) {
   if (!ACCOUNT_ACTIONS.includes(action)) throw Error('Acción de cuenta desconocida.');
   if (!options.accessToken) throw Object.assign(Error('Inicia sesión otra vez.'), { status: 401 });

@@ -1,4 +1,5 @@
 import { supabase } from '../supabaseClient';
+import { gbaIdLanguage, getLanguage } from '../workspace/i18n.mjs';
 import { checkApproval, identityDeviceLabel, requestAccount, requestApproval, requestIdentity, requestRecoveryCard } from './identityRequest.mjs';
 
 const endpoint = () => import.meta.env.VITE_GBA_ID_API_URL || '/api/gba-id';
@@ -10,7 +11,9 @@ async function keepSession(session) {
 }
 
 export async function authenticateGbaId(action, handle, pin, recovery = '', candidate = false, label = identityDeviceLabel()) {
-  return keepSession(await requestIdentity(endpoint(), { action, handle, pin, recovery, candidate, label }));
+  // Al crear la cuenta, el GBA ID guarda el idioma con el que se hizo el alta.
+  const language = action === 'register' ? gbaIdLanguage(getLanguage()) : null;
+  return keepSession(await requestIdentity(endpoint(), { action, handle, pin, recovery, candidate, label, ...(language ? { preferred_language: language } : {}) }));
 }
 
 export const gbaIdRecoveryCard = () => requestRecoveryCard(endpoint());

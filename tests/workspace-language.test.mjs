@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { EN, dueDate, initialLanguage, locale, setLanguage, subscribeLanguage, tr } from '../src/workspace/i18n.mjs';
+import { EN, dueDate, gbaIdLanguage, initialLanguage, locale, setLanguage, subscribeLanguage, tr } from '../src/workspace/i18n.mjs';
 import { PT } from '../src/workspace/i18n-pt.mjs';
 import { artistTaskLine, quickTask } from '../src/workspace/personalModel.mjs';
 import { calendarDay } from '../src/workspace/calendarModel.mjs';
@@ -7,6 +7,11 @@ import { calendarDay } from '../src/workspace/calendarModel.mjs';
 assert.equal(initialLanguage('?lang=pt-BR', { getItem: () => 'en' }), 'pt');
 assert.equal(initialLanguage('?lang=de', { getItem: () => 'en' }), 'en');
 assert.equal(initialLanguage('', { getItem: () => 'unknown' }), 'es');
+// Sin sesión ni elección previa, el idioma del navegador; con sesión manda el GBA ID.
+assert.equal(initialLanguage('', { getItem: () => null }, ['de-DE', 'pt-BR', 'en']), 'pt');
+assert.equal(initialLanguage('', { getItem: () => 'en' }, ['pt-BR']), 'en', 'lo elegido en este aparato gana al navegador');
+assert.equal(initialLanguage('', null, ['fr']), 'es');
+assert.deepEqual(['es', 'en', 'pt', 'es-MX', 'de'].map(gbaIdLanguage), ['es-MX', 'en', 'pt-BR', 'es-MX', null]);
 
 const placeholders = text => Array.from(text.matchAll(/\{\w+\}/g), ([match]) => match).sort();
 assert.deepEqual(Object.keys(PT).sort(), Object.keys(EN).sort());

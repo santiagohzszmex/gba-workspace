@@ -60,6 +60,8 @@ function WorkspaceAccess({ preview }) {
 // Beta cerrada: sólo entra quien tiene cargo en un equipo o fue invitado a mano (lo decide y lo exige el servidor).
 function AppAccessGate({ userId, children }) {
   const { user, logout } = useAuth();
+  // El idioma se toma del GBA ID al entrar (sin selector en la bienvenida).
+  useEffect(() => { import('./accountLanguage').then(m => m.adoptAccountLanguage()).catch(() => {}); }, [userId]);
   const [state, setState] = useState({ status: 'checking' });
   const [request, setRequest] = useState(0);
   useEffect(() => {
