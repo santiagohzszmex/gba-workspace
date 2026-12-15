@@ -10,10 +10,37 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 | App de escritorio · Windows (actualizador) | **2.0.0** Carmín (nativa 2.0.0), publicada el 15 dic | `latest-windows.json` | Antes: 1.8.1.1 (21 nov). Prueba de actualización en Windows de CI ([run 49629853953](https://github.com/santiagohzszmex/gba-workspace/actions/runs/49629853953)): 1.6.6.3 → 2.0.0 conservando datos |
 | Canal compartido (instalaciones antiguas) | 1.6.6.3 puente | `latest.json` (17 oct) | Lleva a las Mac antiguas a Lapislázuli |
 | Página pública de descargas | 1.5.0 base | `gba.software/workspace` (`public/gba/workspace/releases.json`) | Intencionalmente fija; los scripts de publicación exigen que no cambie |
-| Web | **Grana 2.0 · Carmín** (`main` `6172eb7` con la barra común, 15 dic; antes `be335ec` idioma del GBA ID y `8833915`) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue automático desde `main`. Beta cerrada por invitación. Antes: 1.8.1.1 (21 nov; despliegue `dpl_J8YKV9x5UYbPSCzB7sJsQfFq3rHN` para volver atrás) |
+| Web | **Grana 2.0 · Carmín** (`main` `ec30a22`, 16 dic: ajustes por espacio, «+» de producción y espacio de artista en la cuenta; antes `6172eb7` barra común y `be335ec` idioma) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue `dpl_3r5frS3ptD3kboVXoU2924gwf89a`; para volver atrás, `dpl_B7dYKgR36aSWwTrfEUNHpK1mABtY` (`8e2ac0a`) |
 | Pasarela de archivos (Worker `workspace-originals`) | 1.7.5 · versión `20d761b4` | `workspace-originals.gba-vista.workers.dev` | 11 nov: acepta `workspace.gba.software` (mismo código que `b49b83d0`). Antes: 1.7.0 (`937db032`, 17 oct) |
-| Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
+| Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
+
+## Espacio de artista en la cuenta y ajustes por espacio (16 de diciembre)
+
+Autorizado por Santiago en la conversación («Sí, haz todo para que ya quede bien»).
+
+- **Base de datos:** migración `workspace_artist_spaces` aplicada (archivo `20261216090000_workspace_artist_spaces.sql`).
+  Comprobado con consultas de solo lectura: RLS encendido en `workspace_artist_spaces` y `workspace_artist_files`, 4 reglas
+  (dueño y beta cerrada), interruptor `workspace_private.artist_storage_policy.uploads_enabled = false`, 100 MB por archivo,
+  sin límite por cuenta; `anon` no lee ni guarda; una cuenta no registra archivos ni ve la política de otra; sólo
+  `service_role` registra. 0 espacios y 0 archivos. El asesor de seguridad sólo da los avisos genéricos de GraphQL que ya
+  tienen las demás tablas.
+- **Función `artist-media`** desplegada (versión 3, `verify_jwt` encendido). Prueba en vivo sin cuenta: la consulta previa
+  desde `workspace.gba.software` responde 204 con su origen; otro origen, 403; sin llave, 401.
+  **Todavía no encuentra las credenciales de Cloudinary** (responde 503 «Las fotos y los audios se activan pronto»): no hay
+  ninguna variable con «cloud» en los secretos de las Edge Functions (se revisaron sólo los nombres, con una versión
+  temporal que ya se reemplazó) ni en el Vault. Falta que Santiago ponga `CLOUDINARY_URL` (o las tres variables) en
+  Supabase → Edge Functions → Secrets.
+- **Web:** `main` = `ec30a22` (sobre `8e2ac0a`; commits `3c660fe`, `31ba5c8`, `dde2bfb`, `ec30a22`). Vercel
+  `dpl_3r5frS3ptD3kboVXoU2924gwf89a` READY con alias `workspace.gba.software`; el paquete publicado
+  (`index-DybAUwXY.js`, `ArtistSpace-WxZNYVh3.js`) trae «Tu GBA ID y seguridad», el engrane de ajustes, el «+» de
+  producción y el espacio de artista vacío al empezar. Antes de publicar: `test:workspace` y `test:desktop` pasando,
+  `web:build` y `workspace:build` correctos y compilación desde una copia limpia del commit.
+- **Qué trae:** Áreas siempre a la vista en Mi espacio; avatar con «Tu GBA ID y seguridad» y avisos de seguridad en la barra;
+  ajustes propios en cada espacio; «+» pequeño para crear producción; el perfil de artista abre el espacio de artista real
+  (producciones con identidad, ideas, versiones con momentos, piezas) guardado en la cuenta.
+- **Pendiente:** secretos de Cloudinary → encender `uploads_enabled` → prueba real con una portada y una nota de voz;
+  escritorio 2.0.1 con estos cambios (proceso completo).
 
 ## Grana 2.0 · Carmín en escritorio y barra común (15 de diciembre)
 
