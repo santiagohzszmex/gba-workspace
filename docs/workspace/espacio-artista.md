@@ -152,3 +152,39 @@ Se le agregó una excepción para `src/workspace/ultramar*.css`: la orilla conse
   el repo de Ultramar con su propio `AGENTS.md`, y necesita plantillas, que Ultramar todavía no tiene para estas piezas.
 - Guardar las piezas en la cuenta (migración) y sus archivos en Cloudinary, como las fotos del espacio de artista.
 - En la demo, «Abrir en Ultramar» sólo avisa que Ultramar no se abre.
+
+## En la cuenta, con fotos y audios en Cloudinary (16 de diciembre, SIN publicar)
+
+Santiago pidió que el espacio de artista dejara de ser sólo demo: «con cloudinary y la cuenta, o sea ya como lo estamos
+viendo». Desde aquí, quien tiene el perfil de artista ve este espacio dentro de la app (en lugar del Mi espacio «creativo»),
+con la barra común: Producciones · Ideas · Cerradas, el engrane de «Ajustes del espacio» y el botón «Idea».
+
+- **Dónde se guarda.** Migración `20261216090000_workspace_artist_spaces.sql` (aditiva, sin aplicar):
+  `workspace_artist_spaces` (un documento por cuenta, sólo del dueño, con revisión para no pisar otra ventana) y
+  `workspace_artist_files` (registro de cada foto o audio en Cloudinary). Como Mi espacio, sólo con acceso a Grana
+  (beta cerrada). Prueba en PGlite: `tests/workspace-artist-spaces.test.mjs`.
+- **Fotos y audios.** Función del servidor `supabase/functions/artist-media` (sin desplegar). Firma cada subida después de
+  revisar acceso, interruptor y límites; el archivo va directo del aparato a Cloudinary como «authenticated» (privado, en
+  `grana/artists/<cuenta>/<archivo>`); al terminar, la función le pregunta a Cloudinary qué llegó de verdad y sólo entonces
+  lo registra. El secreto de Cloudinary vive en los secretos de Supabase y nunca llega a la app.
+- **Interruptor y límites.** `workspace_private.artist_storage_policy`: subidas **apagadas** al aplicar la migración;
+  100 MB por archivo; sin límite por cuenta (`account_bytes` nulo) hasta que el chat general de GBA decida los números.
+  Mientras esté apagado, todo funciona salvo subir fotos y audios: la app dice «Las fotos y los audios se activan pronto».
+- **Cuentas nuevas empiezan vacías** («Crea tu primera producción»), sin los ejemplos de la demo. La demo
+  (`?workspace-preview=1&perfiles=freelance`) sigue con ejemplos y guarda en el navegador.
+- **En producción no había nada que mover** (consulta de solo lectura del 15 de diciembre: 0 perfiles de artista y 0 tareas
+  «creativas»).
+- Prueba del almacén y de las firmas (sin red): `tests/artist-account-store.test.mjs` (incluye el ejemplo oficial de firma
+  de Cloudinary).
+
+Para encenderlo, en este orden y cada paso con el sí de Santiago:
+1. Santiago crea la cuenta gratuita de Cloudinary y pone en Supabase → Edge Functions → Secrets:
+   `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET`.
+2. Aplicar la migración y comprobarla con consultas de solo lectura.
+3. Desplegar la función `artist-media`.
+4. Publicar la web (y después escritorio 2.0.1).
+5. Encender las subidas: `update workspace_private.artist_storage_policy set uploads_enabled = true;`
+6. Prueba real: subir una portada y una nota de voz, abrirlas en otro aparato y comprobar que el enlace sin firma no abre.
+
+Pendiente: los colaboradores siguen siendo de ejemplo (invitar a otra cuenta de verdad viene después); los mensajes de la
+función del servidor sólo están en español.

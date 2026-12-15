@@ -8,7 +8,7 @@ const rejects=async(p,re,m)=>{await assert.rejects(p,re,m);checks++;};
 await fs.mkdir(path.resolve('release-candidates'),{recursive:true});
 const folder=await fs.mkdtemp(path.resolve('release-candidates','workspace-personal-'));
 try{
- await build({stdin:{contents:"export * from './src/workspace/personalModel.mjs';export * from './src/workspace/personalSpaceApi.js';export {calendarDay} from './src/workspace/calendarModel.mjs';export {default as PersonalSpace, QuickAdd} from './src/workspace/PersonalSpace.jsx';export * from './src/workspace/PersonalSubjects.jsx';export {default as EditionCalendar} from './src/workspace/EditionCalendar.jsx';export {default as PersonalHome} from './src/workspace/PersonalHome.jsx';export {WorkspaceNavigation} from './src/workspace/WorkspaceNavigation.jsx';",resolveDir:process.cwd(),sourcefile:'personal-entry.jsx',loader:'jsx'},outfile:path.join(folder,'personal.js'),bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty','.png':'dataurl'},define:{'import.meta.env':JSON.stringify({VITE_SUPABASE_URL:'https://fixture.supabase.co',VITE_SUPABASE_ANON_KEY:'fixture-local-only',DEV:false})},logLevel:'error'});
+ await build({stdin:{contents:"export * from './src/workspace/personalModel.mjs';export * from './src/workspace/personalSpaceApi.js';export {calendarDay} from './src/workspace/calendarModel.mjs';export {default as PersonalSpace, QuickAdd} from './src/workspace/PersonalSpace.jsx';export * from './src/workspace/PersonalSubjects.jsx';export {default as EditionCalendar} from './src/workspace/EditionCalendar.jsx';export {default as PersonalHome} from './src/workspace/PersonalHome.jsx';export {WorkspaceNavigation, SpaceSettingsButton} from './src/workspace/WorkspaceNavigation.jsx';",resolveDir:process.cwd(),sourcefile:'personal-entry.jsx',loader:'jsx'},outfile:path.join(folder,'personal.js'),bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty','.png':'dataurl'},define:{'import.meta.env':JSON.stringify({VITE_SUPABASE_URL:'https://fixture.supabase.co',VITE_SUPABASE_ANON_KEY:'fixture-local-only',DEV:false})},logLevel:'error'});
  const m=await import(pathToFileURL(path.join(folder,'personal.js')));
  const render=(c,p)=>renderToStaticMarkup(React.createElement(c,p));
 
@@ -255,7 +255,12 @@ try{
  ok(!/gw-brand/.test(solo)&&/gw-spaces-bar/.test(solo),'sin logo');
  ok(/Agregar un espacio/.test(solo)&&/Espacio de artista/.test(solo)&&!/Mi espacio de estudiante/.test(solo),'ofrece el espacio de artista que falta');
  ok(/Pide que te invite con tu GBA ID/.test(solo),'sin estudio: cómo unirse a uno');
- ok(/Cerrar sesión/.test(solo)&&/>Configuración</.test(solo),'tu cuenta: Configuración y Cerrar sesión');
+ ok(/Cerrar sesión/.test(solo)&&/Tu GBA ID y seguridad/.test(solo)&&!/>Configuración</.test(solo),'tu cuenta: GBA ID y seguridad, y Cerrar sesión (los ajustes van con cada espacio)');
+ // Cada espacio tiene su engrane de ajustes; la producción tiene su «+» pequeño.
+ const gear=render(m.SpaceSettingsButton,{onClick:()=>{}});
+ ok(/gw-space-settings/.test(gear)&&/Ajustes del espacio/.test(gear),'engrane de ajustes del espacio');
+ const artistBar=render(m.WorkspaceNavigation,{screen:'personal',onScreenChange:()=>{},context:{units:[]},name:'Ana',personalProfiles:['freelance'],activePersonalProfile:'freelance',accountArtist:{alias:'Lune'},onPersonalProfile:()=>{},artistNav:[{id:'ideas',label:'Ideas',action:()=>{},current:true}]});
+ ok(/>Ideas</.test(artistBar),'el espacio de artista pone sus secciones en la barra común');
  const both=render(m.WorkspaceNavigation,{screen:'personal',onScreenChange:()=>{},context:{units:[]},name:'Ana',personalProfiles:['student','freelance'],activePersonalProfile:'freelance',accountArtist:{alias:'Lune'},onPersonalProfile:()=>{},onAddPersonalProfile:()=>{}});
  ok(/Estás en Lune, Artista/.test(both)&&!/Agregar un espacio<\/p><ul>/.test(both),'varios espacios a la vez; nada que agregar');
 

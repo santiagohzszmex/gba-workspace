@@ -48,3 +48,16 @@
   .gw .gw-bar-notices .gw-bar-menu-panel { position: fixed; top: 58px; left: 10px; right: 10px; width: auto; max-height: calc(100vh - 80px); overflow-y: auto; }
   .gw .gw-spaces-bar .gw-bar-menu-panel { max-width: calc(100vw - 20px); }
 }
+
+/* «Ajustes del espacio»: engrane pequeño al final de la fila de secciones de cada espacio. */
+.gw .gw-section-nav .gw-space-settings, .gw .gw-ps-toolbar nav .gw-space-settings { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #74747c; cursor: pointer; }
+.gw .gw-section-nav .gw-space-settings:hover, .gw .gw-ps-toolbar nav .gw-space-settings:hover { background: #ececf0; color: #27272b; }
+.gw .gw-ps-toolbar nav { display: flex; align-items: center; }
+
+/* Producciones del estudio: pestañas y, al lado, el «+» pequeño para crear una. */
+.gw .gw-production-bar { display: flex; align-items: flex-end; gap: 6px; }
+.gw .gw-production-bar > :first-child { flex: 1; min-width: 0; }
+.gw .gw-production-add { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: 0 24px 6px 0; padding: 0; border: 1px solid #dddde3; border-radius: 8px; background: #fff; color: #44444d; cursor: pointer; }
+.gw .gw-production-add:hover, .gw .gw-production-add[aria-expanded=true] { background: #ececf0; }
+.gw .gw-production-create { padding: 12px 24px 0; }
+@media (max-width: 560px) { .gw .gw-production-add { margin-right: 12px; } .gw .gw-production-create { padding: 10px 12px 0; } }

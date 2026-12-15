@@ -126,6 +126,16 @@ const moments = list => list.map(([at, label]) => ({ id: crypto.randomUUID(), at
 
 const text = value => ({ type: 'doc', content: value.map(line => ({ type: 'paragraph', ...(line && { content: [{ type: 'text', text: line }] }) })) });
 
+// Espacio real de una cuenta: empieza vacío (sin ejemplos) y ya en la última forma, para no pasar por las mejoras de la demo.
+export function blankArtistSpace({ name = '', discipline = '' } = {}) {
+  return {
+    revision: 0,
+    seed: 5,
+    profile: { alias: name || '', discipline: discipline || 'music', imageId: '' },
+    projects: [], tasks: [], ideas: [], documents: [], versions: [], collaborators: [], pieces: [],
+  };
+}
+
 export function seedArtistSpace({ name = '', discipline = '' } = {}, today = new Date().toISOString().slice(0, 10)) {
   const at = offset => new Date(new Date(`${today}T12:00:00`).getTime() - offset * DAY).toISOString();
   const music = !discipline || discipline === 'music';

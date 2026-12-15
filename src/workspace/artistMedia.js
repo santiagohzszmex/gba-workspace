@@ -1,27 +1,32 @@
 import { useEffect, useState } from 'react';
-import { readIndependentFile } from './independentPreviewStorage.mjs';
+import { useArtistStore } from './artistStore';
 
-// Abre como URL temporal un archivo guardado en el navegador (portadas, fotos, notas de voz de la demo).
+// Abre un archivo del espacio de artista (portadas, fotos, notas de voz, versiones): en la demo, desde el navegador;
+// en la app, el enlace privado firmado de Cloudinary.
 export function useStoredFileUrl(id) {
+  const store = useArtistStore();
   const [url, setUrl] = useState('');
   useEffect(() => {
     if (!id) { setUrl(''); return undefined; }
     let active = true;
     let local = '';
-    readIndependentFile(id).then(file => {
-      if (!active || !file) return;
-      local = URL.createObjectURL(file);
-      setUrl(local);
+    store.fileUrl(id).then(found => {
+      if (!found) { if (active) setUrl(''); return; }
+      if (found.local) local = found.url;
+      if (active) setUrl(found.url); else if (local) URL.revokeObjectURL(local);
     }).catch(() => { if (active) setUrl(''); });
     return () => { active = false; if (local) URL.revokeObjectURL(local); };
-  }, [id]);
+  }, [id, store]);
   return url;
 }
 
-export async function downloadStoredFile(id, name) {
-  const file = await readIndependentFile(id);
-  if (!file) throw Error('El archivo ya no está disponible en este navegador.');
-  const url = URL.createObjectURL(file);
+export async function downloadStoredFile(id, name, store) {
+  const found = await store.fileUrl(id);
+  if (!found) throw Error('El archivo ya no está disponible.');
+  // Se descarga como archivo con su nombre (el enlace de Cloudinary abriría otra pestaña).
+  const blob = await (await fetch(found.url)).blob();
+  if (found.local) URL.revokeObjectURL(found.url);
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = name;
@@ -84,8 +89,8 @@ export function useItemAudioUrl(item) {
   return samples.get(key);
 }
 
-export async function downloadItem(item) {
-  if (!item.sample) return downloadStoredFile(item.id, item.file.name);
+export async function downloadItem(item, store) {
+  if (!item.sample) return downloadStoredFile(item.id, item.file.name, store);
   const url = URL.createObjectURL(sampleWav(item.sample));
   const link = document.createElement('a');
   link.href = url;

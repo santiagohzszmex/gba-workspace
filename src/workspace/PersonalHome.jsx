@@ -43,7 +43,7 @@ export default function PersonalHome({ layout, available, render, onChange, onRe
   return <div className="gw-ps-board" data-editing={editing || undefined}>
     <div className="gw-ps-board-bar">
       {editing && <p role="status">{tr("Quita, mueve o cambia el tamaño de cada widget. También puedes arrastrarlos.")}</p>}
-      <button type="button" className={editing ? 'gw-edu-primary' : 'gw-edu-text-button'} onClick={() => setEditing(value => !value)}>
+      <button type="button" className={`${editing ? 'gw-edu-primary' : 'gw-edu-text-button'} gw-ph-customize`} onClick={() => setEditing(value => !value)}>
         {editing ? <><Check size={16} aria-hidden="true" />{tr("Listo")}</> : <><LayoutGrid size={15} aria-hidden="true" />{tr("Personalizar inicio")}</>}
       </button>
     </div>

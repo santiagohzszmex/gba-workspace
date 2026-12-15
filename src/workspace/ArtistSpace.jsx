@@ -15,9 +15,9 @@ import { calendarDay } from './calendarModel.mjs';
 import { dateFromDay } from './personalModel.mjs';
 import { demoPersonalSpaceApi, personalDemoSeed } from './personalSpaceApi';
 import { workspaceArtistChoices } from './onboardingModel.mjs';
-import { accentColor, calendarRows, closedProjects, looseIdeas, newIdea, openProjects, carryMoments, seedArtistSpace, upgradeArtistSpace } from './artistModel.mjs';
+import { accentColor, blankArtistSpace, calendarRows, closedProjects, looseIdeas, newIdea, openProjects, carryMoments, seedArtistSpace, upgradeArtistSpace } from './artistModel.mjs';
 import { downloadItem } from './artistMedia';
-import { readIndependentPreview, saveIndependentPreview } from './independentPreviewStorage.mjs';
+import { useArtistStore } from './artistStore';
 import { EMPTY_DOCUMENT, documentMarkdown } from './documentModel';
 import './artistSpace.css';
 import { useAccountSecurity } from './AccountSecurity.jsx';
@@ -27,19 +27,23 @@ const SECTIONS = [['home', 'Inicio'], ['work', 'Mi trabajo'], ['library', 'Bibli
 const todayIso = () => dateFromDay(calendarDay(new Date()));
 const now = () => new Date().toISOString();
 
-// Demo del espacio de un artista independiente. Todo se guarda en este navegador (IndexedDB).
-export default function ArtistSpace({ artist, name = '', onBack }) {
+// Espacio de un artista independiente. En la demo se guarda en este navegador (IndexedDB) y trae ejemplos; dentro de la
+// app (`renderBar`) usa la barra común y se guarda en la cuenta (el almacén lo da `ArtistStoreContext`), y empieza vacío.
+export default function ArtistSpace({ artist, name = '', onBack, renderBar = null, samples = !renderBar }) {
+  const store = useArtistStore();
+  const embedded = Boolean(renderBar);
   const choices = workspaceArtistChoices(artist);
   const legacyKey = `artist-space-1:${choices?.discipline || 'music'}`;
-  const storageKey = `${legacyKey}:shared`;
+  const storageKey = store.kind === 'account' ? 'artist:main' : `${legacyKey}:shared`;
   const accountName = name || tr('Tu GBA ID');
-  const [space, setSpace] = useState(() => seedArtistSpace({ name, discipline: choices?.discipline }, todayIso()));
+  const alias = artist?.alias || name;
+  const [space, setSpace] = useState(() => samples ? seedArtistSpace({ name: alias, discipline: choices?.discipline }, todayIso()) : blankArtistSpace({ name: alias, discipline: choices?.discipline }));
   const [current, setCurrent] = useState('artist');
   const [screen, setScreen] = useState('productions');
   const [dialog, setDialog] = useState('');
   const [accountFocus, setAccountFocus] = useState('');
   const security = useAccountSecurity({ preview: true });
-  const [projectId, setProjectId] = useState(space.projects[0].id);
+  const [projectId, setProjectId] = useState(space.projects[0]?.id || '');
   const [section, setSection] = useState('home');
   const [taskId, setTaskId] = useState('');
   const [docId, setDocId] = useState('');
@@ -68,15 +72,15 @@ export default function ArtistSpace({ artist, name = '', onBack }) {
 
   async function load() {
     try {
-      let stored = await readIndependentPreview(storageKey);
-      if (!stored) {
+      let stored = await store.read(storageKey);
+      if (!stored && store.kind === 'demo') {
         const legacyKeys = LANG === 'en' ? [`${legacyKey}:en`, legacyKey] : [legacyKey, `${legacyKey}:en`];
         for (const key of legacyKeys) {
-          const legacy = await readIndependentPreview(key);
+          const legacy = await store.read(key);
           if (!legacy?.profile || !Array.isArray(legacy.projects)) continue;
-          try { stored = await saveIndependentPreview(storageKey, { ...legacy, revision: 0 }); }
+          try { stored = await store.save(storageKey, { ...legacy, revision: 0 }); }
           catch (error) {
-            stored = await readIndependentPreview(storageKey);
+            stored = await store.read(storageKey);
             if (!stored) throw error;
           }
           break;
@@ -86,13 +90,13 @@ export default function ArtistSpace({ artist, name = '', onBack }) {
       // Si otra carga (otra pestaña o el doble arranque de desarrollo) ya guardó la mejora, se usa lo guardado; así la
       // revisión coincide y el primer cambio no choca.
       if (saved && saved !== stored) {
-        try { saved.revision = (await saveIndependentPreview(storageKey, saved)).revision; } catch { saved = (await readIndependentPreview(storageKey)) || saved; }
+        try { saved.revision = (await store.save(storageKey, saved)).revision; } catch { saved = (await store.read(storageKey)) || saved; }
       }
       if (saved) {
         latest.current = saved; revision.current = saved.revision; setSpace(saved);
-        if (!saved.projects.some(project => project.id === projectId)) setProjectId(openProjects(saved)[0]?.id || saved.projects[0]?.id);
+        if (!saved.projects.some(project => project.id === projectId)) setProjectId(openProjects(saved)[0]?.id || saved.projects[0]?.id || '');
       }
-    } catch { setNotice(tr('Este navegador no deja guardar la demo. Puedes explorarla, pero los cambios no se conservan.')); }
+    } catch (error) { setNotice(store.kind === 'demo' ? tr('Este navegador no deja guardar la demo. Puedes explorarla, pero los cambios no se conservan.') : error.message || tr('No pudimos abrir tu espacio. Intenta de nuevo.')); }
     setReady(true);
   }
   useEffect(() => { load(); return () => clearTimeout(timer.current); }, [storageKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -100,11 +104,13 @@ export default function ArtistSpace({ artist, name = '', onBack }) {
   // Guarda siempre el estado más reciente, en orden. El texto de los documentos se guarda con una pausa breve.
   function flush(message, attachment) {
     const run = queue.current.then(async () => {
-      const saved = await saveIndependentPreview(storageKey, { ...latest.current, revision: revision.current }, attachment);
+      const saved = await store.save(storageKey, { ...latest.current, revision: revision.current }, attachment);
       revision.current = saved.revision;
       if (message) setNotice(message);
       return true;
     }).catch(error => {
+      // Otra ventana guardó antes: se trae lo último para no pisarlo.
+      if (/otra ventana|otra pestaña/.test(error.message || '')) load();
       setNotice(error.name === 'QuotaExceededError' ? tr('Este navegador se quedó sin espacio. No se guardó el cambio.') : error.message || tr('No pudimos guardar el cambio.'));
       return false;
     });
@@ -112,14 +118,20 @@ export default function ArtistSpace({ artist, name = '', onBack }) {
     return run;
   }
   async function commit(update, message, attachment, { quiet = false } = {}) {
-    const next = typeof update === 'function' ? update(latest.current) : update;
+    const before = latest.current;
+    const next = typeof update === 'function' ? update(before) : update;
     latest.current = next;
     setSpace(next);
     if (!ready) return true;
     clearTimeout(timer.current);
     if (quiet) { timer.current = setTimeout(() => flush(), 500); return true; }
     setBusy(true);
-    try { return await flush(message, attachment); } finally { setBusy(false); }
+    try {
+      const saved = await flush(message, attachment);
+      // Si el archivo no subió, el cambio que lo menciona no se queda en pantalla (ni se guarda después sin su archivo).
+      if (!saved && attachment && latest.current === next) { latest.current = before; setSpace(before); }
+      return saved;
+    } finally { setBusy(false); }
   }
   const patch = (key, id, changes) => current => ({ ...current, [key]: current[key].map(item => item.id === id ? { ...item, ...changes } : item) });
 
@@ -190,7 +202,7 @@ export default function ArtistSpace({ artist, name = '', onBack }) {
     const item = { id: crypto.randomUUID(), title, format: 'Otra', accent: 'tinta', palette: [], concept: '', resumeNote: '', createdAt: now() };
     if (await commit(current => ({ ...current, projects: [...current.projects, item] }), tr('Producción creada.'))) { setCreating(false); go('productions', item.id); }
   }
-  async function download(item) { try { await downloadItem(item); } catch (error) { setNotice(error.message); } }
+  async function download(item) { try { await downloadItem(item, store); } catch (error) { setNotice(error.message); } }
   const assignIdea = (idea, target) => commit(patch('ideas', idea.id, { projectIds: target ? [target] : [], updatedAt: now() }),
     target ? tr('Idea llevada a «{title}».', { title: space.projects.find(item => item.id === target)?.title }) : tr('La idea quedó sin obra.'));
   async function removeIdea(idea) {
@@ -231,12 +243,14 @@ export default function ArtistSpace({ artist, name = '', onBack }) {
   const accountEntries = [{ id: 'account', label: tr('Tu GBA ID y seguridad') }, { id: 'spaces', label: tr('Tus espacios') }];
 
   return <div className="gw gw-editions gw-artist" style={{ '--artist-accent': accentColor(project?.accent) }}>
+    {embedded ? renderBar(nav, { refreshing: !ready, onRefresh: () => { setReady(false); load(); } }) : <>
     <SpacesBar spaces={spaces} currentSpace={current} onSpace={switchSpace} nav={nav} notices={notices} refreshing={!ready} security={security} onSecurity={onSecurity}
       account={{ name: name || space.profile.alias || accountName, initialsFrom: name || space.profile.alias, entries: accountEntries }} onRefresh={() => { setReady(false); load(); }}
       onAccount={() => { setAccountFocus(''); setDialog('account'); }} />
 
     <div hidden={current !== 'student'} className="ar-embedded"><PersonalSpace key="student" api={studentApi} previewMode profile="student" name={name} /></div>
     {studioOpened && <div hidden={current !== 'studio'} className="ar-embedded ar-embedded-studio"><Workspace previewMode embeddedPreview teamOnlyPreview previewAccountName={accountName} /></div>}
+    </>}
 
     {dialog === 'account' && <AccountView name={name || space.profile.alias || accountName} initialsFrom={name || space.profile.alias} spaces={spaces} onSpace={id => { switchSpace(id); if (id === 'artist') setScreen('productions'); }} onBack={onBack} onDismiss={() => setDialog('')}
       security={security} focus={accountFocus} onMessage={setNotice} />}
@@ -310,7 +324,16 @@ export default function ArtistSpace({ artist, name = '', onBack }) {
           {section === 'calendar' && <EditionCalendar key={project.id} actorId="artist" project={project} data={calendarRows(space, project.id)} permissions={{}} personal
             onPick={task => { setSection('work'); setTaskId(task.id); }} />}
         </main>
-      </> : <main className="ar-main"><p className="ar-empty">{screen === 'closed' ? tr('No tienes producciones cerradas.') : tr('Crea tu primera producción.')}</p></main>)}
+      </> : <main className="ar-main ar-first">{screen === 'closed' ? <p className="ar-empty">{tr('No tienes producciones cerradas.')}</p>
+        : !ready ? <p className="ar-empty" role="status">{tr('Abriendo tu espacio creativo…')}</p>
+        : <section className="ar-card ar-first-card"><h2>{tr('Crea tu primera producción')}</h2>
+          <p className="ar-muted">{tr('Un álbum, un sencillo, un videoclip, una serie de fotos o lo que estés creando. Cada producción guarda su identidad, tus pendientes, tus versiones y quién colabora.')}</p>
+          {creating ? <form className="ar-create ar-create-first" onSubmit={createProject}><label htmlFor="ar-new-production">{tr('Nombre de la producción')}</label>
+            <input id="ar-new-production" name="title" maxLength={100} autoFocus required placeholder={tr('Próximo sencillo')} />
+            <button type="button" className="ar-secondary" onClick={() => setCreating(false)}>{tr('Cancelar')}</button><button type="submit" className="ar-primary" disabled={busy}>{tr('Crear')}</button></form>
+            : <div className="gw-actions"><button type="button" className="ar-primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden="true" />{tr('Nueva producción')}</button>
+              <button type="button" className="ar-secondary" onClick={() => setDialog('settings')}><Settings size={15} aria-hidden="true" />{tr('Ajustes del espacio')}</button></div>}
+        </section>}</main>)}
 
       <div className="ar-toast" role="status" data-show={Boolean(notice) || undefined}>{notice && <>{notice}{undo && <button type="button" onClick={() => { const run = undo; setUndo(null); run(); }}>{tr('Deshacer')}</button>}</>}</div>
       <IdeaCapture projects={open} currentProjectId={screen === 'productions' ? project?.id : ''} busy={busy} onSave={saveIdea} looseCount={loose.length} onOpenIdeas={() => go('ideas')} />

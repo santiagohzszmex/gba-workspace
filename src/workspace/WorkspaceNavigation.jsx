@@ -1,6 +1,6 @@
 import { tr } from './i18n.mjs';
 import React, { useRef } from 'react';
-import { BookOpen, Layers, Archive } from 'lucide-react';
+import { BookOpen, Layers, Archive, Settings } from 'lucide-react';
 import { brandIcon64 } from './brandAssets';
 import { BRAND } from './brand.mjs';
 import { productionTag } from './productionKinds.mjs';
@@ -23,6 +23,11 @@ export function workspaceSpaces({ name, units = [], personalProfiles = [], accou
   return [...personal, ...studios];
 }
 
+// «Ajustes del espacio»: el engrane pequeño al final de la fila de secciones de cada espacio.
+export function SpaceSettingsButton({ onClick }) {
+  return <button type="button" className="gw-space-settings" aria-label={tr('Ajustes del espacio')} title={tr('Ajustes del espacio')} onClick={onClick}><Settings size={17} aria-hidden="true" /></button>;
+}
+
 export function spaceToAdd(profile) {
   return profile === 'freelance' ? { label: tr('Espacio de artista'), hint: tr('Tu obra, de la idea al estreno') }
     : profile === 'student' ? { label: tr('Mi espacio de estudiante'), hint: tr('Clases, tareas y calificaciones') }
@@ -30,7 +35,8 @@ export function spaceToAdd(profile) {
 }
 
 export function WorkspaceNavigation({ screen, onScreenChange, context, name, loading, onRefresh, blocked, notifications, closedCount = 0, teamOnlyPreview = false,
-  personalProfiles = [], activePersonalProfile, onPersonalProfile, unitId, onUnit, accountArtist, onAddPersonalProfile, profileSaving = false, onSignOut }) {
+  personalProfiles = [], activePersonalProfile, onPersonalProfile, unitId, onUnit, accountArtist, onAddPersonalProfile, profileSaving = false, onSignOut,
+  onAccount, security = null, onSecurity, artistNav = null }) {
   const units = context?.units || [];
   const spaces = workspaceSpaces({ name, units, personalProfiles, accountArtist, teamOnly: teamOnlyPreview });
   const inStudio = ['editions', 'closed', 'keynotes'].includes(screen);
@@ -59,12 +65,13 @@ export function WorkspaceNavigation({ screen, onScreenChange, context, name, loa
     { id: 'closed', label: tr('Cerradas'), icon: Archive, count: closedCount, current: screen === 'closed', action: () => onScreenChange('closed') },
     ...(context?.keynotes_access ? [{ id: 'keynotes', label: 'Keynotes', icon: BookOpen, current: screen === 'keynotes', action: () => onScreenChange('keynotes') }] : []),
   ] : [];
+  if (current?.kind === 'artist' && artistNav) nav.push(...artistNav);
   if (!current) return null;
   return <SpacesBar spaces={spaces} currentSpace={currentSpace} onSpace={openSpace} nav={nav} blocked={blocked}
     notificationsSlot={notifications} refreshing={loading} onRefresh={onRefresh} addSpaces={addSpaces}
     addHint={units.length ? '' : tr('¿Trabajas con un estudio? Pide que te invite con tu GBA ID.')}
-    account={{ name: name || 'GBA ID', initialsFrom: name, entries: [{ id: 'settings', label: tr('Configuración'), current: screen === 'settings' }] }}
-    onAccount={() => onScreenChange('settings')} onSignOut={onSignOut} />;
+    account={{ name: name || 'GBA ID', initialsFrom: name, entries: [{ id: 'account', label: tr('Tu GBA ID y seguridad') }] }}
+    onAccount={id => onAccount?.(id)} onSignOut={onSignOut} security={security} onSecurity={onSecurity} />;
 }
 
 export function EditionTabs({ projects, selectedId, onSelect, busy, closed = false, label = closed ? tr("Cerradas") : tr("Producciones"), listLabel = closed ? tr("Producciones cerradas") : tr("Producciones en trabajo") }) {
@@ -97,8 +104,9 @@ export function EditionTabs({ projects, selectedId, onSelect, busy, closed = fal
   </div>;
 }
 
-export function EditionNavigation({ section, onSelect, canAssign, canReview, canWork, canTeam = false }) {
+export function EditionNavigation({ section, onSelect, canAssign, canReview, canWork, canTeam = false, onSettings }) {
   return <nav className="gw-section-nav" aria-label={tr("Trabajo de la producción")}>
     {visibleSections({ canWork, canAssign, canReview, canTeam }).map(id => <button type="button" key={id} aria-current={section === id ? 'page' : undefined} onClick={() => onSelect(id)}>{tr(EDITION_SECTIONS[id])}</button>)}
+    {onSettings && <SpaceSettingsButton onClick={onSettings} />}
   </nav>;
 }

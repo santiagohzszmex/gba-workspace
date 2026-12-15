@@ -1,7 +1,6 @@
 import { tr } from './i18n.mjs';
 import React, { useState } from 'react';
 import { BRAND } from './brand.mjs';
-import LanguageSelect from './LanguageSelect';
 import ProductionsAdmin from './ProductionsAdmin';
 import LicensePanel from './LicensePanel';
 import AppAccessPanel from './AppAccessPanel';
@@ -9,7 +8,6 @@ import TeamPanel from './TeamPanel';
 import WorkspaceInstall from './WorkspaceInstall';
 import ConnectorSessions from './ConnectorSessions';
 import { Activity, rpc } from './ui';
-import { OFFERED_PERSONAL_PROFILES, PROFILES } from './onboardingModel.mjs';
 
 export default function WorkspaceSettings({ accountProfile, personalProfiles = [], onAddPersonalProfile, profileSaving, context, data, permissions, command, busy, loading, unitId, projectId, onUnitChange, onProjectChange, previewMode, onNotice, actorId, peopleCommand, removedEditions = [], onRemoveEdition, onRestoreEdition }) {
   const [section, setSection] = useState('general');
@@ -33,20 +31,12 @@ export default function WorkspaceSettings({ accountProfile, personalProfiles = [
   }
 
   return <section className="gw-settings">
-    {currentSection!=='team' && <div className="gw-page-heading"><p className="gw-eyebrow">{BRAND.name}</p><h1>{tr("Configuración")}</h1><p>{tr("Administración del espacio, accesos y producciones.")}</p></div>}
+    {currentSection!=='team' && <div className="gw-page-heading"><p className="gw-eyebrow">{tr('Ajustes del espacio')}</p><h1>{context?.units?.find(unit => unit.id === unitId)?.name || tr('Tu estudio')}</h1><p>{tr("Integrantes, producciones, actividad y conexiones del estudio.")}</p></div>}
     <div className="gw-settings-layout">
       <nav className="gw-settings-nav" aria-label={`Configuración de ${BRAND.name}`}>{Object.entries(sections).map(([id, label]) => <button type="button" key={id} aria-current={currentSection === id ? 'page' : undefined} onClick={() => setSection(id)}>{label}</button>)}</nav>
       <div className="gw-settings-content">
         {loading ? <p role="status">{tr("Cargando configuración…")}</p> : <>
-        {currentSection === 'general' && <><h2>{tr("Espacio de trabajo")}</h2><LanguageSelect account />{PROFILES[accountProfile] && <p>Perfil de {BRAND.name} · <strong>{tr(PROFILES[accountProfile].label)}</strong></p>}<WorkspaceInstall /><label>{tr("Unidad activa")}<select value={unitId} disabled={busy || !context?.units?.length} onChange={event => onUnitChange(event.target.value)}>{context?.units?.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}</select></label><p>{tr("Cada producción conserva sus propios documentos, entregables y calendario.")}</p><p>Los controles disponibles dependen de tu asignación en {context?.units?.find(unit => unit.id === unitId)?.name || 'tu equipo'}. La administración de GBA y los permisos editoriales se gestionan por separado.</p></>}
-        {currentSection === 'general' && onAddPersonalProfile && <section aria-labelledby="workspace-personal-profiles">
-          <h2 id="workspace-personal-profiles">{tr("Perfiles personales")}</h2>
-          <p>{tr("Usa tu mismo GBA ID para estudiar y para trabajar en tus propias obras.")}</p>
-          {personalProfiles.length > 0 && <ul>{personalProfiles.map(profile => <li key={profile}>{tr(PROFILES[profile].label)}</li>)}</ul>}
-          <div className="gw-actions">{OFFERED_PERSONAL_PROFILES.filter(profile => !personalProfiles.includes(profile)).map(profile =>
-            <button type="button" key={profile} disabled={profileSaving} onClick={() => onAddPersonalProfile(profile)}>{tr('Agregar perfil de {profile}', { profile: tr(PROFILES[profile].label).toLowerCase() })}</button>)}
-          </div>
-        </section>}
+        {currentSection === 'general' && <><h2>{tr("Este estudio")}</h2><p>{tr("Cada producción conserva sus propios documentos, entregables y calendario.")}</p><p>{tr('Los controles disponibles dependen de tu asignación en {unit}.', { unit: context?.units?.find(unit => unit.id === unitId)?.name || tr('tu equipo') })} {tr('Tu GBA ID, tu idioma y tu seguridad están en tu avatar, arriba a la derecha.')}</p><WorkspaceInstall /></>}
         {currentSection==='team' && !permissions['directory.unit_wide'] && data.projects.length > 0 && <label className="gw-settings-project">{tr("Producción del directorio")}<select value={projectId} disabled={busy} onChange={event => onProjectChange(event.target.value)}>{data.projects.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>}
         {currentSection === 'team' && <TeamPanel data={data} permissions={permissions} command={command} busy={busy} unitId={unitId} projectId={projectId} actorId={actorId} peopleCommand={peopleCommand} previewMode={previewMode} onNotice={onNotice} />}
         {currentSection === 'projects' && <ProductionsAdmin projects={data.projects} permissions={permissions} command={command} busy={busy} removed={removedEditions} onRemove={onRemoveEdition} onRestore={onRestoreEdition} />}

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Bell, Check, ChevronDown, LogOut, Plus, RefreshCw, UserRound } from 'lucide-react';
+import { Bell, Check, ChevronDown, LogOut, Plus, RefreshCw, ShieldAlert, UserRound } from 'lucide-react';
 import { BRAND } from './brand.mjs';
 import { initials } from './artistModel.mjs';
 import { useStoredFileUrl } from './artistMedia';
@@ -76,6 +76,10 @@ export default function SpacesBar({ spaces, currentSpace, onSpace, nav = [], acc
       </button>)}
     </nav>}
     <div className="gw-account">
+      {notificationsSlot && alerts.length > 0 && <Dropdown className="gw-bar-notices gw-bar-security" label={tr('Avisos de tu GBA ID: {n}', { n: alerts.length })} summary={<><ShieldAlert size={16} aria-hidden="true" /><i className="gw-bar-dot" data-urgent={alerts.some(item => item.urgent) || undefined} aria-hidden="true" /></>}>
+        {close => <><p className="gw-bar-menu-title">{tr('Tu GBA ID')}</p><ul className="gw-security-notices">{alerts.map(notice => <li key={notice.id}>
+          <SecurityNotice notice={notice} security={security} onReview={(item, outcome) => { if (outcome !== 'error') close(); onSecurity?.(item, outcome); }} /></li>)}</ul></>}
+      </Dropdown>}
       {notificationsSlot || <Dropdown className="gw-bar-notices" label={unread ? tr('Avisos: {n} nuevos', { n: unread }) : tr('Avisos')} summary={<><Bell size={16} aria-hidden="true" />{unread > 0 && <i className="gw-bar-dot" data-urgent={alerts.some(item => item.urgent) || undefined} aria-hidden="true" />}</>}>
         {close => <>
           <p className="gw-bar-menu-title">{tr('Avisos de GBA')}</p>
