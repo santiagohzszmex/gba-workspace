@@ -41,3 +41,16 @@ export function uploadProblem(policy, bytes) {
   if (policy.account_bytes != null && Number(policy.used_bytes) + bytes > Number(policy.account_bytes)) return 'Ya no te queda espacio para archivos.';
   return '';
 }
+
+// Credenciales: las tres variables separadas o la que da Cloudinary en su panel, CLOUDINARY_URL=cloudinary://llave:secreto@nube.
+export function cloudinaryConfig(env) {
+  const parsed = { cloudName: '', apiKey: '', apiSecret: '' };
+  const url = (env('CLOUDINARY_URL') || '').trim().replace(/^CLOUDINARY_URL=/, '');
+  const match = /^cloudinary:\/\/([^:@\s]+):([^@\s]+)@([^/?\s]+)/.exec(url);
+  if (match) Object.assign(parsed, { apiKey: decodeURIComponent(match[1]), apiSecret: decodeURIComponent(match[2]), cloudName: match[3] });
+  return {
+    cloudName: (env('CLOUDINARY_CLOUD_NAME') || parsed.cloudName).trim(),
+    apiKey: (env('CLOUDINARY_API_KEY') || parsed.apiKey).trim(),
+    apiSecret: (env('CLOUDINARY_API_SECRET') || parsed.apiSecret).trim(),
+  };
+}

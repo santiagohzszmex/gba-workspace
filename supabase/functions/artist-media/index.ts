@@ -1,16 +1,14 @@
 // Grana · Fotos y audios del espacio de artista en Cloudinary (privados).
 // sign:    revisa acceso, interruptor y límites, y devuelve una firma para subir UN archivo directo a Cloudinary.
 // confirm: pregunta a Cloudinary qué se subió de verdad (tamaño, formato), lo registra y devuelve su enlace firmado.
-// Secretos (los pone Santiago en Supabase; nunca en el código): CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY,
-// CLOUDINARY_API_SECRET. SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY los da Supabase a la función.
+// Secretos (los pone Santiago en Supabase; nunca en el código): CLOUDINARY_URL tal como la da Cloudinary, o
+// CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY y CLOUDINARY_API_SECRET por separado. SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY los da Supabase a la función.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { SPACE_KEY, UUID, publicIdFor, resourceTypeFor, signParams, signedDeliveryUrl, uploadProblem } from './cloudinary.mjs';
+import { SPACE_KEY, UUID, cloudinaryConfig, publicIdFor, resourceTypeFor, signParams, signedDeliveryUrl, uploadProblem } from './cloudinary.mjs';
 
 const ORIGINS = new Set(['https://workspace.gba.software', 'tauri://localhost', 'http://tauri.localhost', 'https://tauri.localhost',
   'http://localhost:1420', 'http://localhost:1430']);
-const cloudName = Deno.env.get('CLOUDINARY_CLOUD_NAME') || '';
-const apiKey = Deno.env.get('CLOUDINARY_API_KEY') || '';
-const apiSecret = Deno.env.get('CLOUDINARY_API_SECRET') || '';
+const { cloudName, apiKey, apiSecret } = cloudinaryConfig((name: string) => Deno.env.get(name));
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
 function reply(origin: string, status: number, body: unknown) {

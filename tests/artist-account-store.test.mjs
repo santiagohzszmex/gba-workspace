@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { blankArtistSpace, upgradeArtistSpace } from '../src/workspace/artistModel.mjs';
 import { accountArtistStore } from '../src/workspace/artistSpaceApi.js';
-import { publicIdFor, resourceTypeFor, signParams, signedDeliveryUrl, uploadProblem } from '../supabase/functions/artist-media/cloudinary.mjs';
+import { cloudinaryConfig, publicIdFor, resourceTypeFor, signParams, signedDeliveryUrl, uploadProblem } from '../supabase/functions/artist-media/cloudinary.mjs';
 
 let checks = 0;
 const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
@@ -29,6 +29,13 @@ eq(uploadProblem({ ...policy, account_bytes: null }, 700), '', 'sin límite por 
 ok(/pronto/.test(uploadProblem({ ...policy, uploads_enabled: false }, 1)), 'interruptor apagado');
 ok(/acceso/.test(uploadProblem({ ...policy, grana: false }, 1)), 'sin acceso a Grana');
 ok(/vacío/.test(uploadProblem(policy, 0)), 'archivo vacío');
+
+// Credenciales: la variable única de Cloudinary o las tres separadas (las separadas mandan).
+const envOf = values => name => values[name];
+eq(cloudinaryConfig(envOf({ CLOUDINARY_URL: 'cloudinary://123456:abc_DEF-9@mi-nube' })), { cloudName: 'mi-nube', apiKey: '123456', apiSecret: 'abc_DEF-9' }, 'lee CLOUDINARY_URL');
+eq(cloudinaryConfig(envOf({ CLOUDINARY_URL: 'CLOUDINARY_URL=cloudinary://1:s@n ' })), { cloudName: 'n', apiKey: '1', apiSecret: 's' }, 'aunque se pegue con el nombre delante');
+eq(cloudinaryConfig(envOf({ CLOUDINARY_CLOUD_NAME: 'a', CLOUDINARY_API_KEY: 'b', CLOUDINARY_API_SECRET: 'c', CLOUDINARY_URL: 'cloudinary://x:y@z' })), { cloudName: 'a', apiKey: 'b', apiSecret: 'c' }, 'las separadas mandan');
+eq(cloudinaryConfig(envOf({})), { cloudName: '', apiKey: '', apiSecret: '' }, 'sin secretos, la función dice que se activa pronto');
 
 // Almacén de la app con un cliente simulado: guardar con revisión, choque con otra ventana y subida en tres pasos.
 const calls = [];
