@@ -12,7 +12,8 @@ const { cloudName, apiKey, apiSecret } = cloudinaryConfig((name: string) => Deno
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
 function reply(origin: string, status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status, headers: {
+  // 204 (respuesta a la consulta previa del navegador) va sin cuerpo.
+  return new Response(status === 204 ? null : JSON.stringify(body), { status, headers: {
     'content-type': 'application/json', 'cache-control': 'no-store', vary: 'Origin',
     ...(ORIGINS.has(origin) ? { 'access-control-allow-origin': origin, 'access-control-allow-headers': 'authorization, content-type, apikey, x-client-info', 'access-control-allow-methods': 'POST, OPTIONS' } : {}),
   } });
