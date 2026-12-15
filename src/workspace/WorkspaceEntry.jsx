@@ -116,6 +116,13 @@ function WorkspaceAccount({ userId, gate: Gate }) {
     onProfileChange={changeProfile} onAddPersonalProfile={addPersonalProfile} retryProfile={account.failed ? retry : null} /></Gate>;
 }
 
+// Demo local: los perfiles viven en memoria para probar «Agregar un espacio» desde la barra.
+function PreviewWorkspace() {
+  const [profiles, setProfiles] = useState(() => (new URLSearchParams(location.search).get('perfiles') || '').split(',').filter(isWorkspaceProfile));
+  return <Workspace previewMode accountProfile={profiles[0] || ''} accountProfiles={profiles}
+    onAddPersonalProfile={profile => setProfiles(current => current.includes(profile) ? current : [...current, profile])} />;
+}
+
 export default function WorkspaceEntry({ gate: Gate = Fragment }) {
   useWorkspaceLanguage();
   const { user } = useAuth();
@@ -125,7 +132,7 @@ export default function WorkspaceEntry({ gate: Gate = Fragment }) {
       if (params.get('beta-cerrada')) return <ClosedBeta status={params.get('beta-cerrada') === 'error' ? 'error' : 'denied'} handle="ana.lopez" onRetry={() => {}} onLogout={() => {}} />;
       if (params.get('independiente') === '1') return <Suspense fallback={<p role="status">{tr('Abriendo tu espacio creativo…')}</p>}><ArtistSpace /></Suspense>;
       if (params.get('espacios') === '1' || params.get('educacion') === '1') return <Suspense fallback={<p role="status">{tr('Abriendo tus espacios…')}</p>}><SpacesWorkspacePreview /></Suspense>;
-      return params.get('bienvenida') === '1' ? <WorkspaceAccess preview /> : <Workspace previewMode />;
+      return params.get('bienvenida') === '1' ? <WorkspaceAccess preview /> : <PreviewWorkspace />;
     }
   }
   if (!user) return <WorkspaceAccess />;

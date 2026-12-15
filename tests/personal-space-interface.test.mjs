@@ -244,8 +244,17 @@ try{
 
  // Pantalla: abre con un aviso de carga y el menú general ofrece «Mi espacio» primero.
  ok(/Abriendo tu espacio…/.test(render(m.PersonalSpace,{api:demo,name:'Ana'})));
- const nav=render(m.WorkspaceNavigation,{screen:'personal',onScreenChange:()=>{},context:{units:[]},name:'Ana',onRefresh:()=>{}});
- ok(/aria-current="page"[^>]*>.*?Mi espacio</.test(nav)&&nav.indexOf('Mi espacio')<nav.indexOf('Producciones'),'«Mi espacio» primero y marcado');
+ const nav=render(m.WorkspaceNavigation,{screen:'personal',onScreenChange:()=>{},context:{units:[{id:'u',name:'GIMG'}]},unitId:'u',name:'Ana',onRefresh:()=>{}});
+ ok(/aria-current="true"[^>]*>.*?Mi espacio</.test(nav)&&nav.indexOf('Mi espacio')<nav.indexOf('GIMG'),'«Mi espacio» primero y marcado en el selector de espacios');
+ ok(!/>Producciones</.test(nav),'en Mi espacio la barra no muestra las producciones del estudio');
+ // Barra común: sin logo, avatar de la cuenta y agregar un espacio que todavía no tienes.
+ const solo=render(m.WorkspaceNavigation,{screen:'personal',onScreenChange:()=>{},context:{units:[]},name:'Ana',personalProfiles:['student'],activePersonalProfile:'student',onPersonalProfile:()=>{},onAddPersonalProfile:()=>{},onSignOut:()=>{}});
+ ok(!/gw-brand/.test(solo)&&/gw-spaces-bar/.test(solo),'sin logo');
+ ok(/Agregar un espacio/.test(solo)&&/Espacio de artista/.test(solo)&&!/Mi espacio de estudiante/.test(solo),'ofrece el espacio de artista que falta');
+ ok(/Pide que te invite con tu GBA ID/.test(solo),'sin estudio: cómo unirse a uno');
+ ok(/Cerrar sesión/.test(solo)&&/>Configuración</.test(solo),'tu cuenta: Configuración y Cerrar sesión');
+ const both=render(m.WorkspaceNavigation,{screen:'personal',onScreenChange:()=>{},context:{units:[]},name:'Ana',personalProfiles:['student','freelance'],activePersonalProfile:'freelance',accountArtist:{alias:'Lune'},onPersonalProfile:()=>{},onAddPersonalProfile:()=>{}});
+ ok(/Estás en Lune, Artista/.test(both)&&!/Agregar un espacio<\/p><ul>/.test(both),'varios espacios a la vez; nada que agregar');
 
  // Calendario en modo personal: sin filtros de equipo, sin responsables y «Abrir tarea».
  const todayReal=m.calendarDay(new Date());const iso=m.dateFromDay(todayReal);

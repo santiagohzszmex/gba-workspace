@@ -18,6 +18,6 @@ try{
  const viewer=render(ClosedEdition,{project:projects[2],data,actorId:'me',permissions:{},workApi:async()=>null});assert.doesNotMatch(viewer,/Administrar edición/);
  const active=render(EditionTabs,{projects:editionsForScreen(projects,'editions'),selectedId:'active'});assert.doesNotMatch(active,/Ciclo terminado|Archivo/);
  const closed=render(EditionTabs,{projects:editionsForScreen(projects,'closed'),selectedId:'closed',closed:true});assert.match(closed,/Ciclo terminado/);assert.doesNotMatch(closed,/En trabajo|Planeada/);
- const nav=render(WorkspaceNavigation,{screen:'closed',closedCount:2,context:{},onScreenChange:()=>{}});assert.match(nav,/Cerradas/);assert.match(nav,/aria-current="page"/);
+ const nav=render(WorkspaceNavigation,{screen:'closed',closedCount:2,context:{units:[{id:'u',name:'GIMG'}]},unitId:'u',onScreenChange:()=>{}});assert.match(nav,/Cerradas/);assert.match(nav,/aria-current="page"/);
  console.log('PASS: closed-edition navigation, preserved read permissions and no editing controls in consultation view.');
 }finally{await fs.rm(folder,{recursive:true,force:true});}

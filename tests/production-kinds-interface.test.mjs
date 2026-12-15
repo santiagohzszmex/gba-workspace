@@ -18,7 +18,7 @@ try{
  const render=(c,p)=>renderToStaticMarkup(React.createElement(c,p));
  const tabs=render(EditionTabs,{projects:[{id:'a',title:'Revista de noviembre',status:'active',kind:'publication'},{id:'b',title:'Corto de la mascota',status:'active',kind:'video'}],selectedId:'b'});
  assert.match(tabs,/>Producciones</);assert.match(tabs,/Corto de la mascota<small>Video<\/small>/);assert.doesNotMatch(tabs,/Revista de noviembre<small>/);
- const nav=render(WorkspaceNavigation,{screen:'editions',context:{},onScreenChange:()=>{}});assert.match(nav,/Producciones/);assert.doesNotMatch(nav,/>Ediciones</);
+ const nav=render(WorkspaceNavigation,{screen:'editions',context:{units:[{id:'u',name:'GIMG'}]},unitId:'u',onScreenChange:()=>{}});assert.match(nav,/Producciones/);assert.doesNotMatch(nav,/>Ediciones</);
  assert.match(render(EditionNavigation,{section:'documents',onSelect:()=>{},canWork:true}),/aria-label="Trabajo de la producción"/);
  // Administrar producciones: lista agrupada por estado, con tipo y fechas, y creación por tipo.
  const admin=await import(pathToFileURL(path.join(folder,'ProductionsAdmin.js')));
