@@ -5,6 +5,7 @@ import fs from 'node:fs/promises'; import path from 'node:path'; import { pathTo
 import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import { build } from 'esbuild';
 let checks = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); checks++; }; const ok = (v, m) => { assert.ok(v, m); checks++; };
 
+await fs.mkdir(path.resolve('release-candidates'),{recursive:true});
 const folder = await fs.mkdtemp(path.resolve('release-candidates', 'grana-nopal-'));
 const bundle = async (brand, name) => {
   await build({ stdin: { contents: "export * from './src/workspace/Nopalera.jsx';export {default as Nopalera} from './src/workspace/Nopalera.jsx';export {default as TeamWelcome} from './src/workspace/TeamWelcome.jsx';export {default as ClosedBeta} from './src/workspace/ClosedBeta.jsx';", resolveDir: process.cwd(), loader: 'jsx' },

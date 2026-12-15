@@ -4,6 +4,7 @@ import fs from 'node:fs/promises'; import path from 'node:path'; import { pathTo
 import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import { build } from 'esbuild';
 let checks = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); checks++; }; const ok = (v, m) => { assert.ok(v, m); checks++; };
 
+await fs.mkdir(path.resolve('release-candidates'),{recursive:true});
 const folder = await fs.mkdtemp(path.resolve('release-candidates', 'grana-access-'));
 try {
   await build({ stdin: { contents: "export * from './src/workspace/appAccess.js';export {default as ClosedBeta} from './src/workspace/ClosedBeta.jsx';export {default as AppAccessPanel} from './src/workspace/AppAccessPanel.jsx';", resolveDir: process.cwd(), sourcefile: 'access-entry.jsx', loader: 'jsx' },

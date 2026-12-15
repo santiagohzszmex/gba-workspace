@@ -44,6 +44,7 @@ const pick=(w,h)=>{for(let p=100;p>0;p--){const a=Math.floor(w*p/100),b=Math.flo
 eq([pick(1920,1080),pick(1080,1920),pick(3840,2160),pick(1280,720),pick(1080,1080)],[[65,1248,702],[65,702,1248],[30,1152,648],[100,1280,720],[66,712,712]]);
 
 // Pantallas.
+await fs.mkdir(path.resolve('release-candidates'),{recursive:true});
 const folder=await fs.mkdtemp(path.resolve('release-candidates','labradorita-video-ui-'));
 try{
  await build({entryPoints:['src/workspace/video/VideoReview.jsx','src/workspace/video/VideoDelivery.jsx','src/workspace/video/VideoPublications.jsx','src/workspace/video/VideoKindForm.jsx'],outdir:folder,bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty','.png':'dataurl'},define:{'import.meta.env':JSON.stringify({VITE_SUPABASE_URL:'https://fixture.supabase.co',VITE_SUPABASE_ANON_KEY:'fixture-local-only',DEV:false})},logLevel:'error'});

@@ -11,6 +11,7 @@ assert.equal(productionKind({}),'publication');assert.equal(productionKind({kind
 assert.equal(isVideoProduction({kind:'video'}),true);assert.equal(isVideoProduction({kind:'publication'}),false);assert.equal(isVideoProduction(null),false);
 assert.equal(productionNoun({kind:'video'}),'producción');assert.equal(productionNoun({kind:'publication'}),'edición');assert.equal(productionNoun(undefined),'edición');
 
+await fs.mkdir(path.resolve('release-candidates'),{recursive:true});
 const folder=await fs.mkdtemp(path.resolve('release-candidates','labradorita-ui-'));
 try{
  await build({entryPoints:['src/workspace/WorkspaceNavigation.jsx','src/workspace/ProductionsAdmin.jsx'],outdir:folder,bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty','.png':'dataurl'},define:{'import.meta.env':JSON.stringify({VITE_SUPABASE_URL:'https://fixture.supabase.co',VITE_SUPABASE_ANON_KEY:'fixture-local-only',DEV:false})}});

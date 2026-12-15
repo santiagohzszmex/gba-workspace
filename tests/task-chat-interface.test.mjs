@@ -19,6 +19,7 @@ eq([hasContent(doc([{type:'paragraph',content:[{type:'text',text:'  '}]}])),hasC
 eq([sameMessages([{id:'a',body:'x'}],[{id:'a',body:'x'}]),sameMessages([{id:'a',body:'x'}],[{id:'a',body:'y'}]),sameMessages([],[{id:'a'}])],[true,false,false]);
 eq(Object.keys(CHAT_KINDS),['comment','changes','verified','qa_issue']);
 
+await fs.mkdir(path.resolve('release-candidates'),{recursive:true});
 const folder=await fs.mkdtemp(path.resolve('release-candidates','labradorita-chat-ui-'));
 try{
  await build({stdin:{contents:"export {default as WorkConversation} from './src/workspace/WorkConversation.jsx';export {DocumentContext} from './src/workspace/DocumentContext.jsx';",resolveDir:process.cwd(),sourcefile:'chat-entry.jsx',loader:'jsx'},outfile:path.join(folder,'chat.js'),bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty','.png':'dataurl'},define:{'import.meta.env':JSON.stringify({VITE_SUPABASE_URL:'https://fixture.supabase.co',VITE_SUPABASE_ANON_KEY:'fixture-local-only',DEV:false})},logLevel:'error'});

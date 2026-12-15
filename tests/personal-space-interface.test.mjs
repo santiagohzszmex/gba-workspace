@@ -5,6 +5,7 @@ import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';
 let checks=0;const eq=(a,b,m=`${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`)=>{assert.deepEqual(a,b,m);checks++;};const ok=(v,m)=>{assert.ok(v,m);checks++;};
 const rejects=async(p,re,m)=>{await assert.rejects(p,re,m);checks++;};
 
+await fs.mkdir(path.resolve('release-candidates'),{recursive:true});
 const folder=await fs.mkdtemp(path.resolve('release-candidates','workspace-personal-'));
 try{
  await build({stdin:{contents:"export * from './src/workspace/personalModel.mjs';export * from './src/workspace/personalSpaceApi.js';export {calendarDay} from './src/workspace/calendarModel.mjs';export {default as PersonalSpace, QuickAdd} from './src/workspace/PersonalSpace.jsx';export * from './src/workspace/PersonalSubjects.jsx';export {default as EditionCalendar} from './src/workspace/EditionCalendar.jsx';export {default as PersonalHome} from './src/workspace/PersonalHome.jsx';export {WorkspaceNavigation} from './src/workspace/WorkspaceNavigation.jsx';",resolveDir:process.cwd(),sourcefile:'personal-entry.jsx',loader:'jsx'},outfile:path.join(folder,'personal.js'),bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty','.png':'dataurl'},define:{'import.meta.env':JSON.stringify({VITE_SUPABASE_URL:'https://fixture.supabase.co',VITE_SUPABASE_ANON_KEY:'fixture-local-only',DEV:false})},logLevel:'error'});

@@ -4,6 +4,7 @@ import fs from 'node:fs/promises'; import path from 'node:path'; import { pathTo
 import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import { build } from 'esbuild';
 let checks = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); checks++; }; const ok = (v, m) => { assert.ok(v, m); checks++; };
 
+await fs.mkdir(path.resolve('release-candidates'),{recursive:true});
 const folder = await fs.mkdtemp(path.resolve('release-candidates', 'account-language-'));
 try {
   await build({ stdin: { contents: "export * from './src/workspace/accountLanguage.js';export * from './src/workspace/i18n.mjs';export {default as TeamWelcome} from './src/workspace/TeamWelcome.jsx';export {default as LanguageSelect} from './src/workspace/LanguageSelect.jsx';export {ACCOUNT_ACTIONS} from './src/auth/identityRequest.mjs';", resolveDir: process.cwd(), loader: 'jsx' },

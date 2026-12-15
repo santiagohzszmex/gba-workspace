@@ -72,6 +72,7 @@ eq(await checkApproval('/api','5f1e2d3c-0000-4000-8000-000000000001',options(ser
 await rejects(checkApproval('/api','x',options(server(()=>[401,{error:'Rechazaron la solicitud.'}]))),error=>error.status===401&&/Rechazaron/.test(error.message));
 
 // Pantalla: aparato nuevo, aprobación y registro con tarjeta (demostración sin envío).
+await fs.mkdir(path.resolve('release-candidates'),{recursive:true});
 const folder=await fs.mkdtemp(path.resolve('release-candidates','workspace-second-key-'));
 try{
  await build({stdin:{contents:"export {default as WorkspaceAuth} from './src/workspace/WorkspaceAuth.jsx'; export {recoveryCardImage} from './src/workspace/RecoveryCardImage.jsx';",resolveDir:process.cwd(),sourcefile:'auth-entry.jsx',loader:'jsx'},outfile:path.join(folder,'auth.js'),bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty','.png':'dataurl'},define:{'import.meta.env':JSON.stringify({VITE_SUPABASE_URL:'https://fixture.supabase.co',VITE_SUPABASE_ANON_KEY:'fixture-local-only',DEV:false})},logLevel:'error'});
