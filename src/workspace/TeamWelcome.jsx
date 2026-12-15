@@ -3,7 +3,8 @@ import LanguageSelect from './LanguageSelect';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Award, Building2, Check, Clapperboard, Clock, Copy, Feather, GraduationCap, Music, Palette, Plus, Presentation, RefreshCw, Shapes, Sparkles, Users } from 'lucide-react';
 import { brandIcon64 } from './brandAssets';
-import { BRAND } from './brand.mjs';
+import { BRAND, isGrana } from './brand.mjs';
+import Nopalera, { PapelPicado, TINTES } from './Nopalera.jsx';
 import ArtistIdCredential from './ArtistIdCredential';
 import { ARTIST_DISCIPLINES, isPersonalProfile, isWorkspaceProfile, onboardingSteps, PROFILES, tourForProfile, readOnboarding, WELCOME_PROFILES, workspaceArtistChoices, writeOnboarding } from './onboardingModel.mjs';
 import { CalendarScene, CaptureScene, CreateScene, DatesScene, GradesScene, HelloLoop, IdeasScene, LibraryScene, PlanScene, ReviewScene, ScheduleScene, WorkScene, WriteScene } from './WelcomeScenes.jsx';
@@ -33,6 +34,12 @@ const HELLO_MOMENTS = [
   { icon: Award, title: 'Promedio de Biología', text: '9.2 de 10', tone: '#b0234f' },
 ];
 const AUDIENCE = ['Estudiantes', 'Artistas', 'Estudios'];
+// En Grana cada perfil toma un tono de la cochinilla: rosa, carmín y morado (según el mordiente).
+const GRANA_TONES = { student: TINTES.rosa.fondo, freelance: TINTES.carmin.fondo, studio: TINTES.morado.fondo };
+const AUDIENCE_PROFILES = ['student', 'freelance', 'studio'];
+const toneOf = key => (isGrana && GRANA_TONES[key]) || PROFILES[key]?.tone;
+const GRANA_MOMENT_TONES = [TINTES.rosa.fondo, TINTES.morado.fondo, TINTES.carmin.fondo];
+const helloMoments = isGrana ? HELLO_MOMENTS.map((moment, i) => ({ ...moment, tone: GRANA_MOMENT_TONES[i] })) : HELLO_MOMENTS;
 const storage = () => {
   try { return window.localStorage; } catch { return null; }
 };
@@ -78,7 +85,11 @@ export default function TeamWelcome({ userId, handle, name, onRefresh, busy, ini
   const lastStage = stageIndex === tour.length - 1;
   const index = steps.indexOf(step);
   const stepLabel = tr('Paso {step} de {total}', { step: index + 1, total: steps.length });
-  const tone = chosen?.tone;
+  const tone = profile ? toneOf(profile) : undefined;
+  // El tinte sube por el telar conforme avanzas (como la marea de Ultramar).
+  const progress = Math.max(0, index) + (step === 'tour' && tour.length ? (stageIndex + 1) / tour.length : 0);
+  const tinte = 0.35 + 0.65 * Math.min(1, progress / Math.max(1, steps.length - 1));
+  const festejo = isGrana && step === 'next' && !onAccess && personal;
 
   useEffect(() => { if (first.current) { first.current = false; return; } heading.current?.focus({ preventScroll: true }); }, [step, current]);
   useEffect(() => () => clearTimeout(advance.current), []);
@@ -117,8 +128,9 @@ export default function TeamWelcome({ userId, handle, name, onRefresh, busy, ini
     event.currentTarget.parentElement?.querySelector(`[${attribute}="${next}"]`)?.focus();
   }
 
-  return <section className="gw-onboarding" data-step={step} data-profile={profile || undefined} style={tone ? { '--ob-tone': tone } : undefined} aria-labelledby="gw-ob-title">
-    <div className="gw-ob-glow" aria-hidden="true" />
+  return <section className={isGrana ? 'gw-onboarding gw-ob-grana' : 'gw-onboarding'} data-step={step} data-profile={profile || undefined} style={tone ? { '--ob-tone': tone } : undefined} aria-labelledby="gw-ob-title">
+    {isGrana ? <Nopalera tinte={tinte} tono={tone} /> : <div className="gw-ob-glow" aria-hidden="true" />}
+    {festejo && <PapelPicado />}
     <div className="gw-ob-card">
       <header className="gw-ob-top">
         <span className="gw-ob-brand"><img src={brandIcon64} width="22" height="22" alt="" />{BRAND.name}</span>
@@ -131,9 +143,9 @@ export default function TeamWelcome({ userId, handle, name, onRefresh, busy, ini
         <div className="gw-ob-copy">
           <h2 id="gw-ob-title" ref={heading} tabIndex={-1}><span className="gw-ob-wave-hand">{name ? tr('Hola, {name}.', { name }) : tr("Hola.")}</span><br />{tr("Tus clases y tus tareas, en orden.")}</h2>
           <div className="gw-ob-actions"><button type="button" className="gw-ob-primary gw-ob-big" onClick={() => go('profile')}>{tr("Empezar")}<ArrowRight size={18} aria-hidden="true" /></button></div>
-          <ul className="gw-ob-audience" aria-label={tr("Para quién es")}>{AUDIENCE.map((who, i) => <li key={who} style={{ '--i': i }}>{tr(who)}</li>)}</ul>
+          <ul className="gw-ob-audience" aria-label={tr("Para quién es")}>{AUDIENCE.map((who, i) => <li key={who} style={{ '--i': i, '--tile': toneOf(AUDIENCE_PROFILES[i]) }}>{tr(who)}</li>)}</ul>
         </div>
-        <HelloLoop moments={HELLO_MOMENTS} />
+        <HelloLoop moments={helloMoments} />
       </div>}
 
       {step === 'hello' && onAccess && <LanguageSelect />}
@@ -141,7 +153,7 @@ export default function TeamWelcome({ userId, handle, name, onRefresh, busy, ini
       {step === 'profile' && <div className="gw-ob-body" key="profile">
         <h2 id="gw-ob-title" ref={heading} tabIndex={-1}>{tr('¿Qué te trae a {name}?', { name: BRAND.name })}</h2>
         <div className="gw-ob-profiles" role="radiogroup" aria-labelledby="gw-ob-title">
-          {WELCOME_PROFILES.map((key, i) => { const item = PROFILES[key]; const Icon = ICONS[key]; const on = profile === key; return <button type="button" role="radio" aria-checked={on} key={key} data-profile={key} tabIndex={on || (!WELCOME_PROFILES.includes(profile) && i === 0) ? 0 : -1} style={{ '--i': i, '--tile': item.tone }} onClick={() => pickProfile(key)} onKeyDown={event => moveByKey(event, WELCOME_PROFILES, key, 'data-profile')}>
+          {WELCOME_PROFILES.map((key, i) => { const item = PROFILES[key]; const Icon = ICONS[key]; const on = profile === key; return <button type="button" role="radio" aria-checked={on} key={key} data-profile={key} tabIndex={on || (!WELCOME_PROFILES.includes(profile) && i === 0) ? 0 : -1} style={{ '--i': i, '--tile': toneOf(key) }} onClick={() => pickProfile(key)} onKeyDown={event => moveByKey(event, WELCOME_PROFILES, key, 'data-profile')}>
             <span className="gw-ob-icon"><Icon size={24} aria-hidden="true" /></span><strong>{tr(item.label)}</strong><span className="gw-ob-hint">{tr(item.hint)}</span>{on && <Check className="gw-ob-check" size={16} aria-hidden="true" />}
           </button>; })}
         </div>

@@ -114,7 +114,7 @@ export function workspaceBrand(brand = buildBrand()) {
       const file = id.split('?')[0];
       if (!file.endsWith('.css') || !file.includes('/src/') || file.includes('/src/workspace/grana/')) return null;
       // Lo de Ultramar (la orilla con su mar y su sol) conserva sus colores: es la identidad de otra app de la suite.
-      if (/\/src\/workspace\/ultramar[^/]*\.css$/.test(file)) return null;
+      if (/\/src\/workspace\/(ultramar[^/]*|nopalera)\.css$/.test(file)) return null;
       return { code: granaCss(code), map: null };
     },
     transformIndexHtml: { order: 'pre', handler(html) {

@@ -1,0 +1,71 @@
+/* Nopalera de Grana: papel, tuna, nopal con cochinillas y el telar con greca. Los colores viven en Nopalera.jsx. */
+.np{position:absolute;inset:0;z-index:-1;overflow:hidden;overflow:clip;pointer-events:none;background:#fbf6ee}
+.np-tuna{position:absolute;right:max(5vw,calc(50% - 640px));top:7vh;width:clamp(70px,9vw,120px);aspect-ratio:1;border-radius:50%;
+  translate:0 calc(var(--tinte)*-18px);transition:translate 1.4s cubic-bezier(.16,1,.3,1);animation:np-cae 1.4s cubic-bezier(.34,1.3,.64,1) backwards}
+.np-tuna span{position:absolute;left:24%;top:22%;width:12%;aspect-ratio:1;border-radius:50%;background:#e57a9b}
+/* El nopal va plantado en el telar: sube con la franja clara y su tronco se mete detrás de ella. */
+.np-planta{position:absolute;right:max(2vw,calc(50% - 700px));bottom:calc(32px + var(--tinte)*110px);transition:bottom 1.6s cubic-bezier(.16,1,.3,1);line-height:0}
+.np-nopal{display:block;width:clamp(170px,19vw,250px);height:auto;overflow:visible}
+.np-penca{transform-box:fill-box;transform-origin:50% 100%;animation:np-brota .9s cubic-bezier(.34,1.3,.64,1) backwards}
+.np-penca-2{animation-delay:.18s}.np-penca-3{animation-delay:.3s}
+.np-tunita{transform-box:fill-box;transform-origin:50% 100%;animation:np-brota .7s .55s cubic-bezier(.34,1.4,.64,1) backwards}
+.np-mancha{transform-box:fill-box;transform-origin:20% 40%;animation:np-tine 1.2s 1.1s cubic-bezier(.16,1,.3,1) backwards}
+.np-telar{position:absolute;inset:auto 0 0 0;height:200px}
+.np-franja{position:absolute;left:0;bottom:-110px;line-height:0;translate:0 calc((1 - var(--tinte))*110px);transition:translate 1.6s cubic-bezier(.16,1,.3,1)}
+.np-franja svg{display:block;animation:np-teje 90s linear infinite}
+.np-franja-0,.np-franja-0 svg{height:260px}.np-franja-1,.np-franja-1 svg{height:222px}.np-franja-2,.np-franja-2 svg{height:184px}
+.np-franja-1 svg{animation-duration:70s;animation-direction:reverse}.np-franja-2 svg{animation-duration:55s}
+@keyframes np-teje{to{translate:-480px 0}}
+@keyframes np-cae{from{translate:0 -60vh}}
+@keyframes np-brota{from{scale:0}}
+@keyframes np-tine{from{scale:0;opacity:0}}
+
+/* Pantallas de entrada (GBA ID) y de beta cerrada: el mismo paisaje, más bajo. */
+.np-compacta .np-tuna{top:88px;width:clamp(56px,6vw,84px)}
+.np-compacta .np-planta{bottom:calc(var(--tinte)*110px - 8px)}
+.np-compacta .np-nopal{width:clamp(130px,14vw,190px)}
+.np-compacta .np-franja-0,.np-compacta .np-franja-0 svg{height:220px}.np-compacta .np-franja-1,.np-compacta .np-franja-1 svg{height:190px}.np-compacta .np-franja-2,.np-compacta .np-franja-2 svg{height:160px}
+
+/* Papel picado: festejo cuando tu GBA ID está listo. */
+.np-papel-picado{position:absolute;left:0;right:0;top:0;z-index:0;height:120px;pointer-events:none}
+.np-cordel{position:absolute;left:0;top:8px;width:100%;height:20px}
+.np-banderas{position:absolute;left:0;right:0;top:12px;display:flex;justify-content:space-around;padding:0 3vw}
+.np-bandera{width:clamp(34px,5vw,60px);height:auto;translate:0 var(--y);transform-origin:50% 0;
+  animation:np-baja .9s cubic-bezier(.34,1.3,.64,1) backwards,np-mece 3.2s ease-in-out infinite alternate;animation-delay:calc(var(--i)*.08s),calc(var(--i)*-.4s)}
+@keyframes np-baja{from{translate:0 -120px}}
+@keyframes np-mece{from{rotate:-4deg}to{rotate:4deg}}
+
+/* Contenedores donde vive la nopalera. */
+.gw-onboarding:has(> .np) .gw-ob-glow{display:none}
+.gw-onboarding:has(> .np-papel-picado) .gw-ob-card{margin-top:56px}
+.wa.wa-con-nopal{position:relative;isolation:isolate;overflow:hidden;overflow:clip;background:transparent}
+
+@media (max-width:760px){
+  .np-tuna{top:3vh;right:6vw;width:64px}
+  .np-planta{right:-8vw;bottom:calc(22px + var(--tinte)*60px)}
+  .np-nopal{width:130px}
+  .np-telar{height:120px}
+  .np-franja{bottom:-60px;translate:0 calc((1 - var(--tinte))*60px)}
+  .np-franja-0,.np-franja-0 svg,.np-compacta .np-franja-0,.np-compacta .np-franja-0 svg{height:150px}
+  .np-franja-1,.np-franja-1 svg,.np-compacta .np-franja-1,.np-compacta .np-franja-1 svg{height:126px}
+  .np-franja-2,.np-franja-2 svg,.np-compacta .np-franja-2,.np-compacta .np-franja-2 svg{height:102px}
+}
+@media (prefers-reduced-motion:reduce){.np *,.np-papel-picado *{animation:none!important;transition:none!important}}
+
+/* La tarjeta de la bienvenida sobre el papel: sólida (sin vidrio), deja ver el telar abajo. */
+.gw-ob-grana{padding-bottom:clamp(120px,17vh,180px)}
+.gw-ob-grana .gw-ob-card{background:#fffdf9;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:#eadfce;box-shadow:0 24px 60px -34px rgba(91,42,82,.35),0 1px 3px rgba(91,42,82,.06)}
+.gw-ob-grana .gw-ob-audience li{background:color-mix(in srgb,var(--tile) 11%,#fff);color:var(--tile)}
+.gw-ob-grana .gw-ob-wave-hand{background:none;color:#9b1b34;-webkit-text-fill-color:#9b1b34}
+.wa.wa-con-nopal{padding-bottom:96px}
+.wa.wa-con-nopal .wa-card{position:relative}
+/* En el celular la tarjeta no se estira: abajo queda el telar con un nopal pequeño y su tuna. */
+@media (max-width:760px){
+  .gw-onboarding.gw-ob-grana{padding:12px 10px 150px;align-items:start}
+  .gw-ob-grana .np-planta,.wa-con-nopal .np-planta{right:18px;bottom:calc(22px + var(--tinte)*60px)}
+  .gw-ob-grana .np-nopal,.wa-con-nopal .np-nopal{width:76px}
+  .gw-ob-grana .np-tuna,.wa-con-nopal .np-tuna{top:auto;right:112px;bottom:calc(70px + var(--tinte)*60px);width:30px}
+  .wa.wa-con-nopal{padding-bottom:150px}
+}
+main.gw.gw-ob-access:has(> .gw-ob-grana){padding-bottom:0;background:#fbf6ee}
+.gw-onboarding:has(> .np-papel-picado) .np-tuna{top:136px}

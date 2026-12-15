@@ -5,7 +5,8 @@ import { authenticateGbaId, checkGbaIdApproval, gbaIdRecoveryCard, requestGbaIdA
 import { identityDeviceLabel } from '../auth/identityRequest.mjs';
 import { approvalCodeLabel, validateWorkspaceIdentityName, validateWorkspacePin, workspaceIdentityRequest } from '../auth/workspaceIdentity.mjs';
 import { brandIcon128 as workspaceIcon } from './brandAssets';
-import { BRAND } from './brand.mjs';
+import { BRAND, isGrana } from './brand.mjs';
+import Nopalera from './Nopalera.jsx';
 import ArtistIdCredential from './ArtistIdCredential';
 import RecoveryCardImage from './RecoveryCardImage';
 import './workspaceAuth.css';
@@ -207,8 +208,9 @@ export default function WorkspaceAuth({productName = BRAND.name, initialMode = '
         : secondKey ? tr("Este aparato es nuevo para tu GBA ID. Confírmalo con tu tarjeta de recuperación o apruébalo desde otro aparato.")
           : tr('Entra con tu GBA ID para continuar en {name}.', { name: productName });
 
-  const className = ['wa', onBack && 'wa-onboarding', choosingArtistName && 'wa-artist'].filter(Boolean).join(' ');
+  const className = ['wa', onBack && 'wa-onboarding', choosingArtistName && 'wa-artist', isGrana && 'wa-con-nopal'].filter(Boolean).join(' ');
   return <main className={className} data-artist-step={choosingArtistName ? artistStep : undefined} aria-labelledby="workspace-access-title">
+    {isGrana && <Nopalera tinte={registering ? 0.75 : 0.5} compacta />}
     <header className="wa-header"><div className="wa-brand"><img src={workspaceIcon} alt="" width="36" height="36" /><span>{productName}</span></div>{onBack ? <button type="button" className="wa-back" onClick={onBack} disabled={busy}><ArrowLeft size={16} aria-hidden="true" />{tr("Volver a la bienvenida")}</button> : <span className="wa-byline">GBA Forge</span>}</header>
     <section className="wa-card">
       <div className="wa-access-intro">
