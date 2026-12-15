@@ -1,3 +1,4 @@
+import { BRAND } from './brand.mjs';
 import React, { useState, useSyncExternalStore } from 'react';
 import { Download } from 'lucide-react';
 import { getWorkspaceInstallMode, promptWorkspaceInstall, subscribeToWorkspaceInstall } from './pwa.mjs';
@@ -27,7 +28,7 @@ export default function WorkspaceInstall() {
       aria-controls={mode === 'ios' ? 'workspace-install-help' : undefined}>
       <Download size={16} aria-hidden="true" /> Instalar app
     </button>}
-    {mode === 'ios' && <p id="workspace-install-help" hidden={!instructions}>Abre Workspace en Safari, toca <strong>Compartir</strong> y elige <strong>Agregar a inicio</strong>. Si aparece «Abrir como app web», déjalo activado.</p>}
+    {mode === 'ios' && <p id="workspace-install-help" hidden={!instructions}>Abre {BRAND.name} en Safari, toca <strong>Compartir</strong> y elige <strong>Agregar a inicio</strong>. Si aparece «Abrir como app web», déjalo activado.</p>}
     {error && <p role="status">Puedes volver a intentarlo desde la opción de instalación de tu navegador.</p>}
   </div>;
 }

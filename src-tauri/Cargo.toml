@@ -1,6 +1,6 @@
 [package]
 name = "gba-workspace"
-version = "1.8.101"
+version = "2.0.0"
 description = "Workspace"
 edition = "2021"
 

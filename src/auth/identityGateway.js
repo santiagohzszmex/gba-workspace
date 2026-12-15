@@ -1,5 +1,5 @@
 import { supabase } from '../supabaseClient';
-import { checkApproval, identityDeviceLabel, requestApproval, requestIdentity, requestRecoveryCard } from './identityRequest.mjs';
+import { checkApproval, identityDeviceLabel, requestAccount, requestApproval, requestIdentity, requestRecoveryCard } from './identityRequest.mjs';
 
 const endpoint = () => import.meta.env.VITE_GBA_ID_API_URL || '/api/gba-id';
 
@@ -21,4 +21,10 @@ export const requestGbaIdApproval = (handle, pin, label = identityDeviceLabel())
 export async function checkGbaIdApproval(approval) {
   const answer = await checkApproval(endpoint(), approval);
   return answer.pending ? answer : { session: await keepSession(answer.session) };
+}
+
+// Seguridad de la cuenta desde la app: usa la sesión que ya está abierta en este aparato.
+export async function gbaIdAccount(action, fields = {}) {
+  const { data } = await supabase.auth.getSession();
+  return requestAccount(endpoint(), action, fields, { accessToken: data.session?.access_token || '' });
 }

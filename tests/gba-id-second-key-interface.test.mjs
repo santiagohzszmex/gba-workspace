@@ -74,8 +74,8 @@ await rejects(checkApproval('/api','x',options(server(()=>[401,{error:'Rechazaro
 // Pantalla: aparato nuevo, aprobación y registro con tarjeta (demostración sin envío).
 const folder=await fs.mkdtemp(path.resolve('release-candidates','workspace-second-key-'));
 try{
- await build({stdin:{contents:"export {default as WorkspaceAuth} from './src/workspace/WorkspaceAuth.jsx';",resolveDir:process.cwd(),sourcefile:'auth-entry.jsx',loader:'jsx'},outfile:path.join(folder,'auth.js'),bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty','.png':'dataurl'},define:{'import.meta.env':JSON.stringify({VITE_SUPABASE_URL:'https://fixture.supabase.co',VITE_SUPABASE_ANON_KEY:'fixture-local-only',DEV:false})},logLevel:'error'});
- const {WorkspaceAuth}=await import(pathToFileURL(path.join(folder,'auth.js')));
+ await build({stdin:{contents:"export {default as WorkspaceAuth} from './src/workspace/WorkspaceAuth.jsx'; export {recoveryCardImage} from './src/workspace/RecoveryCardImage.jsx';",resolveDir:process.cwd(),sourcefile:'auth-entry.jsx',loader:'jsx'},outfile:path.join(folder,'auth.js'),bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty','.png':'dataurl'},define:{'import.meta.env':JSON.stringify({VITE_SUPABASE_URL:'https://fixture.supabase.co',VITE_SUPABASE_ANON_KEY:'fixture-local-only',DEV:false})},logLevel:'error'});
+ const {WorkspaceAuth,recoveryCardImage}=await import(pathToFileURL(path.join(folder,'auth.js')));
  const render=props=>renderToStaticMarkup(React.createElement(WorkspaceAuth,{preview:true,...props}));
  const login=render({});
  ok(/Entrar a Workspace/.test(login)&&!/Tarjeta de recuperación/.test(login)&&/¿Olvidaste tu PIN\?/.test(login),'la entrada normal no cambia');
@@ -91,6 +91,27 @@ try{
  ok(/No te pedimos correo ni teléfono/.test(register)&&/Tu tarjeta de recuperación/.test(register));
  ok(['nopal','faro','cometa','lima','tambor'].every(word=>register.includes(`<li>${word}</li>`))&&/Guardé mi tarjeta de recuperación/.test(register));
  ok(/Otra tarjeta/.test(register)&&/>Copiar</.test(register)&&!/Elige una frase de recuperación/.test(register),'con tarjeta no se elige frase');
+ const artistRegister=render({initialMode:'register',registrationProfile:'Artista independiente',artistRegistration:true,onArtistPreview:()=>{}});
+ ok(/Artista independiente/.test(artistRegister)&&/Elige el nombre de tu GBA ID/.test(artistRegister)&&/nombre con el que firmas tu obra/.test(artistRegister)&&/Ver mi espacio creativo de ejemplo/.test(artistRegister));
+ ok(/¿Con qué nombre creas\?/.test(artistRegister)&&/wa-artist-seal/.test(artistRegister)&&/Continuar/.test(artistRegister)&&!/id="workspace-pin"|nopal/.test(artistRegister),'el primer paso sólo muestra el nombre y el sello');
+ const artistRecovery=render({initialMode:'register',artistRegistration:true,registrationProfile:'Artista independiente',previewState:'artist-recovery'});
+ ok(/Estela Norte/.test(artistRecovery)&&/Tu tarjeta de recuperación/.test(artistRecovery)&&/Crear mi GBA ID/.test(artistRecovery)&&!/id="workspace-pin"|id="workspace-gba-id"/.test(artistRecovery),'la tarjeta aparece en su propio paso');
+ ok(/Guardar como imagen/.test(artistRecovery)&&/Guardar como imagen/.test(register));
+ const drawn=[];let dimensions;
+ const originalDocument=globalThis.document;
+ try {
+   globalThis.document={createElement(tag){eq(tag,'canvas');return {
+     getContext(){return {fillText:text=>drawn.push(text),fillRect(){}};},
+     toBlob(callback,type){dimensions=[this.width,this.height];callback(new Blob([], {type}));},
+     toDataURL(type){return `data:${type};base64,AA==`;},
+   };}};
+   eq((await recoveryCardImage('Estela Norte',card)).type,'image/png');
+   eq(dimensions,[1080,1350]);
+   eq(drawn.slice(0,2),['GBA ID · Tarjeta de recuperación','Estela Norte']);
+   eq(drawn.slice(2,12).filter((_,index)=>index%2===1),card);
+   eq(await recoveryCardImage('Estela Norte',card,true),'data:image/png;base64,AA==');
+ } finally { if (originalDocument === undefined) delete globalThis.document; else globalThis.document=originalDocument; }
+ ok(!/nombre con el que firmas tu obra/.test(render({initialMode:'login',artistRegistration:true})),'el inicio de sesión reutiliza el GBA ID existente');
  const recover=render({initialMode:'recover'});
  ok(/Tarjeta o frase de recuperación/.test(recover)&&/tarjeta de recuperación \(o la frase que elegiste\)/.test(recover));
  ok(/Entrar a Mothership/.test(render({productName:'Mothership'})),'el botón usa el nombre del producto');

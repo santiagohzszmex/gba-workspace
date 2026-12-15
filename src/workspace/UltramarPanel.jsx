@@ -1,3 +1,4 @@
+import { BRAND } from './brand.mjs';
 import React, { useState } from 'react';
 import { ExternalLink, FileArchive, FileText, Image as ImageIcon, LayoutTemplate, Download } from 'lucide-react';
 import { nativeWorkspace } from './devicePush.mjs';
@@ -97,6 +98,6 @@ export function UltramarVersionFiles({ version, data, previewMode }) {
     <ul>{entry.archivos.map(file => { const [label, Icon] = FILE_INFO[file.rol] || [file.rol, FileText]; return <li key={file.rol}><Icon size={16} aria-hidden="true" /><span><strong>{label}</strong><small>{file.nombre} · {bytes(file.bytes)}</small></span>
       {onDownload && <button type="button" disabled={Boolean(working)} onClick={() => void onDownload(version, file)}><Download size={15} aria-hidden="true" />Descargar</button>}</li>; })}</ul>
     {error && <p className="gw-error" role="alert">{error}</p>}
-    <small>Las correcciones se hacen en Workspace; la persona las verá al volver a abrir la asignación en Ultramar.</small>
+    <small>Las correcciones se hacen en {BRAND.name}; la persona las verá al volver a abrir la asignación en Ultramar.</small>
   </section>;
 }

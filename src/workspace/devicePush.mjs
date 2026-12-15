@@ -1,3 +1,4 @@
+import { BRAND } from './brand.mjs';
 import { isAppleMobile, isWorkspaceStandalone } from './pwa.mjs';
 import { nativeWorkspace, registerWorkspaceWorker, WORKSPACE_WORKER_SCOPE } from './workspaceServiceWorker.mjs';
 
@@ -30,7 +31,7 @@ export async function enableDevicePush(actor,call,prepared){
  if(subscription?.options.applicationServerKey&&String(new Uint8Array(subscription.options.applicationServerKey))!==String(publicKey)){await subscription.unsubscribe();subscription=null;}
  // En Safari la primera suscripción debe arrancar dentro del toque, antes de esperar a la red.
  try{subscription ||= await subscribe();}catch(error){
-  if(error.name==='NotAllowedError'||Notification.permission==='denied')throw Error('Permite las notificaciones de Workspace en los ajustes del dispositivo.');
+  if(error.name==='NotAllowedError'||Notification.permission==='denied')throw Error(`Permite las notificaciones de ${BRAND.name} en los ajustes del dispositivo.`);
   throw error;
  }
  prepared.subscription=subscription;

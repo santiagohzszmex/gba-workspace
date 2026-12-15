@@ -98,7 +98,7 @@ try{
  const api=m.personalSpaceApi(client);
  answer={data:{id:'t1',title:'Leer',revision:1},error:null};
  await api.createTask({title:'Leer',due_on:'2026-12-09',owner_id:'otra-persona',revision:99});
- eq(calls.at(-1).ops[0],['insert',{title:'Leer',due_on:'2026-12-09'}],'el dueño y la revisión los pone la base, no el navegador');
+ eq(calls.at(-1).ops[0],['insert',{title:'Leer',due_on:'2026-12-09',space_kind:'personal'}],'el dueño y la revisión los pone la base, no el navegador');
  answer={data:[{id:'t1',revision:2}],error:null};
  eq(await api.updateTask({id:'t1',revision:1},{done_at:'2026-12-08T12:00:00Z',owner_id:'x'}),{id:'t1',revision:2});
  eq(calls.at(-1).ops.slice(0,3),[['update',{done_at:'2026-12-08T12:00:00Z'}],['eq','id','t1'],['eq','revision',1]]);
@@ -136,7 +136,7 @@ try{
  eq(calls.at(-1).ops[0],['update',{grade:10}]);
  answer={data:{id:'s1',name:'Biología'},error:null};
  await api.createSubject({name:'Biología',color:'jade',schedule:[{day:1,start:'08:00',end:'09:00'}],owner_id:'x',revision:5});
- eq([calls.at(-1).table,calls.at(-1).ops[0]],['workspace_personal_subjects',['insert',{name:'Biología',color:'jade',schedule:[{day:1,start:'08:00',end:'09:00'}]}]],'materias: sólo campos permitidos');
+ eq([calls.at(-1).table,calls.at(-1).ops[0]],['workspace_personal_subjects',['insert',{name:'Biología',color:'jade',schedule:[{day:1,start:'08:00',end:'09:00'}],space_kind:'personal'}]],'materias: sólo campos permitidos');
  answer={data:null,error:{message:'duplicate key value violates unique constraint "workspace_personal_subjects_name"'}};
  await rejects(api.createSubject({name:'Biología'}),/Ya tienes una materia o área con ese nombre/);
  answer={data:null,error:{message:'Revisa el horario: cada clase necesita día…'}};
@@ -197,8 +197,14 @@ try{
  // El inicio se guarda en la cuenta: lectura, «upsert» y el inicio original como null.
  answer={data:{home:[{id:'docs',size:'small'}]},error:null};
  eq(await api.saveHome([{id:'docs',size:'small'}]),[{id:'docs',size:'small'}]);
- eq([calls.at(-1).table,calls.at(-1).ops[0]],['workspace_personal_preferences',['upsert',{home:[{id:'docs',size:'small'}]},{onConflict:'owner_id'}]],'sólo el inicio; el dueño lo pone la base');
- answer={data:{home:null},error:null};eq(await api.saveHome(undefined),null);eq(calls.at(-1).ops[0][1],{home:null},'volver al original guarda null');
+ eq([calls.at(-1).table,calls.at(-1).ops[0]],['workspace_personal_preferences',['upsert',{home:[{id:'docs',size:'small'}],space_kind:'personal'},{onConflict:'owner_id,space_kind'}]],'el inicio es por espacio; el dueño lo pone la base');
+ answer={data:{home:null},error:null};eq(await api.saveHome(undefined),null);eq(calls.at(-1).ops[0][1],{home:null,space_kind:'personal'},'volver al original guarda null');
+ answer={data:{id:'obra',title:'Escribir una letra'},error:null};
+ const creative=m.personalSpaceApi(client,'creative');
+ await creative.createTask({title:'Escribir una letra',space_kind:'personal'});
+ eq(calls.at(-1).ops[0],['insert',{title:'Escribir una letra',space_kind:'creative'}],'la conexión selecciona el espacio, no el formulario');
+ await creative.openDocument('obra');
+ ok(calls.at(-1).ops.some(op=>JSON.stringify(op)===JSON.stringify(['eq','space_kind','creative'])),'el documento se busca en el espacio activo');
  answer={data:null,error:{message:'Revisa el inicio: cada widget…'}};await rejects(api.saveHome([{}]),/No pudimos guardar tu inicio/);
  const byTable=prefs=>m.personalSpaceApi({from(table){const chain=new Proxy({},{get(_,op){if(op==='then')return (res,rej)=>Promise.resolve(table==='workspace_personal_preferences'?{data:prefs,error:null}:{data:[],error:null}).then(res,rej);return ()=>chain;}});return chain;}});
  eq((await byTable({home:[{id:'quick',size:'large'}]}).load()).home,[{id:'quick',size:'large'}],'load trae el inicio de la cuenta');
@@ -253,9 +259,9 @@ try{
 
 // La app conecta el espacio personal: real con Supabase, demostración en este navegador, y entra ahí quien no tiene equipo.
 const view=await fs.readFile('src/views/Workspace.jsx','utf8');
-ok(/previewMode\s*\?\s*demoPersonalSpaceApi\(/.test(view)&&/:\s*personalSpaceApi\(supabase\)/.test(view));
-ok(/launch=\{launch\}/.test(view)&&/if \(launch \|\| \(!context\.units/.test(view),'el acceso directo y «Compartir» abren Mi espacio');
-ok(/profile=\{accountProfile/.test(view)&&/screen === 'personal' \? <PersonalSpace /.test(view)&&/!context\.units\?\.length && \(accountProfile \|\| previewMode\)\)\) setScreen\('personal'\)/.test(view));
+ok(/previewMode\s*\?\s*demoPersonalSpaceApi\(/.test(view)&&/:\s*personalSpaceApi\(supabase, personalSpaceKind\)/.test(view));
+ok(/launch=\{personalProfile \? null : launch\}/.test(view)&&/if \(launch \|\| \(!context\.units/.test(view),'el acceso directo y «Compartir» abren Mi espacio');
+ok(/profile=\{activePersonalProfile\}/.test(view)&&/screen === 'personal' \? <PersonalSpace /.test(view)&&/!context\.units\?\.length && \(accountProfile \|\| previewMode\)\)\) setScreen\('personal'\)/.test(view));
 ok(/onPersonal=\{\(\) => selectScreen\('personal'\)\}/.test(view));
 const screenSource=(await fs.readFile('src/workspace/PersonalSpace.jsx','utf8')).replace(/\/\/.*$/gm,'');
 ok(!/GIMG/.test(screenSource),'el espacio personal no depende de ninguna unidad');

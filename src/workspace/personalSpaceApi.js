@@ -28,36 +28,38 @@ const friendly = error => {
 // La base devuelve la calificación como número o texto según el cliente; la interfaz siempre la quiere como número.
 const numericGrade = task => (task && task.grade != null ? { ...task, grade: Number(task.grade) } : task);
 
-export function personalSpaceApi(client) {
+export function personalSpaceApi(client, space = 'personal') {
+  const inSpace = query => query.eq('space_kind', space);
+  const valuesForSpace = (values, fields) => ({ ...pick(values, fields), space_kind: space });
   async function run(query) { const { data, error } = await query; if (error) throw friendly(error); return data; }
   async function update(table, fields, id, revision, changes) {
-    const rows = await run(client.from(table).update(changes).eq('id', id).eq('revision', revision).select(fields));
+    const rows = await run(inSpace(client.from(table).update(changes).eq('id', id).eq('revision', revision)).select(fields));
     if (!rows?.length) throw new PersonalConflict();
     return rows[0];
   }
   return {
     async load() {
       const [tasks, documents, subjects, preferences] = await Promise.all([
-        run(client.from('workspace_personal_tasks').select(TASK_FIELDS).order('created_at', { ascending: false })),
-        run(client.from('workspace_personal_documents').select(DOC_FIELDS).order('updated_at', { ascending: false })),
-        run(client.from('workspace_personal_subjects').select(SUBJECT_FIELDS).order('name')),
-        run(client.from('workspace_personal_preferences').select('home').maybeSingle())
+        run(inSpace(client.from('workspace_personal_tasks').select(TASK_FIELDS)).order('created_at', { ascending: false })),
+        run(inSpace(client.from('workspace_personal_documents').select(DOC_FIELDS)).order('updated_at', { ascending: false })),
+        run(inSpace(client.from('workspace_personal_subjects').select(SUBJECT_FIELDS)).order('name')),
+        run(inSpace(client.from('workspace_personal_preferences').select('home')).maybeSingle())
       ]);
       // home: el inicio con widgets de la cuenta (null = el original).
       return { tasks: (tasks || []).map(numericGrade), documents: documents || [], subjects: subjects || [], home: Array.isArray(preferences?.home) ? preferences.home : null };
     },
-    // Una fila por cuenta: la primera vez se crea y después se reemplaza (la base pone el dueño).
-    saveHome: async home => (await run(client.from('workspace_personal_preferences').upsert({ home: home ?? null }, { onConflict: 'owner_id' }).select('home').single()))?.home ?? null,
-    createSubject: values => run(client.from('workspace_personal_subjects').insert(pick(values, SUBJECT_EDITABLE)).select(SUBJECT_FIELDS).single()),
+    // Una fila por cuenta y espacio. La base pone el dueño.
+    saveHome: async home => (await run(client.from('workspace_personal_preferences').upsert({ home: home ?? null, space_kind: space }, { onConflict: 'owner_id,space_kind' }).select('home').single()))?.home ?? null,
+    createSubject: values => run(client.from('workspace_personal_subjects').insert(valuesForSpace(values, SUBJECT_EDITABLE)).select(SUBJECT_FIELDS).single()),
     updateSubject: (subject, changes) => update('workspace_personal_subjects', SUBJECT_FIELDS, subject.id, subject.revision, pick(changes, SUBJECT_EDITABLE)),
-    deleteSubject: async subject => { await run(client.from('workspace_personal_subjects').delete().eq('id', subject.id)); },
-    createTask: async values => numericGrade(await run(client.from('workspace_personal_tasks').insert(pick(values, TASK_EDITABLE)).select(TASK_FIELDS).single())),
+    deleteSubject: async subject => { await run(inSpace(client.from('workspace_personal_subjects').delete().eq('id', subject.id))); },
+    createTask: async values => numericGrade(await run(client.from('workspace_personal_tasks').insert(valuesForSpace(values, TASK_EDITABLE)).select(TASK_FIELDS).single())),
     updateTask: async (task, changes) => numericGrade(await update('workspace_personal_tasks', TASK_FIELDS, task.id, task.revision, pick(changes, TASK_EDITABLE))),
-    deleteTask: async task => { await run(client.from('workspace_personal_tasks').delete().eq('id', task.id)); },
-    createDocument: values => run(client.from('workspace_personal_documents').insert(pick(values, DOC_EDITABLE)).select(`${DOC_FIELDS},content`).single()),
-    openDocument: id => run(client.from('workspace_personal_documents').select(`${DOC_FIELDS},content`).eq('id', id).single()),
+    deleteTask: async task => { await run(inSpace(client.from('workspace_personal_tasks').delete().eq('id', task.id))); },
+    createDocument: values => run(client.from('workspace_personal_documents').insert(valuesForSpace(values, DOC_EDITABLE)).select(`${DOC_FIELDS},content`).single()),
+    openDocument: id => run(inSpace(client.from('workspace_personal_documents').select(`${DOC_FIELDS},content`).eq('id', id)).single()),
     updateDocument: (doc, changes) => update('workspace_personal_documents', `${DOC_FIELDS},content`, doc.id, doc.revision, pick(changes, DOC_EDITABLE)),
-    deleteDocument: async doc => { await run(client.from('workspace_personal_documents').delete().eq('id', doc.id)); }
+    deleteDocument: async doc => { await run(inSpace(client.from('workspace_personal_documents').delete().eq('id', doc.id))); }
   };
 }
 

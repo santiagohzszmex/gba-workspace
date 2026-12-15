@@ -72,8 +72,8 @@ export async function runPersonalSpaceAcceptance(db, { id, session }) {
   eq([moved.revision, moved.grade_scale, moved.schedule], [2, 100, [{ day: 2, start: '12:00', end: '13:00' }]], 'cambiar el horario sube la revisión');
   eq(await rows("update public.workspace_personal_subjects set name = 'Vieja' where id = $1 and revision = 1 returning id", [bio.id]), [], 'una revisión vieja no pisa el horario');
 
-  // Inicio con widgets guardado en la cuenta: una fila por persona, se guarda «encima» (upsert).
-  const saveHome = home => rows("insert into public.workspace_personal_preferences (home) values ($1) on conflict (owner_id) do update set home = excluded.home returning owner_id, home, revision", [home == null ? null : JSON.stringify(home)]);
+  // Un inicio con widgets por cuenta y espacio.
+  const saveHome = (home, space = 'personal') => rows("insert into public.workspace_personal_preferences (home, space_kind) values ($1, $2) on conflict (owner_id, space_kind) do update set home = excluded.home returning owner_id, home, revision", [home == null ? null : JSON.stringify(home), space]);
   const layout = [{ id: 'focus', size: 'medium' }, { id: 'counts', size: 'small' }];
   const [first] = await saveHome(layout);
   eq([first.owner_id, first.home, first.revision], [ana, layout, 1], 'la primera vez crea la fila de Ana');
@@ -108,6 +108,15 @@ export async function runPersonalSpaceAcceptance(db, { id, session }) {
   // Borrar un documento deja la tarea, sin el enlace.
   await rows('delete from public.workspace_personal_documents where id = $1', [doc.id]);
   eq((await rows('select document_id from public.workspace_personal_tasks where id = $1', [task.id]))[0].document_id, null);
+  await saveHome([{ id: 'quick', size: 'large' }], 'creative');
+  eq(await rows('select space_kind, home from public.workspace_personal_preferences order by space_kind'), [
+    { space_kind: 'creative', home: [{ id: 'quick', size: 'large' }] }, { space_kind: 'personal', home: layout },
+  ], 'el inicio creativo no pisa el inicio personal');
+  const [creativeDoc] = await rows("insert into public.workspace_personal_documents (title, space_kind) values ('Borrador de la obra', 'creative') returning id");
+  await rejects(rows('update public.workspace_personal_tasks set document_id = $2 where id = $1', [task.id, creativeDoc.id]), /no pertenece/i, 'no vincula documentos de otro espacio');
+  await rejects(rows("update public.workspace_personal_tasks set space_kind = 'creative' where id = $1", [task.id]), /no se puede cambiar/i, 'un pendiente no cambia de espacio por accidente');
+  const [creativeTask] = await rows("insert into public.workspace_personal_tasks (title, space_kind, document_id) values ('Editar la obra', 'creative', $1) returning space_kind, document_id", [creativeDoc.id]);
+  eq(creativeTask, { space_kind: 'creative', document_id: creativeDoc.id });
 
   // Sin sesión no hay acceso.
   await db.exec('reset role; set role anon');

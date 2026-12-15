@@ -252,6 +252,29 @@ function cleanTitle(text) {
     .replace(/\s*[·•|]\s*(?:[·•|]\s*)+/gu, ' · ').trim();
 }
 
+// Fechas en inglés y portugués al final del registro rápido.
+const EN_DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const PT_DAYS = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
+function internationalDate(title, today) {
+  const normalized = normalize(title);
+  const en = normalized.match(/\s+(?:on\s+|by\s+)?(today|tonight|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/);
+  const pt = normalized.match(/\s+(?:(?:para|ate|na|no)\s+)?(depois de amanha|hoje|amanha|domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:-feira)?$/);
+  const match = en || pt;
+  if (!match) return null;
+  const word = match[1];
+  const dayOfWeek = (en ? EN_DAYS : PT_DAYS).indexOf(word);
+  const daysAhead = dayOfWeek >= 0 ? ((dayOfWeek - weekday(today) + 7) % 7 || 7)
+    : word === 'depois de amanha' ? 2 : ['tomorrow', 'amanha'].includes(word) ? 1 : 0;
+  return { title: title.slice(0, match.index).trim(), day: today + daysAhead };
+}
+
+export function artistTaskLine(text, today) {
+  const title = text.trim();
+  const date = internationalDate(title, today) || trailingDate(title, today) || anywhereDate(title, today);
+  if (!Number.isInteger(date?.day)) return { title, due: '' };
+  return { title: date.title, due: dateFromDay(date.day) };
+}
+
 // fallbackSubject: la materia que ya se sabe (el filtro o la clase de ahora) para «próxima clase» sin «#».
 export function quickTask(text, today, subjects = [], { fallbackSubject = '' } = {}) {
   let words = String(text || '').normalize('NFC').trim().replace(/\s+/g, ' ');
@@ -267,7 +290,7 @@ export function quickTask(text, today, subjects = [], { fallbackSubject = '' } =
   }).replace(/\s+/g, ' ').trim();
   // ! importante, !! urgente
   words = words.replace(/(^|\s)(!{1,3})(?=\s|$)/g, (all, space, marks) => { result.priority = marks.length > 1 ? 'urgent' : 'high'; return space; }).replace(/\s+/g, ' ').trim();
-  const date = trailingDate(words, today, subjectByName(subjects, result.subject || fallbackSubject)) || anywhereDate(words, today);
+  const date = trailingDate(words, today, subjectByName(subjects, result.subject || fallbackSubject)) || anywhereDate(words, today) || internationalDate(words, today);
   const out = { title: date ? date.title : words, day: date && date.day !== 'no-class' ? date.day : null };
   if (date?.day === 'no-class') out.needsSchedule = true;
   if (date?.nextClass && date.day !== 'no-class') out.nextClass = true;

@@ -6,6 +6,7 @@
 create table public.workspace_personal_documents (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  space_kind text not null default 'personal' check (space_kind in ('personal', 'creative')),
   title text not null default '' check (char_length(title) <= 160),
   subject text not null default '' check (char_length(subject) <= 80),
   content jsonb not null default '{"type":"doc","content":[{"type":"paragraph"}]}'::jsonb
@@ -18,6 +19,7 @@ create table public.workspace_personal_documents (
 create table public.workspace_personal_tasks (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  space_kind text not null default 'personal' check (space_kind in ('personal', 'creative')),
   title text not null check (char_length(btrim(title)) between 1 and 160),
   subject text not null default '' check (char_length(subject) <= 80),
   notes text not null default '' check (char_length(notes) <= 4000),
@@ -39,6 +41,7 @@ create table public.workspace_personal_tasks (
 create table public.workspace_personal_subjects (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  space_kind text not null default 'personal' check (space_kind in ('personal', 'creative')),
   name text not null check (char_length(btrim(name)) between 1 and 80),
   kind text not null default 'materia' check (kind in ('materia', 'trabajo', 'actividad', 'personal')),
   color text not null default 'carmin' check (color in ('carmin', 'anil', 'oro', 'jade', 'ciruela', 'tierra', 'pizarra', 'rosa')),
@@ -50,16 +53,18 @@ create table public.workspace_personal_subjects (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-create unique index workspace_personal_subjects_name on public.workspace_personal_subjects (owner_id, lower(btrim(name)));
+create unique index workspace_personal_subjects_name on public.workspace_personal_subjects (owner_id, space_kind, lower(btrim(name)));
 
 -- Preferencias de Mi espacio que siguen a la cuenta en todos sus dispositivos. Hoy, el inicio con widgets:
--- home = [{"id":"focus","size":"medium"}, …] en orden, o null para el inicio original. Una fila por cuenta.
+-- home = [{"id":"focus","size":"medium"}, …] en orden, o null para el inicio original. Una fila por cuenta y espacio.
 create table public.workspace_personal_preferences (
-  owner_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  owner_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  space_kind text not null default 'personal' check (space_kind in ('personal', 'creative')),
   home jsonb,
   revision integer not null default 1,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  primary key (owner_id, space_kind)
 );
 
 create index workspace_personal_documents_owner on public.workspace_personal_documents (owner_id, updated_at desc);
@@ -85,15 +90,15 @@ begin
     end if;
     new.revision := 1; new.created_at := now(); new.updated_at := now();
   else
-    if new.owner_id is distinct from old.owner_id or new.created_at is distinct from old.created_at then
-      raise exception 'No se puede cambiar el dueño ni la fecha de creación';
+    if new.owner_id is distinct from old.owner_id or new.created_at is distinct from old.created_at or new.space_kind is distinct from old.space_kind then
+      raise exception 'No se puede cambiar el dueño, el espacio ni la fecha de creación';
     end if;
     new.revision := old.revision + 1; new.updated_at := now();
   end if;
   if tg_table_name = 'workspace_personal_tasks' then
     new.title := btrim(new.title); new.subject := btrim(new.subject);
     if new.document_id is not null and not exists (
-      select 1 from public.workspace_personal_documents d where d.id = new.document_id and d.owner_id = new.owner_id
+      select 1 from public.workspace_personal_documents d where d.id = new.document_id and d.owner_id = new.owner_id and d.space_kind = new.space_kind
     ) then raise exception 'El documento no pertenece a tu espacio personal'; end if;
   elsif tg_table_name = 'workspace_personal_subjects' then
     new.name := btrim(new.name); new.teacher := btrim(new.teacher); new.room := btrim(new.room);

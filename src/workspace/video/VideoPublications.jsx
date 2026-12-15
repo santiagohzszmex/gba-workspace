@@ -1,3 +1,4 @@
+import { BRAND } from '../brand.mjs';
 import React, { useState } from 'react';
 import { ExternalLink, Trash2 } from 'lucide-react';
 import { dateLabel } from '../gimgModel';
@@ -37,7 +38,7 @@ export default function VideoPublications({ project, data, actorId, api, busy })
   }
   return <section className="gw-wk-card gw-video-publications" aria-labelledby="gw-video-publications-title">
     <h3 id="gw-video-publications-title">Dónde se publicó</h3>
-    <p className="gw-image-hint">Registra cada publicación con su enlace. Workspace no publica por su cuenta. Las copias de revisión viejas se borran {days} día{days === 1 ? '' : 's'} después del primer registro; los comentarios se conservan.</p>
+    <p className="gw-image-hint">Registra cada publicación con su enlace. {BRAND.name} no publica por su cuenta. Las copias de revisión viejas se borran {days} día{days === 1 ? '' : 's'} después del primer registro; los comentarios se conservan.</p>
     <PublicationList data={data} actorId={actorId} busy={busy || working} onRemove={task ? item => void run('publication.remove', { publication_id: item.id }) : null} />
     {task && (approved ? <form className="gw-video-publication-form" onSubmit={add}>
       <label>Enlace<input type="url" inputMode="url" value={url} placeholder="https://www.tiktok.com/@gimg/video/…" onChange={e => { setUrl(e.target.value); setSaved(''); }} disabled={busy || working} required /></label>

@@ -1,0 +1,10 @@
+.gw-workspace-menu { position: relative; color: inherit; flex: 0 0 auto; }
+.gw-workspace-menu summary { display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 8px; border-radius: 7px; cursor: pointer; font-size: 12px; list-style: none; }
+.gw-workspace-menu summary::-webkit-details-marker { display: none; }
+.gw-workspace-menu summary:hover, .gw-workspace-menu[open] summary { background: #ece9ec; }
+.gw-workspace-menu summary:focus-visible { outline: 2px solid var(--g-brand, #5a4fcf); outline-offset: 2px; }
+.gw-workspace-menu ul { position: absolute; z-index: 25; top: calc(100% + 5px); inset-inline-end: 0; min-width: 175px; max-width: min(270px, 80vw); margin: 0; padding: 4px; border-radius: 9px; list-style: none; border: 1px solid #e0dce2; background: #fff; box-shadow: 0 10px 28px #27232a16; }
+.gw-global-nav > .gw-workspace-menu ul { inset-inline: 0 auto; }
+.gw .gw-workspace-menu li button { display: flex; align-items: center; gap: 8px; white-space: normal; width: 100%; border: 0; border-radius: 5px; background: #fff; padding: 7px 9px; font-size: 13px; text-align: left; }
+.gw .gw-workspace-menu li button:hover { background: #f3f0f2; }
+.gw .gw-workspace-menu li button[aria-current=true] { color: var(--g-brand, #5147a4); background: var(--g-brand-soft, #eeebfa); font-weight: 650; }

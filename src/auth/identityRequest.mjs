@@ -24,13 +24,14 @@ export async function callIdentity(endpoint, body, {
   secureRandom = globalThis.crypto,
   fetchRequest = globalThis.fetch,
   timeoutMs = 20000,
+  accessToken = '',
 } = {}) {
   const device = identityDevice({ storage, secureRandom });
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetchRequest(endpoint, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
       body: JSON.stringify({ ...body, device }), signal: controller.signal,
     });
     const data = await response.json().catch(() => ({}));
@@ -73,4 +74,16 @@ export async function checkApproval(endpoint, approval, options = {}) {
   if (status === 202 || data.pending) return { pending: true };
   if (status === 200 && data.session) return { session: data.session };
   throw identityError(status, data, 'La solicitud ya no es válida. Pide otra.');
+}
+
+// Acciones de la cuenta con la sesión abierta: resumen (aparatos y solicitudes), aprobar o rechazar un aparato nuevo,
+// quitar un aparato y hacer una tarjeta nueva. La cuenta sale del token en el servidor, nunca del cuerpo.
+export const ACCOUNT_ACTIONS = ['account_overview', 'approve', 'deny', 'revoke_device', 'new_card'];
+export async function requestAccount(endpoint, action, fields = {}, options = {}) {
+  if (!ACCOUNT_ACTIONS.includes(action)) throw Error('Acción de cuenta desconocida.');
+  if (!options.accessToken) throw Object.assign(Error('Inicia sesión otra vez.'), { status: 401 });
+  const { status, data } = await callIdentity(endpoint, { ...fields, action }, options);
+  if (status === 404 || status === 503) throw Object.assign(Error(data.error || 'La seguridad de la cuenta no está disponible por ahora.'), { status, unavailable: true });
+  if (status < 200 || status >= 300 || data.error) throw identityError(status, data, 'No pudimos completar la operación. Intenta de nuevo.');
+  return data;
 }

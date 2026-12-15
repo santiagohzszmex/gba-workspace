@@ -6,7 +6,9 @@ import { startWorkspacePwa } from './workspace/pwa.mjs';
 import './index.css';
 import './workspace/workspace.css';
 import './workspace/workspaceMobile.css';
-import { BRAND } from './workspace/brand.mjs';
+import { BRAND, isGrana } from './workspace/brand.mjs';
+
+if (isGrana) import('./workspace/grana/grana.css');
 
 // Workspace web (gba.software/workspace/web). Exige sesión de GBA ID y membresía en el servidor;
 // a diferencia del escritorio, no pide licencia ni incluye el actualizador nativo.

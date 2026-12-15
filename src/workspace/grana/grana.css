@@ -1,0 +1,57 @@
+/* Grana 2.0 · Carmín
+   Sólo se carga al compilar con WORKSPACE_BRAND=grana (ver scripts/workspace-brand.mjs).
+   Dualidad de la marca: el ícono es un objeto real (agenda de piel, estilo Mountain Lion / iOS 6);
+   la app es minimalista, igual que hoy. Aquí no hay texturas, brillos ni sombras de relieve:
+   la grana aparece sólo donde hay que actuar o donde estás (botón principal, pestaña, sección, foco).
+   El nombre usa la misma tipografía que tenía «Workspace» (Inter). */
+
+:root {
+  --g-brand: #9b1b34;
+  --g-brand-hover: #85152c;
+  --g-brand-soft: #f6eaeb;
+  accent-color: var(--g-brand);
+}
+
+html body ::selection { background: rgba(155, 27, 52, .16); }
+
+/* Acción principal: grana plana. */
+html body .gw .gw-primary,
+html body .gw-editions .gw-primary,
+html body .gw-editions .gw-home-start,
+html body .gw .gw-ob-primary,
+html body .wa-submit,
+html body .gw-license button {
+  background: var(--g-brand);
+  border-color: var(--g-brand);
+  color: #fff;
+  box-shadow: none;
+}
+html body .gw .gw-primary:hover:not(:disabled),
+html body .gw-editions .gw-home-start:hover,
+html body .gw .gw-ob-primary:hover:not(:disabled),
+html body .wa-submit:hover:not(:disabled),
+html body .gw-license button:hover:not(:disabled) {
+  background: var(--g-brand-hover);
+  border-color: var(--g-brand-hover);
+  box-shadow: none;
+}
+
+/* Dónde estás: pestaña de producción y sección. */
+html body .gw-editions .gw-edition-tabs button[aria-selected=true] { border-bottom-color: var(--g-brand); }
+html body .gw-editions .gw-section-nav button[aria-current=page] { color: var(--g-brand); }
+
+/* Foco visible en grana. */
+html body .gw button:focus-visible,
+html body .gw input:focus,
+html body .gw textarea:focus,
+html body .gw select:focus,
+html body .gw-editions button:focus-visible,
+html body .gw-editions input:focus,
+html body .gw-editions textarea:focus,
+html body .gw-editions select:focus {
+  outline: 2px solid rgba(155, 27, 52, .55);
+  outline-offset: 2px;
+}
+
+/* Bienvenida: sin brillos de color de fondo, sólo papel blanco. */
+html body .gw-ob-glow { opacity: .35; }

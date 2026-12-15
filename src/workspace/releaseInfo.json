@@ -1,9 +1,9 @@
 {
-  "version": "1.8.1.1",
-  "nativeVersion": "1.8.101",
-  "codename": "Labradorita",
+  "version": "2.0.0",
+  "nativeVersion": "2.0.0",
+  "codename": "Carmín",
   "minimumNativeVersion": "0.1.401",
   "mandatory": false,
-  "noticeTitle": "Labradorita 1.8.1.1 · Permisos de Dirección",
-  "notice": "Al asignar Dirección de producción, Workspace abre el paso para definir sus permisos, vigencia y motivo. También permite definirlos desde la ficha de un cargo existente."
+  "noticeTitle": "Grana 2.0 · Carmín",
+  "notice": "Workspace ahora se llama Grana. Trae Mi espacio para tus tareas, documentos y calendario, Inicio en cada producción y la Biblioteca. Es una beta cerrada: entra el equipo y quien recibe una invitación."
 }

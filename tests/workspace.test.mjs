@@ -22,6 +22,7 @@ import {CUARZO_SCHEMA_QUERY} from '../scripts/workspace-cuarzo-schema-evidence.m
 import {runWorkspaceAuthAcceptance} from './workspace-auth.test.mjs';
 import {applyAccountProfiles, runAccountProfilesAcceptance} from './workspace-account-profiles.test.mjs';
 import {applyPersonalSpace, runPersonalSpaceAcceptance} from './workspace-personal-space.test.mjs';
+import {applyAppAccess, runAppAccessAcceptance} from './gba-app-access.test.mjs';
 import { runConnectorAcceptance } from './workspace-connector.test.mjs';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 const db = new PGlite({ extensions: { pgcrypto } });
@@ -391,6 +392,8 @@ await applyAccountProfiles(db);
 checks += await runAccountProfilesAcceptance(db, { id, session });
 await applyPersonalSpace(db);
 checks += await runPersonalSpaceAcceptance(db, { id, session });
+await applyAppAccess(db);
+checks += await runAppAccessAcceptance(db, { id, session });
 const authUi=await runWorkspaceAuthAcceptance();
 if(process.env.WORKSPACE_SCHEMA_PROOF){await db.exec('reset role');fs.writeFileSync(process.env.WORKSPACE_SCHEMA_PROOF,JSON.stringify({sourceCommit:process.env.GITHUB_SHA,assertions:checks,authUi,evidence:(await db.query(CUARZO_SCHEMA_QUERY)).rows[0].evidence}));}
 console.log(`PASS: ${checks} Workspace assertions: direct API denial, scopes, full editorial cycle, suspension, delegation expiry, immutable versions, self approval, licenses, recovery and session revocation.`);

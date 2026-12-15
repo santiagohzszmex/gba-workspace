@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { videoDevFixtures } from './scripts/video-dev-fixtures.mjs';
+import { workspaceBrand } from './scripts/workspace-brand.mjs';
 
 const webStatic = new Map([
   ['/workspace/notification-worker.js', ['public/workspace/notification-worker.js', 'text/javascript']],
@@ -32,7 +33,7 @@ function workspaceStaticDev() {
 
 // Workspace web: se publica en gba.software/workspace/web desde su propio proyecto.
 export default defineConfig({
-  plugins: [react(), workspaceStaticDev(), videoDevFixtures()],
+  plugins: [workspaceBrand(), react(), workspaceStaticDev(), videoDevFixtures()],
   resolve: { alias: { '/src': path.resolve('src') } },
   cacheDir: '.vite',
   define: { 'import.meta.env.VITE_GBA_ID_API_URL': JSON.stringify(process.env.VITE_GBA_ID_API_URL || 'https://gba.software/api/gba-id') },

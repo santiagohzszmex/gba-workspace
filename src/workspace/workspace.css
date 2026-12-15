@@ -545,3 +545,12 @@
 /* Labradorita · aviso al pegar desde otro programa */
 .gw-opal-paste-notice{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 12px;padding:8px 12px;border-radius:9px;background:#f4f0f7;color:#4f4a5a;font-size:12.5px;line-height:1.45}
 .gw .gw-opal-paste-notice button{min-height:0;padding:0 6px;border:0;background:transparent;font-size:16px;line-height:1;color:#685076}
+
+/* Acceso a la beta (Configuración, sólo el dueño de la plataforma). */
+.gw-app-access-list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.gw-app-access-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border:1px solid #e4e4e7;border-radius:12px}
+.gw-app-access-list small{color:#71717a;flex:1}
+.gw .gw-app-access-apps{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin:0;padding:0;border:0}
+.gw .gw-app-access-apps legend{width:100%;padding:0;margin-bottom:6px;font-size:13px;font-weight:600}
+.gw .gw-app-access-apps label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;font-weight:500}
+.gw .gw-app-access-apps input{width:auto;margin:0}

@@ -15,6 +15,12 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 | Base de datos (Supabase `wgihpztgwsovhykboyru`) | **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
 
+## Grana 2.0 · Carmín preparada (15 de diciembre, SIN publicar)
+
+Beta cerrada para GIMG y para Julio y sus amigos: marca Grana, acceso por invitación (cargo vigente o invitación a
+mano), Mi espacio, Inicio en producciones y bienvenida con tres perfiles. Tres migraciones por aplicar en orden y la web
+después. Detalle y orden en `docs/workspace/2.0.0-carmin.md`. Escritorio opcional, con el proceso completo.
+
 ## 1.8.1.1 publicada (21 de noviembre)
 
 Corrección de Codex autorizada por Santiago: al asignar «Dirección de producción» se abre el paso para definir sus

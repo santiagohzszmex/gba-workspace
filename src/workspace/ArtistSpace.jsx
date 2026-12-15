@@ -1,0 +1,319 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Archive, Layers, Lightbulb, Plus, Settings } from 'lucide-react';
+import Workspace from '../views/Workspace';
+import PersonalSpace from './PersonalSpace';
+import EditionCalendar from './EditionCalendar';
+import SpacesBar from './SpacesBar';
+import IdeaCapture from './IdeaCapture';
+import { IdeasView } from './ArtistIdeas';
+import ArtistProductionHome from './ArtistProductionHome';
+import { AccountView, LibraryView, PeopleView, SpaceSettings, WorkView } from './ArtistSections';
+import { PiecesView } from './ArtistPieces';
+import { PIECE_TEMPLATES, finishPiece, newPiece, reopenPiece } from './pieceModel.mjs';
+import { EditionTabs } from './WorkspaceNavigation';
+import { calendarDay } from './calendarModel.mjs';
+import { dateFromDay } from './personalModel.mjs';
+import { demoPersonalSpaceApi, personalDemoSeed } from './personalSpaceApi';
+import { workspaceArtistChoices } from './onboardingModel.mjs';
+import { accentColor, calendarRows, closedProjects, looseIdeas, newIdea, openProjects, carryMoments, seedArtistSpace, upgradeArtistSpace } from './artistModel.mjs';
+import { downloadItem } from './artistMedia';
+import { readIndependentPreview, saveIndependentPreview } from './independentPreviewStorage.mjs';
+import { EMPTY_DOCUMENT, documentMarkdown } from './documentModel';
+import './artistSpace.css';
+import { useAccountSecurity } from './AccountSecurity.jsx';
+import { LANG, locale, tr } from './i18n.mjs';
+
+const SECTIONS = [['home', 'Inicio'], ['work', 'Mi trabajo'], ['library', 'Biblioteca'], ['pieces', 'Piezas'], ['people', 'Colaboradores'], ['calendar', 'Calendario']]; // Se traducen al mostrarse.
+const todayIso = () => dateFromDay(calendarDay(new Date()));
+const now = () => new Date().toISOString();
+
+// Demo del espacio de un artista independiente. Todo se guarda en este navegador (IndexedDB).
+export default function ArtistSpace({ artist, name = '', onBack }) {
+  const choices = workspaceArtistChoices(artist);
+  const legacyKey = `artist-space-1:${choices?.discipline || 'music'}`;
+  const storageKey = `${legacyKey}:shared`;
+  const accountName = name || tr('Tu GBA ID');
+  const [space, setSpace] = useState(() => seedArtistSpace({ name, discipline: choices?.discipline }, todayIso()));
+  const [current, setCurrent] = useState('artist');
+  const [screen, setScreen] = useState('productions');
+  const [dialog, setDialog] = useState('');
+  const [accountFocus, setAccountFocus] = useState('');
+  const security = useAccountSecurity({ preview: true });
+  const [projectId, setProjectId] = useState(space.projects[0].id);
+  const [section, setSection] = useState('home');
+  const [taskId, setTaskId] = useState('');
+  const [docId, setDocId] = useState('');
+  const [ideasFilter, setIdeasFilter] = useState('all');
+  const [notice, setNotice] = useState('');
+  const [undo, setUndo] = useState(null);
+  // Los avisos son un globo que se va solo; si quitaste algo, trae «Deshacer» un poco más de tiempo.
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = setTimeout(() => { setNotice(''); setUndo(null); }, undo ? 6000 : 2600);
+    return () => clearTimeout(timer);
+  }, [notice, undo]);
+  const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [studioOpened, setStudioOpened] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const latest = useRef(space);
+  const revision = useRef(0);
+  const queue = useRef(Promise.resolve(true));
+  const timer = useRef(null);
+  const studentApi = useMemo(() => {
+    let storage;
+    try { storage = window.localStorage; } catch { /* La demo también funciona en memoria. */ }
+    return demoPersonalSpaceApi(storage, 'gba-workspace-personal-demo-3', () => personalDemoSeed(todayIso()));
+  }, []);
+
+  async function load() {
+    try {
+      let stored = await readIndependentPreview(storageKey);
+      if (!stored) {
+        const legacyKeys = LANG === 'en' ? [`${legacyKey}:en`, legacyKey] : [legacyKey, `${legacyKey}:en`];
+        for (const key of legacyKeys) {
+          const legacy = await readIndependentPreview(key);
+          if (!legacy?.profile || !Array.isArray(legacy.projects)) continue;
+          try { stored = await saveIndependentPreview(storageKey, { ...legacy, revision: 0 }); }
+          catch (error) {
+            stored = await readIndependentPreview(storageKey);
+            if (!stored) throw error;
+          }
+          break;
+        }
+      }
+      let saved = stored?.profile && Array.isArray(stored.projects) ? upgradeArtistSpace(stored, todayIso()) : null;
+      // Si otra carga (otra pestaña o el doble arranque de desarrollo) ya guardó la mejora, se usa lo guardado; así la
+      // revisión coincide y el primer cambio no choca.
+      if (saved && saved !== stored) {
+        try { saved.revision = (await saveIndependentPreview(storageKey, saved)).revision; } catch { saved = (await readIndependentPreview(storageKey)) || saved; }
+      }
+      if (saved) {
+        latest.current = saved; revision.current = saved.revision; setSpace(saved);
+        if (!saved.projects.some(project => project.id === projectId)) setProjectId(openProjects(saved)[0]?.id || saved.projects[0]?.id);
+      }
+    } catch { setNotice(tr('Este navegador no deja guardar la demo. Puedes explorarla, pero los cambios no se conservan.')); }
+    setReady(true);
+  }
+  useEffect(() => { load(); return () => clearTimeout(timer.current); }, [storageKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Guarda siempre el estado más reciente, en orden. El texto de los documentos se guarda con una pausa breve.
+  function flush(message, attachment) {
+    const run = queue.current.then(async () => {
+      const saved = await saveIndependentPreview(storageKey, { ...latest.current, revision: revision.current }, attachment);
+      revision.current = saved.revision;
+      if (message) setNotice(message);
+      return true;
+    }).catch(error => {
+      setNotice(error.name === 'QuotaExceededError' ? tr('Este navegador se quedó sin espacio. No se guardó el cambio.') : error.message || tr('No pudimos guardar el cambio.'));
+      return false;
+    });
+    queue.current = run;
+    return run;
+  }
+  async function commit(update, message, attachment, { quiet = false } = {}) {
+    const next = typeof update === 'function' ? update(latest.current) : update;
+    latest.current = next;
+    setSpace(next);
+    if (!ready) return true;
+    clearTimeout(timer.current);
+    if (quiet) { timer.current = setTimeout(() => flush(), 500); return true; }
+    setBusy(true);
+    try { return await flush(message, attachment); } finally { setBusy(false); }
+  }
+  const patch = (key, id, changes) => current => ({ ...current, [key]: current[key].map(item => item.id === id ? { ...item, ...changes } : item) });
+
+  const open = openProjects(space);
+  const closed = closedProjects(space);
+  const list = screen === 'closed' ? closed : open;
+  const project = list.find(item => item.id === projectId) || list[0];
+  const loose = looseIdeas(space);
+
+  function go(nextScreen, nextProject = projectId, nextSection = 'home') {
+    setScreen(nextScreen); setProjectId(nextProject); setSection(nextSection); setTaskId(''); setDocId('');
+  }
+  function openSection(next) { setSection(next); setTaskId(''); setDocId(''); }
+
+  const spaces = [
+    { id: 'artist', kind: 'artist', name: space.profile.alias, category: tr('Artista'), imageId: space.profile.imageId },
+    { id: 'student', kind: 'personal', name: tr('Mi espacio'), avatarName: name, category: tr('Estudiante') },
+    { id: 'studio', kind: 'studio', name: 'GIMG', category: tr('Estudio') },
+  ];
+  function switchSpace(id) {
+    setCurrent(id);
+    if (id === 'studio') setStudioOpened(true);
+    setDialog('');
+  }
+
+  async function saveIdea(values) {
+    let idea;
+    try { idea = newIdea(values); } catch (error) { setNotice(error.message); return false; }
+    return commit(current => ({ ...current, ideas: [idea, ...current.ideas] }), values.projectId ? tr('Idea guardada en la obra.') : tr('Idea guardada. Está en Ideas, sin obra.'), values.file ? { id: idea.id, file: values.file } : undefined);
+  }
+  function addTask(values) {
+    const task = { id: crypto.randomUUID(), projectId: project.id, title: values.title, due: values.due || '', notes: '', important: Boolean(values.important), done: false, log: [], updatedAt: now() };
+    return commit(current => ({ ...current, tasks: [task, ...current.tasks] }), tr('Pendiente agregado.'));
+  }
+  const saveTask = (task, options) => commit(patch('tasks', task.id, { ...task, updatedAt: now() }), options?.quiet ? '' : tr('Pendiente guardado.'), undefined, options);
+  const toggleTask = task => commit(patch('tasks', task.id, { done: !task.done, updatedAt: now() }), task.done ? tr('Pendiente reabierto.') : tr('Pendiente terminado.'));
+  async function deleteTask(task) {
+    setTaskId('');
+    const at = latest.current.tasks.findIndex(item => item.id === task.id);
+    if (await commit(current => ({ ...current, tasks: current.tasks.filter(item => item.id !== task.id) }), tr('Pendiente quitado.')))
+      setUndo(() => () => commit(current => ({ ...current, tasks: [...current.tasks.slice(0, at), task, ...current.tasks.slice(at)] }), tr('Pendiente restaurado.')));
+  }
+  async function newDocument() {
+    const item = { id: crypto.randomUUID(), projectId: project.id, title: '', content: EMPTY_DOCUMENT, updatedAt: now() };
+    if (await commit(current => ({ ...current, documents: [item, ...current.documents] }), '')) {
+      setSection('library'); setDocId(item.id);
+      setTimeout(() => document.querySelector('.ar-desk .gw-personal-doc-title input')?.focus(), 80);
+    }
+  }
+  async function deleteDocument(item) {
+    if (!window.confirm(tr('¿Quitar «{title}»?', { title: item.title || tr('Documento sin título') }))) return;
+    setDocId('');
+    await commit(current => ({ ...current, documents: current.documents.filter(row => row.id !== item.id) }), tr('Documento quitado.'));
+  }
+  function openStop(stop) {
+    if (stop.type === 'task') { setSection('work'); setTaskId(stop.id); }
+    else if (stop.type === 'document') { setSection('library'); setDocId(stop.id); }
+    else setSection('library');
+  }
+  async function saveIdentity(changes, cover) {
+    const coverId = cover ? crypto.randomUUID() : undefined;
+    return commit(patch('projects', project.id, { ...changes, ...(coverId && { coverId }) }), tr('Identidad de la obra guardada.'), cover ? { id: coverId, file: cover } : undefined);
+  }
+  async function createProject(event) {
+    event.preventDefault();
+    const title = new FormData(event.currentTarget).get('title').trim();
+    if (!title) return;
+    const item = { id: crypto.randomUUID(), title, format: 'Otra', accent: 'tinta', palette: [], concept: '', resumeNote: '', createdAt: now() };
+    if (await commit(current => ({ ...current, projects: [...current.projects, item] }), tr('Producción creada.'))) { setCreating(false); go('productions', item.id); }
+  }
+  async function download(item) { try { await downloadItem(item); } catch (error) { setNotice(error.message); } }
+  const assignIdea = (idea, target) => commit(patch('ideas', idea.id, { projectIds: target ? [target] : [], updatedAt: now() }),
+    target ? tr('Idea llevada a «{title}».', { title: space.projects.find(item => item.id === target)?.title }) : tr('La idea quedó sin obra.'));
+  async function removeIdea(idea) {
+    const at = latest.current.ideas.findIndex(item => item.id === idea.id);
+    if (await commit(current => ({ ...current, ideas: current.ideas.filter(item => item.id !== idea.id) }), tr('Idea quitada.')))
+      setUndo(() => () => commit(current => ({ ...current, ideas: [...current.ideas.slice(0, at), idea, ...current.ideas.slice(at)] }), tr('Idea restaurada.')));
+  }
+  // Piezas: se les da forma en Ultramar y vuelven listas. En la demo, Ultramar no se abre.
+  const pieceName = piece => tr(PIECE_TEMPLATES[piece.template].name);
+  async function createPiece(template) {
+    const piece = newPiece(project.id, template, now());
+    return commit(current => ({ ...current, pieces: [piece, ...(current.pieces || [])] }), '');
+  }
+  const finishPieceNow = piece => commit(patch('pieces', piece.id, finishPiece(piece, now())), tr('Pieza lista: «{title}».', { title: pieceName(piece) }));
+  const reopenPieceNow = piece => commit(patch('pieces', piece.id, reopenPiece(piece, now())), tr('De vuelta en Ultramar: «{title}».', { title: pieceName(piece) }));
+  async function removePiece(piece) {
+    const at = latest.current.pieces.findIndex(item => item.id === piece.id);
+    if (await commit(current => ({ ...current, pieces: current.pieces.filter(item => item.id !== piece.id) }), tr('Pieza quitada.')))
+      setUndo(() => () => commit(current => ({ ...current, pieces: [...current.pieces.slice(0, at), piece, ...current.pieces.slice(at)] }), tr('Pieza restaurada.')));
+  }
+  const recordIdea = projectId => window.dispatchEvent(new CustomEvent('ar-idea', { detail: { voice: true, projectId } }));
+
+  const nav = current === 'artist' ? [
+    { id: 'productions', label: tr('Producciones'), icon: Layers, current: screen === 'productions', action: () => go('productions', open.some(item => item.id === projectId) ? projectId : open[0]?.id) },
+    { id: 'ideas', label: tr('Ideas'), icon: Lightbulb, count: loose.length, current: screen === 'ideas', action: () => { setIdeasFilter('all'); go('ideas'); } },
+    { id: 'closed', label: tr('Cerradas'), icon: Archive, count: closed.length, current: screen === 'closed', action: () => go('closed', closed[0]?.id) },
+  ] : [];
+  const notices = [{ id: 'gimg', space: 'GIMG', text: tr('Tienes una corrección nueva en «Ensayo de portada».') }];
+  // Avisos de seguridad del GBA ID: revisar una solicitud abre «Tu cuenta» en ella; «No fui yo» en un aparato que ya
+  // entró cierra su sesión y lleva a hacer una tarjeta nueva, por si alguien conoce tu PIN.
+  function onSecurity(item, outcome) {
+    if (outcome === 'review') { setAccountFocus(item.id); setDialog('account'); return; }
+    if (outcome === 'error') { setNotice(tr('No pudimos completar la operación. Intenta de nuevo.')); return; }
+    if (item.kind === 'approval') { setNotice(tr('Rechazado. Ese aparato no entró.')); return; }
+    setNotice(tr('Cerramos la sesión en {device}. Haz una tarjeta nueva por si alguien conoce tu PIN.', { device: item.label }));
+    setAccountFocus('card'); setDialog('account');
+  }
+  const accountEntries = [{ id: 'account', label: tr('Tu GBA ID y seguridad') }, { id: 'spaces', label: tr('Tus espacios') }];
+
+  return <div className="gw gw-editions gw-artist" style={{ '--artist-accent': accentColor(project?.accent) }}>
+    <SpacesBar spaces={spaces} currentSpace={current} onSpace={switchSpace} nav={nav} notices={notices} refreshing={!ready} security={security} onSecurity={onSecurity}
+      account={{ name: name || space.profile.alias || accountName, initialsFrom: name || space.profile.alias, entries: accountEntries }} onRefresh={() => { setReady(false); load(); }}
+      onAccount={() => { setAccountFocus(''); setDialog('account'); }} />
+
+    <div hidden={current !== 'student'} className="ar-embedded"><PersonalSpace key="student" api={studentApi} previewMode profile="student" name={name} /></div>
+    {studioOpened && <div hidden={current !== 'studio'} className="ar-embedded ar-embedded-studio"><Workspace previewMode embeddedPreview teamOnlyPreview previewAccountName={accountName} /></div>}
+
+    {dialog === 'account' && <AccountView name={name || space.profile.alias || accountName} initialsFrom={name || space.profile.alias} spaces={spaces} onSpace={id => { switchSpace(id); if (id === 'artist') setScreen('productions'); }} onBack={onBack} onDismiss={() => setDialog('')}
+      security={security} focus={accountFocus} onMessage={setNotice} />}
+    {current === 'artist' && <>
+      {screen === 'ideas' && <IdeasView key={ideasFilter} space={space} projects={open} busy={busy} initialFilter={ideasFilter} onSave={saveIdea} onAssign={assignIdea}
+        onRemove={removeIdea} onDownload={download} onVoice={recordIdea} />}
+      {dialog === 'settings' && <SpaceSettings space={space} busy={busy} onDismiss={() => setDialog('')}
+        onProfile={(changes, image) => { const imageId = image ? crypto.randomUUID() : undefined; return commit(current => ({ ...current, profile: { ...current.profile, ...changes, ...(imageId && { imageId }) } }), tr('Ajustes guardados.'), image ? { id: imageId, file: image } : undefined); }}
+        onClose={item => commit(patch('projects', item.id, { closedAt: now() }), tr('«{title}» pasó a Cerradas.', { title: item.title }))}
+        onReopen={item => commit(patch('projects', item.id, { closedAt: null }), tr('«{title}» volvió a Producciones.', { title: item.title }))} />}
+
+      {['productions', 'closed'].includes(screen) && (project ? <>
+        <div className="ar-production-bar">
+          <EditionTabs projects={list} selectedId={project.id} closed={screen === 'closed'} busy={false} label={tr(screen === 'closed' ? 'Cerradas' : 'Producciones')} listLabel={tr(screen === 'closed' ? 'Producciones cerradas' : 'Producciones en trabajo')} onSelect={id => go(screen, id, section)} />
+          {screen === 'productions' && <button type="button" className="ar-icon-button ar-bar-icon" aria-label={tr('Nueva producción')} title={tr('Nueva producción')} aria-expanded={creating} onClick={() => setCreating(value => !value)}><Plus size={18} aria-hidden="true" /></button>}
+        </div>
+        {creating && <form className="ar-create" onSubmit={createProject}><label htmlFor="ar-new-production">{tr('Nombre de la producción')}</label>
+          <input id="ar-new-production" name="title" maxLength={100} autoFocus required placeholder={tr('Próximo sencillo')} />
+          <button type="button" className="ar-secondary" onClick={() => setCreating(false)}>{tr('Cancelar')}</button><button type="submit" className="ar-primary" disabled={busy}>{tr('Crear')}</button></form>}
+        <main className="ar-main" id="workspace-edition-panel" role="tabpanel" aria-labelledby={`workspace-edition-${project.id}`}>
+          <nav className="gw-section-nav ar-section-nav" aria-label={tr('Secciones de la producción')}>
+            {SECTIONS.map(([id, label]) => <button type="button" key={id} aria-current={section === id ? 'page' : undefined} onClick={() => openSection(id)}>{tr(label)}</button>)}
+            <button type="button" className="ar-settings-link ar-bar-icon" aria-label={tr('Ajustes del espacio')} title={tr('Ajustes del espacio')} onClick={() => setDialog('settings')}><Settings size={17} aria-hidden="true" /></button>
+          </nav>
+          {screen === 'closed' && <p className="ar-closed-banner">{tr('Producción cerrada')} {project.closedAt && tr('el {date}', { date: new Date(project.closedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) })}. {tr('Todo su material sigue aquí.')}
+            <button type="button" className="ar-text-button" onClick={() => commit(patch('projects', project.id, { closedAt: null }), tr('«{title}» volvió a Producciones.', { title: project.title })).then(() => go('productions', project.id))}>{tr('Reabrir')}</button></p>}
+          {section === 'home' && <ArtistProductionHome space={space} project={project} busy={busy} looseCount={loose.length}
+            onIdentity={saveIdentity} onNote={note => commit(patch('projects', project.id, { resumeNote: note }), tr('Nota guardada.'))}
+            onOpenStop={openStop} onToggleTask={toggleTask} onSection={openSection} onOpenTask={task => { setSection('work'); setTaskId(task.id); }}
+            onOpenDocument={item => { setSection('library'); setDocId(item.id); }} onNewDocument={newDocument}
+            onCapture={() => document.querySelector('.ar-idea-button')?.click()} onDownload={download} onOpenIdeas={filter => { setIdeasFilter(filter || 'all'); go('ideas'); }} />}
+          {section === 'work' && <WorkView space={space} project={project} busy={busy} onAdd={addTask} onSave={saveTask} onDelete={deleteTask} onToggle={toggleTask} />}
+          {section === 'library' && <LibraryView space={space} project={project} busy={busy} docId={docId} onOpenDocument={item => setDocId(item.id)} onNewDocument={newDocument}
+              onDeleteDocument={deleteDocument} onDocumentChange={(item, changes) => {
+                // Abrir un documento no cuenta como escribir: sólo se guarda si cambia el título o el texto.
+                const stored = latest.current.documents.find(row => row.id === item.id);
+                const edited = stored && (('title' in changes && changes.title !== stored.title) || ('content' in changes && documentMarkdown(changes.content) !== documentMarkdown(stored.content)));
+                if (edited) commit(patch('documents', item.id, { ...changes, updatedAt: now() }), '', undefined, { quiet: true });
+              }}
+              onDownload={download}
+              onChooseVersion={id => commit(patch('projects', project.id, { currentVersionId: id }), tr('Sigues con esta versión.'))}
+              onVersionNote={(version, note) => commit(patch('versions', version.id, { note }), '', undefined, { quiet: true })}
+              onMoments={async (version, moments, removed) => {
+                const before = version.moments || [];
+                if (await commit(patch('versions', version.id, { moments }), removed ? tr('Momento quitado.') : '', undefined, { quiet: !removed }) && removed)
+                  setUndo(() => () => commit(patch('versions', version.id, { moments: before }), tr('Momento restaurado.')));
+              }}
+              onComments={async (version, comments, removed) => {
+                const before = version.comments || [];
+                if (await commit(patch('versions', version.id, { comments }), removed ? tr('Comentario quitado.') : '', undefined, { quiet: !removed }) && removed)
+                  setUndo(() => () => commit(patch('versions', version.id, { comments: before }), tr('Comentario restaurado.')));
+              }}
+              onAddVersion={(note, file) => {
+                // Una canción nueva casi siempre conserva su forma: la versión hereda los momentos de la que seguía.
+                const mine = latest.current.versions.filter(item => item.projectId === project.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+                const previous = mine.find(item => item.id === project.currentVersionId) || mine[0];
+                const moments = String(file.type).startsWith('audio/') && previous?.moments?.length ? carryMoments(previous.moments) : undefined;
+                const version = { id: crypto.randomUUID(), projectId: project.id, note, by: '', file: { name: file.name, size: file.size, type: file.type }, createdAt: now(), ...(moments && { moments }) };
+                return commit(current => ({ ...current, versions: [version, ...current.versions] }), moments ? tr('Versión guardada con los momentos de la anterior. Escribe qué cambió.') : tr('Versión guardada. Escribe qué cambió.'), { id: version.id, file })
+                  .then(saved => { if (saved) commit(patch('projects', project.id, { currentVersionId: version.id }), '', undefined, { quiet: true }); return saved; }); }} />}
+          {section === 'pieces' && <PiecesView space={space} project={project} busy={busy} onCreate={createPiece} onFinish={finishPieceNow} onReopen={reopenPieceNow} onRemove={removePiece}
+            onOpenUltramar={() => setNotice(tr('En la demo, Ultramar no se abre: así se verá cuando esté conectado.'))} />}
+          {section === 'people' && <PeopleView space={space} project={project} busy={busy}
+            onSave={(person, options) => commit(patch('collaborators', person.id, person), options?.quiet ? '' : tr('Cambio guardado.'), undefined, options)}
+            onInvite={person => commit(current => ({ ...current, collaborators: [...current.collaborators, { ...person, id: crypto.randomUUID(), projectId: project.id }] }), tr('Invitación lista para {name}.', { name: person.name }))}
+            onRemove={async person => {
+              const at = latest.current.collaborators.findIndex(item => item.id === person.id);
+              if (await commit(current => ({ ...current, collaborators: current.collaborators.filter(item => item.id !== person.id) }), person.status === 'invited' ? tr('Invitación cancelada.') : tr('{name} ya no tiene acceso.', { name: person.name })))
+                setUndo(() => () => commit(current => ({ ...current, collaborators: [...current.collaborators.slice(0, at), person, ...current.collaborators.slice(at)] }), tr('Acceso restaurado.')));
+            }} />}
+          {section === 'calendar' && <EditionCalendar key={project.id} actorId="artist" project={project} data={calendarRows(space, project.id)} permissions={{}} personal
+            onPick={task => { setSection('work'); setTaskId(task.id); }} />}
+        </main>
+      </> : <main className="ar-main"><p className="ar-empty">{screen === 'closed' ? tr('No tienes producciones cerradas.') : tr('Crea tu primera producción.')}</p></main>)}
+
+      <div className="ar-toast" role="status" data-show={Boolean(notice) || undefined}>{notice && <>{notice}{undo && <button type="button" onClick={() => { const run = undo; setUndo(null); run(); }}>{tr('Deshacer')}</button>}</>}</div>
+      <IdeaCapture projects={open} currentProjectId={screen === 'productions' ? project?.id : ''} busy={busy} onSave={saveIdea} looseCount={loose.length} onOpenIdeas={() => go('ideas')} />
+    </>}
+  </div>;
+}

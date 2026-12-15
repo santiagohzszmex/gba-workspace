@@ -1,9 +1,10 @@
+import { BRAND } from './brand.mjs';
 // No UI, token persistence or file-system access. Phase 3 supplies these adapters.
 // Stopping a fetch pauses the upload; cancel() explicitly deletes its parts.
 export function createImageUploader({gateway,authorization,hashFile,persist=async()=>{},fetcher=fetch,onProgress=()=>{}}){
  const base=new URL(gateway);if((base.protocol!=='https:'&&!(base.protocol==='http:'&&['localhost','127.0.0.1'].includes(base.hostname)))||base.username||base.password)throw Error('Pasarela inválida');
  const call=async(path,options={},signal)=>{
-  const bearer=await authorization();if(!bearer)throw Error('Inicia sesión en Workspace');
+  const bearer=await authorization();if(!bearer)throw Error(`Inicia sesión en ${BRAND.name}`);
   const response=await fetcher(new URL(path,base),{...options,headers:{...(options.headers||{}),Authorization:bearer},signal});
   let body;try{body=await response.json();}catch{throw Error('La conexión se interrumpió; puedes reanudar la subida');}
   if(!response.ok)throw Object.assign(Error(body.error||'No se pudo completar la subida'),{status:response.status});return body;
