@@ -2,7 +2,7 @@
 
 Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publicación.
 
-**Última actualización: 2 de diciembre de 2026 (escritorio y web 1.8.1.1).**
+**Última actualización: 15 de diciembre de 2026 (web Grana 2.0 · Carmín).**
 
 | Pieza | Versión publicada | Dónde | Notas |
 |---|---|---|---|
@@ -10,12 +10,12 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 | App de escritorio · Windows (actualizador) | **1.8.1.1** Labradorita (nativa 1.8.101), publicada el 21 nov | `latest-windows.json` | Antes: 1.8.1 (15 nov). Prueba de actualización en Windows de CI ([run 44945681828](https://github.com/santiagohzszmex/gba-workspace/actions/runs/44945681828)). Instalador sin Authenticode |
 | Canal compartido (instalaciones antiguas) | 1.6.6.3 puente | `latest.json` (17 oct) | Lleva a las Mac antiguas a Lapislázuli |
 | Página pública de descargas | 1.5.0 base | `gba.software/workspace` (`public/gba/workspace/releases.json`) | Intencionalmente fija; los scripts de publicación exigen que no cambie |
-| Web | **1.8.1.1** (`main`, 21 nov) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue automático desde `main`. Incluye 1.8.0 Labradorita y 1.8.1 |
+| Web | **Grana 2.0 · Carmín** (`main` `8833915`, 15 dic) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue automático desde `main`. Beta cerrada por invitación. Antes: 1.8.1.1 (21 nov; despliegue `dpl_J8YKV9x5UYbPSCzB7sJsQfFq3rHN` para volver atrás) |
 | Pasarela de archivos (Worker `workspace-originals`) | 1.7.5 · versión `20d761b4` | `workspace-originals.gba-vista.workers.dev` | 11 nov: acepta `workspace.gba.software` (mismo código que `b49b83d0`). Antes: 1.7.0 (`937db032`, 17 oct) |
 | Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
 
-## Grana 2.0 · Carmín preparada (15 de diciembre, SIN publicar)
+## Grana 2.0 · Carmín publicada en web (15 de diciembre)
 
 Beta cerrada para GIMG y para Julio y sus amigos: marca Grana, acceso por invitación (cargo vigente o invitación a
 mano), Mi espacio, Inicio en producciones y bienvenida con tres perfiles. Tres migraciones por aplicar en orden y la web
@@ -26,7 +26,13 @@ después. Detalle y orden en `docs/workspace/2.0.0-carmin.md`. Escritorio opcion
 las 7 tablas existen (las 5 públicas con RLS; las 2 de `workspace_private` sin permisos para `authenticated`), 11 reglas
 (4 restrictivas de acceso a Grana), 4 guardianes, interruptores `grana` y `ultramar` cerrados, 0 invitados, y el código
 de las 8 funciones idéntico al de los archivos (md5). La web publicada sigue en 1.8.1.1 y no usa nada de esto.
-**La web de Grana NO está publicada:** Santiago quiere cambiar el diseño de la bienvenida antes.
+**Web publicada el 15 de diciembre** (autorizada por Santiago: «ya publica Grana»): `main` = `8833915`, con la
+nopalera en la bienvenida, la entrada y la beta cerrada. Antes de publicar: `test:workspace` y `test:desktop` pasando,
+compilación limpia desde `git archive` con título y manifiesto «Grana», y en producción (sólo lectura) `grana` y
+`ultramar` cerrados, 0 invitados, 20 cuentas con cargo y las 5 funciones de acceso. Despliegue de Vercel
+`dpl_CbEjF6aCmUiLyoEtB1V8rWpyeNS1`. Para volver atrás: promover `dpl_J8YKV9x5UYbPSCzB7sJsQfFq3rHN` (1.8.1.1).
+Escritorio sigue en 1.8.1.1. La página de productos de gba.software (GBA-Site, rama `grana-nombre-publico`) sale
+junto con esta web, a cargo de su propia sesión. Falta dar acceso a Julio y a sus amigos.
 
 ## 1.8.1.1 publicada (21 de noviembre)
 
