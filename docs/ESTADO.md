@@ -12,7 +12,7 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 | Página pública de descargas | 1.5.0 base | `gba.software/workspace` (`public/gba/workspace/releases.json`) | Intencionalmente fija; los scripts de publicación exigen que no cambie |
 | Web | **1.8.1.1** (`main`, 21 nov) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue automático desde `main`. Incluye 1.8.0 Labradorita y 1.8.1 |
 | Pasarela de archivos (Worker `workspace-originals`) | 1.7.5 · versión `20d761b4` | `workspace-originals.gba-vista.workers.dev` | 11 nov: acepta `workspace.gba.software` (mismo código que `b49b83d0`). Antes: 1.7.0 (`937db032`, 17 oct) |
-| Base de datos (Supabase `wgihpztgwsovhykboyru`) | **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
+| Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
 
 ## Grana 2.0 · Carmín preparada (15 de diciembre, SIN publicar)
@@ -20,6 +20,13 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 Beta cerrada para GIMG y para Julio y sus amigos: marca Grana, acceso por invitación (cargo vigente o invitación a
 mano), Mi espacio, Inicio en producciones y bienvenida con tres perfiles. Tres migraciones por aplicar en orden y la web
 después. Detalle y orden en `docs/workspace/2.0.0-carmin.md`. Escritorio opcional, con el proceso completo.
+
+**Migraciones aplicadas en producción el 15 de diciembre** (autorizadas por Santiago), en orden:
+`workspace_account_profiles`, `workspace_personal_space` y `gba_app_access`. Comprobado con consultas de solo lectura:
+las 7 tablas existen (las 5 públicas con RLS; las 2 de `workspace_private` sin permisos para `authenticated`), 11 reglas
+(4 restrictivas de acceso a Grana), 4 guardianes, interruptores `grana` y `ultramar` cerrados, 0 invitados, y el código
+de las 8 funciones idéntico al de los archivos (md5). La web publicada sigue en 1.8.1.1 y no usa nada de esto.
+**La web de Grana NO está publicada:** Santiago quiere cambiar el diseño de la bienvenida antes.
 
 ## 1.8.1.1 publicada (21 de noviembre)
 
