@@ -109,7 +109,7 @@ export function TodayClasses({ subjects, today, now = new Date(), label = 'Mater
   </section>;
 }
 
-export function SubjectsSection({ subjects, tasks, today, busy, editing, onEdit: setEditing, onCreate, onUpdate, onDelete, onTasks }) {
+export function SubjectsSection({ subjects, tasks, today, busy, editing, onEdit: setEditing, onCreate, onUpdate, onDelete, onTasks, school = true }) {
   // editing: null | 'new' | materia
   const groups = useMemo(() => areasByKind(subjects), [subjects]);
   const stats = useMemo(() => Object.fromEntries(subjects.map(subject => [subject.id, subjectStats(subject, tasks, today)])), [subjects, tasks, today]);
@@ -136,7 +136,7 @@ export function SubjectsSection({ subjects, tasks, today, busy, editing, onEdit:
             </li>;
           })}</ul>
         </section>)}
-      </> : <div className="gw-edu-card gw-ps-empty-card"><GraduationCap size={28} aria-hidden="true" /><h2>{tr("Agrega tus materias")}</h2><p>{tr("Con su horario verás tus clases del día, podrás anotar tareas «para la próxima clase» y llevar tu promedio.")}</p><button type="button" className="gw-edu-primary" onClick={() => setEditing('new')}><Plus size={17} aria-hidden="true" />{tr("Nueva materia")}</button></div>}
+      </> : <div className="gw-edu-card gw-ps-empty-card">{school ? <><GraduationCap size={28} aria-hidden="true" /><h2>{tr("Agrega tus materias")}</h2><p>{tr("Con su horario verás tus clases del día, podrás anotar tareas «para la próxima clase» y llevar tu promedio.")}</p></> : <><BookOpen size={28} aria-hidden="true" /><h2>{tr("Agrega tus áreas")}</h2><p>{tr("Trabajo, un proyecto, un deporte o algo personal: cada área junta sus tareas y documentos, y puede tener horario.")}</p></>}<button type="button" className="gw-edu-primary" onClick={() => setEditing('new')}><Plus size={17} aria-hidden="true" />{school ? tr("Nueva materia") : tr("Nueva área")}</button></div>}
     </div>
     {editing && <aside className="gw-ps-detail"><SubjectEditor key={editing === 'new' ? 'new' : editing.id} subject={editing === 'new' ? null : editing} subjects={subjects} busy={busy} onSave={save} onDelete={remove} onClose={close} /></aside>}
   </div>;

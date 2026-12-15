@@ -178,6 +178,7 @@ try{
  ok(/Tu semana/.test(subjectsHtml)&&/aria-label="Lunes"/.test(subjectsHtml)&&/Lun y Mié · 8:00–9:30/.test(subjectsHtml));
  ok(/8\.8\/10/.test(subjectsHtml)&&/1 vencida/.test(subjectsHtml)&&/Sin calificaciones/.test(subjectsHtml)&&/Agregar horario/.test(subjectsHtml));
  ok(/Agrega tus materias/.test(render(m.SubjectsSection,{subjects:[],tasks:[],today,editing:null,onEdit:()=>{}})));
+ ok(/Agrega tus áreas/.test(render(m.SubjectsSection,{school:false,subjects:[],tasks:[],today,editing:null,onEdit:()=>{}}))&&/Nueva área/.test(render(m.SubjectsSection,{school:false,subjects:[],tasks:[],today,editing:null,onEdit:()=>{}})),'sin perfil escolar: «Agrega tus áreas»');
  const editor=render(m.SubjectsSection,{subjects:subs,tasks:[],today,editing:subs[0],onEdit:()=>{},onCreate:()=>{},onUpdate:()=>{},onDelete:()=>{},onTasks:()=>{}});
  ok(/Editar materia/.test(editor)&&/value="Biología"/.test(editor)&&/aria-label="Lunes" aria-pressed="true"|aria-pressed="true" aria-label="Lunes"/.test(editor)&&/De 0 a 100/.test(editor));
  const classes=render(m.TodayClasses,{subjects:subs,today:today+1,now:new Date('2026-12-09T14:45:00Z'),onOpen:()=>{}});
@@ -243,6 +244,7 @@ try{
  ok(/Paso 1 de 2/.test(setup)&&/¿Qué materias llevas\?/.test(setup)&&/Lo hago después/.test(setup)&&/Matemáticas/.test(setup));
  ok(/¿Qué materias o grupos das\?/.test(render(m.SubjectSetup,{profile:'teacher',onSave:()=>{},onSkip:()=>{}})),'docentes: sus materias o grupos');
 
+ ok(!/filter\(\(\[id\]\) => id !== 'subjects'/.test(await fs.readFile('src/workspace/PersonalSpace.jsx','utf8')),'«Áreas» siempre en la fila de secciones, con o sin perfil escolar');
  // Pantalla: abre con un aviso de carga y el menú general ofrece «Mi espacio» primero.
  ok(/Abriendo tu espacio…/.test(render(m.PersonalSpace,{api:demo,name:'Ana'})));
  const nav=render(m.WorkspaceNavigation,{screen:'personal',onScreenChange:()=>{},context:{units:[{id:'u',name:'GIMG'}]},unitId:'u',name:'Ana',onRefresh:()=>{}});

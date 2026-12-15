@@ -251,7 +251,8 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
   const school = ['student', 'teacher'].includes(profile);
   // «Materias» para la escuela; en cuanto hay trabajo, deportes o algo personal, «Áreas».
   const areas = areasLabel(registered, school);
-  const sections = Object.entries({ ...PERSONAL_SECTIONS, subjects: areas }).filter(([id]) => id !== 'subjects' || school || registered.length);
+  // «Áreas» siempre a la vista: sin perfil escolar también se crean (trabajo, deporte, algo personal).
+  const sections = Object.entries({ ...PERSONAL_SECTIONS, subjects: areas });
   const summary = useMemo(() => personalSummary(tasks, documents, today), [tasks, documents, today]);
   const results = useMemo(() => searchPersonal(query, tasks, documents), [query, tasks, documents]);
   const bySubject = list => subject ? list.filter(item => normalize(item.subject) === normalize(subject)) : list;
@@ -392,7 +393,7 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
         {task && <TaskDetail task={task} registered={registered} today={today} busy={busy} onSave={saveTask} onToggle={toggle} onDocument={documentFor} onDelete={removeTask} onClose={() => setOpenTask('')} />}
       </div>}
 
-      {section === 'subjects' && <SubjectsSection subjects={registered} tasks={tasks} today={today} busy={busy} editing={editingSubject} onEdit={setEditingSubject}
+      {section === 'subjects' && <SubjectsSection school={school} subjects={registered} tasks={tasks} today={today} busy={busy} editing={editingSubject} onEdit={setEditingSubject}
         onCreate={createSubject} onUpdate={updateSubject} onDelete={deleteSubject} onTasks={tasksOf} />}
 
       {section === 'documents' && <>

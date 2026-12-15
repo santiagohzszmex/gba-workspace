@@ -285,6 +285,8 @@ export const common = [
   ['Ahora', 'Now', 'Agora'], ['Sigue', 'Next', 'A seguir'], ['Terminaste por hoy.', 'You’re done for today.', 'Você terminou por hoje.'],
   ['Tu semana', 'Your week', 'Sua semana'], ['Promedio', 'Average', 'Média'], ['Sin calificaciones', 'No grades', 'Sem notas'], ['Ver sus tareas', 'See its tasks', 'Ver tarefas'],
   ['Agrega tus materias', 'Add your subjects', 'Adicione suas matérias'],
+  ['Agrega tus áreas', 'Add your areas', 'Adicione suas áreas'],
+  ['Trabajo, un proyecto, un deporte o algo personal: cada área junta sus tareas y documentos, y puede tener horario.', 'Work, a project, a sport or something personal: each area keeps its tasks and documents together, and can have a schedule.', 'Trabalho, um projeto, um esporte ou algo pessoal: cada área reúne suas tarefas e documentos, e pode ter horário.'],
   ['Con su horario verás tus clases del día, podrás anotar tareas «para la próxima clase» y llevar tu promedio.', 'With a schedule you can see today’s classes, add tasks for the next class and track your average.', 'Com o horário você pode ver as aulas do dia, anotar tarefas para a próxima aula e acompanhar sua média.'],
   ['Lo hago después', 'I’ll do it later', 'Faço depois'], ['¿Qué materias o grupos das?', 'What subjects or groups do you teach?', 'Quais matérias ou turmas você ensina?'],
   ['¿Qué materias llevas?', 'What subjects are you taking?', 'Quais matérias você está cursando?'],
