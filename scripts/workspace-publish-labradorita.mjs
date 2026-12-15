@@ -1,4 +1,4 @@
-// Publicación de escritorio de Workspace 1.8.x (Labradorita) para macOS y Windows.
+// Publicación de escritorio de Workspace 1.8.x (Labradorita) y Grana 2.x (Carmín) para macOS y Windows.
 // Pasos (cada uno se ejecuta a propósito, nunca todos de golpe):
 //   --prepare  descarga los candidatos de la compilación nativa exacta, comprueba huellas y arranque, y firma las
 //              actualizaciones con la llave local de Workspace. No publica nada.
@@ -22,7 +22,11 @@ const gh=a=>execFileSync('gh',a,{encoding:'utf8',stdio:['ignore','pipe','pipe'],
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const release=JSON.parse(await fs.readFile('src/workspace/releaseInfo.json','utf8'));
 const config=JSON.parse(await fs.readFile('src-tauri/tauri.conf.json','utf8'));
-if(!/^1\.8\.\d+(?:\.\d+)?$/.test(release.version)||release.codename!=='Labradorita')throw Error('Sólo publica Workspace 1.8.x Labradorita');
+// Versiones que este script sabe publicar: 1.8.x Labradorita (Workspace) y 2.x Carmín (Grana, mismo identificador de app).
+const LINES=[{pattern:/^1\.8\.\d+(?:\.\d+)?$/,codename:'Labradorita',product:'Workspace'},{pattern:/^2\.\d+\.\d+(?:\.\d+)?$/,codename:'Carmín',product:'Grana'}];
+const line=LINES.find(l=>l.pattern.test(release.version)&&release.codename===l.codename);
+if(!line)throw Error('Sólo publica Workspace 1.8.x Labradorita o Grana 2.x Carmín');
+const product=line.product,codename=line.codename;
 if(release.nativeVersion!==toNativeVersion(release.version)||config.version!==release.nativeVersion)throw Error('Versión nativa inconsistente');
 if(JSON.stringify(config.plugins.updater.endpoints)!==JSON.stringify([`https://github.com/${REPOSITORY}/releases/download/workspace-updates/latest-{{target}}.json`]))throw Error('Canal de actualización inesperado');
 if(JSON.parse(await fs.readFile('public/gba/workspace/releases.json','utf8')).version!=='1.5.0')throw Error('La base pública debe seguir en 1.5.0');
@@ -70,7 +74,7 @@ if(mode==='--prepare'){
  // Canal aislado de prueba: el actualizador con objetivo propio busca su nombre como plataforma.
  const staged=feedFor(['windows-x86_64']);staged.platforms['windows-labradorita-beta']=staged.platforms['windows-x86_64'];
  await fs.writeFile(path.join(folder,'latest-windows-labradorita-beta.json'),JSON.stringify(staged,null,2)+'\n');
- await fs.writeFile(path.join(folder,'release-notes.md'),`## Workspace ${display} Labradorita · Beta\n\n${notes}\n\nInstaladores para macOS con Apple Silicon o Intel y Windows x64. macOS aún no cuenta con notarización de Apple y el instalador de Windows no tiene firma Authenticode. La app verifica la firma de Workspace para cada actualización.\n\nCódigo: [${commit.slice(0,7)}](https://github.com/${SOURCE_REPOSITORY}/commit/${commit}). Instalación y arranque verificados en los tres corredores nativos. [Compilación](${info.url})\n`);
+ await fs.writeFile(path.join(folder,'release-notes.md'),`## ${product} ${display} ${codename} · Beta\n\n${notes}\n\nInstaladores para macOS con Apple Silicon o Intel y Windows x64. macOS aún no cuenta con notarización de Apple y el instalador de Windows no tiene firma Authenticode. La app verifica la firma de ${product} para cada actualización.\n\nCódigo: [${commit.slice(0,7)}](https://github.com/${SOURCE_REPOSITORY}/commit/${commit}). Instalación y arranque verificados en los tres corredores nativos. [Compilación](${info.url})\n`);
  console.log(`Preparado ${tag} en ${folder}: 3 candidatos verificados y 3 actualizaciones firmadas. No se publicó nada.`);
 }
 
@@ -78,7 +82,7 @@ if(mode==='--stage'){
  const files=(await fs.readdir(out)).map(f=>path.join(out,f));
  const exists=(()=>{try{gh(['release','view',tag,'--repo',REPOSITORY,'--json','tagName']);return true;}catch{return false;}})();
  if(exists)throw Error(`${tag} ya existe; no se reemplaza una release publicada`);
- gh(['release','create',tag,...files,'--repo',REPOSITORY,'--prerelease','--title',`Workspace ${display} Labradorita · Beta`,'--notes-file',path.join(folder,'release-notes.md')]);
+ gh(['release','create',tag,...files,'--repo',REPOSITORY,'--prerelease','--title',`${product} ${display} ${codename} · Beta`,'--notes-file',path.join(folder,'release-notes.md')]);
  gh(['release','upload',feed,path.join(folder,'latest-windows-labradorita-beta.json'),'--repo',REPOSITORY,'--clobber']);
  console.log(`Publicada ${tag} y el canal aislado de prueba de Windows. latest-darwin.json y latest-windows.json no cambiaron.`);
 }
