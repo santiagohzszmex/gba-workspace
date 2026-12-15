@@ -2,18 +2,43 @@
 
 Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publicación.
 
-**Última actualización: 15 de diciembre de 2026 (web Grana 2.0 · Carmín).**
+**Última actualización: 15 de diciembre de 2026 (Grana 2.0 · Carmín en web y escritorio).**
 
 | Pieza | Versión publicada | Dónde | Notas |
 |---|---|---|---|
-| App de escritorio · macOS (actualizador) | **1.8.1.1** Labradorita (nativa 1.8.101), publicada el 21 nov · [release](https://github.com/santiagohzszmex/GBA-VISTA-seeitdifferently/releases/tag/workspace-v1.8.1.1-beta.1) | `latest-darwin.json` en la release `workspace-updates` de `GBA-VISTA-seeitdifferently` | Antes: 1.8.1 (15 nov). Beta sin notarización; paquetes firmados con la llave de Workspace |
-| App de escritorio · Windows (actualizador) | **1.8.1.1** Labradorita (nativa 1.8.101), publicada el 21 nov | `latest-windows.json` | Antes: 1.8.1 (15 nov). Prueba de actualización en Windows de CI ([run 44945681828](https://github.com/santiagohzszmex/gba-workspace/actions/runs/44945681828)). Instalador sin Authenticode |
+| App de escritorio · macOS (actualizador) | **2.0.0** Carmín (nativa 2.0.0), publicada el 15 dic · [release](https://github.com/santiagohzszmex/GBA-VISTA-seeitdifferently/releases/tag/workspace-v2.0.0-beta.1) | `latest-darwin.json` en la release `workspace-updates` | Antes: 1.8.1.1 (21 nov). Canales anteriores en `release-candidates/labradorita-49627020433/previous/` para volver atrás |
+| App de escritorio · Windows (actualizador) | **2.0.0** Carmín (nativa 2.0.0), publicada el 15 dic | `latest-windows.json` | Antes: 1.8.1.1 (21 nov). Prueba de actualización en Windows de CI ([run 49629853953](https://github.com/santiagohzszmex/gba-workspace/actions/runs/49629853953)): 1.6.6.3 → 2.0.0 conservando datos |
 | Canal compartido (instalaciones antiguas) | 1.6.6.3 puente | `latest.json` (17 oct) | Lleva a las Mac antiguas a Lapislázuli |
 | Página pública de descargas | 1.5.0 base | `gba.software/workspace` (`public/gba/workspace/releases.json`) | Intencionalmente fija; los scripts de publicación exigen que no cambie |
-| Web | **Grana 2.0 · Carmín** (`main` `8833915`, 15 dic) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue automático desde `main`. Beta cerrada por invitación. Antes: 1.8.1.1 (21 nov; despliegue `dpl_J8YKV9x5UYbPSCzB7sJsQfFq3rHN` para volver atrás) |
+| Web | **Grana 2.0 · Carmín** (`main` `6172eb7` con la barra común, 15 dic; antes `be335ec` idioma del GBA ID y `8833915`) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue automático desde `main`. Beta cerrada por invitación. Antes: 1.8.1.1 (21 nov; despliegue `dpl_J8YKV9x5UYbPSCzB7sJsQfFq3rHN` para volver atrás) |
 | Pasarela de archivos (Worker `workspace-originals`) | 1.7.5 · versión `20d761b4` | `workspace-originals.gba-vista.workers.dev` | 11 nov: acepta `workspace.gba.software` (mismo código que `b49b83d0`). Antes: 1.7.0 (`937db032`, 17 oct) |
 | Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
+
+## Grana 2.0 · Carmín en escritorio y barra común (15 de diciembre)
+
+Autorizado por Santiago («pon la barra superior nueva… en todos lados. Y ya manda la actualización a escritorio»).
+
+**Web.** `be335ec`: el idioma viene del GBA ID (sin selector en la bienvenida; se cambia en Configuración), despliegue
+`dpl_AnSXjCvegwnBdyNLAzp8HxWqsDjh` READY. `6172eb7`: una sola barra para todos los espacios (sin logo; selector con
+Mi espacio, espacio de artista y estudios; «Agregar un espacio» para estudiante o artista; avatar con Configuración y
+Cerrar sesión), despliegue `dpl_9L3bvpeztEfRJUETYuaovte7HKRo` READY; el paquete publicado contiene «Agregar un espacio».
+Antes: `test:workspace` y `test:desktop` pasando, ambas compilaciones limpias desde el commit, demo en compu y celular.
+
+**Escritorio 2.0.0 Carmín** (nativa 2.0.0; el nombre del producto en el instalador sigue siendo Workspace):
+1. Compilación nativa [49627020433](https://github.com/santiagohzszmex/gba-workspace/actions/runs/49627020433) del commit
+   `b9a5272`, exitosa en los tres corredores. (La primera, 49626622674, falló en las pruebas porque varias creaban su
+   carpeta temporal dentro de `release-candidates/` sin crearla; corregido en `b9a5272`.)
+2. `--prepare`: 3 candidatos verificados y 3 actualizaciones firmadas; las 3 firmas verificadas contra la llave pública
+   de la app (llave AF92CB262DB1F81D). El script ahora acepta Grana 2.x Carmín y titula la release «Grana 2.0.0 Carmín ·
+   Beta»; la nota del actualizador empieza con «Grana 2.0.0 ·».
+3. `--stage`: release [`workspace-v2.0.0-beta.1`](https://github.com/santiagohzszmex/GBA-VISTA-seeitdifferently/releases/tag/workspace-v2.0.0-beta.1)
+   y canal aislado de Windows.
+4. Prueba en Windows ([49629853953](https://github.com/santiagohzszmex/gba-workspace/actions/runs/49629853953)):
+   «PASS: 1.6.6.3 → 2.0.0 por el actualizador firmado de Windows; reinició y conservó los datos locales.»
+5. `--promote`: `latest-darwin.json` y `latest-windows.json` en 2.0.0 (comprobado por la API de GitHub y por la URL
+   pública); `latest.json` sigue en el puente 1.6.6.3 y la página de descargas en 1.5.0. Para volver atrás: subir
+   `release-candidates/labradorita-49627020433/previous/latest-*.json` a `workspace-updates`.
 
 ## Grana 2.0 · Carmín publicada en web (15 de diciembre)
 
