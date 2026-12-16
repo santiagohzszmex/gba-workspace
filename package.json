@@ -1,7 +1,7 @@
 {
   "name": "gba-workspace",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.0.0.1",
   "type": "module",
   "description": "Workspace de GBA: app de coordinación editorial de GIMG (escritorio y web).",
   "scripts": {

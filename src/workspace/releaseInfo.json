@@ -1,9 +1,9 @@
 {
-  "version": "2.0.0",
-  "nativeVersion": "2.0.0",
+  "version": "2.0.0.1",
+  "nativeVersion": "2.0.1",
   "codename": "Carmín",
   "minimumNativeVersion": "0.1.401",
   "mandatory": false,
-  "noticeTitle": "Grana 2.0 · Carmín",
-  "notice": "Workspace ahora se llama Grana. Trae Mi espacio para tus tareas, documentos y calendario, Inicio en cada producción y la Biblioteca. Es una beta cerrada: entra el equipo y quien recibe una invitación."
+  "noticeTitle": "Carmín 2.0.0.1 · Espacio de artista y ajustes",
+  "notice": "Tu espacio de artista ahora se guarda en tu cuenta, con fotos y audios privados. Cada espacio tiene su propio engrane de ajustes, el avatar lleva a tu GBA ID y seguridad, y Mi espacio muestra tus Áreas siempre."
 }
