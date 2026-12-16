@@ -61,3 +61,6 @@
 .gw .gw-production-add:hover, .gw .gw-production-add[aria-expanded=true] { background: #ececf0; }
 .gw .gw-production-create { padding: 12px 24px 0; }
 @media (max-width: 560px) { .gw .gw-production-add { margin-right: 12px; } .gw .gw-production-create { padding: 10px 12px 0; } }
+
+/* Estudio sin producciones a la vista: los ajustes siguen a mano (por ejemplo, para dar acceso a la beta). */
+.gw .gw-empty .gw-empty-settings { display: inline-flex; align-items: center; gap: 6px; }

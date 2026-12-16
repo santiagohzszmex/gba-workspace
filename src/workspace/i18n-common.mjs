@@ -1,5 +1,6 @@
 // Textos que comparten la bienvenida y los distintos espacios.
 export const common = [
+  ['Ajustes del estudio', 'Studio settings', 'Configurações do estúdio'],
   ['Espacio de artista', 'Artist space', 'Espaço de artista'],
   ['Mi espacio de estudiante', 'My student space', 'Meu espaço de estudante'],
   ['¿Trabajas con un estudio? Pide que te invite con tu GBA ID.', 'Working with a studio? Ask them to invite your GBA ID.', 'Trabalha com um estúdio? Peça que convidem seu GBA ID.'],
