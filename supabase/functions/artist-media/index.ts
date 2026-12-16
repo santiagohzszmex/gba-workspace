@@ -8,7 +8,8 @@ import { SPACE_KEY, UUID, cloudinaryConfig, publicIdFor, resourceTypeFor, signPa
 
 const ORIGINS = new Set(['https://workspace.gba.software', 'tauri://localhost', 'http://tauri.localhost', 'https://tauri.localhost',
   'http://localhost:1420', 'http://localhost:1430']);
-const { cloudName, apiKey, apiSecret } = cloudinaryConfig((name: string) => Deno.env.get(name));
+// Se leen en cada solicitud: así un secreto nuevo o cambiado en Supabase cuenta sin volver a desplegar.
+let { cloudName, apiKey, apiSecret } = cloudinaryConfig((name: string) => Deno.env.get(name));
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
 function reply(origin: string, status: number, body: unknown) {
@@ -40,6 +41,7 @@ Deno.serve(async request => {
   if (request.method === 'OPTIONS') return reply(origin, ORIGINS.has(origin) ? 204 : 403, null);
   if (request.method !== 'POST') return fail(origin, 405, 'Método no permitido');
   if (!ORIGINS.has(origin)) return fail(origin, 403, 'Origen no permitido');
+  ({ cloudName, apiKey, apiSecret } = cloudinaryConfig((name: string) => Deno.env.get(name)));
   if (!cloudName || !apiKey || !apiSecret) return fail(origin, 503, 'Las fotos y los audios se activan pronto. Por ahora no se pueden subir.');
 
   const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
