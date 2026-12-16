@@ -24,6 +24,10 @@ eq(publicIdFor('dueño', 'archivo'), 'grana/artists/dueño/archivo', 'una carpet
 const policy = { grana: true, uploads_enabled: true, max_file_bytes: 1000, account_bytes: 1500, used_bytes: 900 };
 eq(uploadProblem(policy, 500), '', 'cabe');
 ok(/más de/.test(uploadProblem(policy, 1001)), 'archivo demasiado grande');
+const roomy = { grana: true, uploads_enabled: true, max_file_bytes: 104857600, account_bytes: null, used_bytes: 0 };
+eq(uploadProblem(roomy, 50 * 1048576, 'video'), '', 'un audio de 50 MB cabe');
+eq(uploadProblem(roomy, 11 * 1048576, 'image'), 'La foto pesa más de 10 MB.', 'las fotos, hasta 10 MB (plan gratuito de Cloudinary)');
+ok(/más de 10 MB/.test(uploadProblem(roomy, 11 * 1048576, 'raw')), 'otros archivos, hasta 10 MB');
 ok(/espacio/.test(uploadProblem(policy, 700)), 'ya no cabe en la cuenta');
 eq(uploadProblem({ ...policy, account_bytes: null }, 700), '', 'sin límite por cuenta mientras no se decida');
 ok(/pronto/.test(uploadProblem({ ...policy, uploads_enabled: false }, 1)), 'interruptor apagado');

@@ -59,9 +59,9 @@ Deno.serve(async request => {
 
   if (body.action === 'sign') {
     const bytes = Number(body.bytes), mime = String(body.mime || '').slice(0, 100);
-    const problem = uploadProblem(policy, bytes);
-    if (problem) return fail(origin, 409, problem);
     const resourceType = resourceTypeFor(mime);
+    const problem = uploadProblem(policy, bytes, resourceType);
+    if (problem) return fail(origin, 409, problem);
     const timestamp = String(Math.floor(Date.now() / 1000));
     const fields = { public_id: publicId, timestamp, type: 'authenticated', overwrite: 'false' };
     const signature = await signParams(fields, apiSecret);
@@ -76,7 +76,7 @@ Deno.serve(async request => {
     if (!resource) return fail(origin, 404, 'El archivo no llegó. Intenta subirlo otra vez.');
     const bytes = Number(resource.bytes);
     // Lo que de verdad se subió tiene que caber; si no, se borra de Cloudinary y no se registra.
-    const problem = uploadProblem(policy, bytes);
+    const problem = uploadProblem(policy, bytes, resourceType);
     if (problem) { await destroy(resourceType, publicId); return fail(origin, 409, problem); }
     const format = String(resource.format || '').slice(0, 16);
     const url = typeof resource.secure_url === 'string' && resource.secure_url.includes('/s--') ? resource.secure_url

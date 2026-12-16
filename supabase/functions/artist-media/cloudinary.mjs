@@ -32,12 +32,16 @@ export function resourceTypeFor(mime = '') {
 
 export const publicIdFor = (owner, fileId) => `grana/artists/${owner}/${fileId}`;
 
+// Lo más que Cloudinary acepta por archivo en el plan gratuito (fotos y otros 10 MB; audio y video 100 MB).
+export const TYPE_LIMITS = { image: 10485760, raw: 10485760, video: 104857600 };
+
 // ¿Cabe este archivo? Devuelve el motivo en palabras para la persona, o '' si sí cabe.
-export function uploadProblem(policy, bytes) {
+export function uploadProblem(policy, bytes, resourceType = 'video') {
   if (!policy?.grana) return 'Tu cuenta todavía no tiene acceso a Grana.';
   if (!policy.uploads_enabled) return 'Las fotos y los audios se activan pronto. Por ahora no se pueden subir.';
   if (!Number.isFinite(bytes) || bytes <= 0) return 'El archivo está vacío.';
-  if (bytes > Number(policy.max_file_bytes)) return `El archivo pesa más de ${Math.round(Number(policy.max_file_bytes) / 1048576)} MB.`;
+  const limit = Math.min(Number(policy.max_file_bytes), TYPE_LIMITS[resourceType] || TYPE_LIMITS.raw);
+  if (bytes > limit) return `${resourceType === 'image' ? 'La foto' : 'El archivo'} pesa más de ${Math.round(limit / 1048576)} MB.`;
   if (policy.account_bytes != null && Number(policy.used_bytes) + bytes > Number(policy.account_bytes)) return 'Ya no te queda espacio para archivos.';
   return '';
 }
