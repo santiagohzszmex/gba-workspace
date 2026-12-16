@@ -15,6 +15,24 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 | Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
 
+## Botón «Ajustes del estudio» y Grana 2.0.0.1 Carmín de escritorio (16 de diciembre)
+
+**Web (autorizada por Santiago):** `main` = `6353078`. Si el estudio no tiene producciones a la vista, desaparecía el
+engrane y no había forma de llegar a «Acceso a la beta»; ahora esa pantalla trae el botón «Ajustes del estudio».
+Pruebas completas y `web:build` pasando; comprobado que `workspace.gba.software` sirve `index-B95goniT.js` con el botón.
+
+**Escritorio 2.0.0.1 Carmín (nativa 2.0.1), versión de corrección** con todo lo publicado en web desde la 2.0.0
+(espacio de artista en la cuenta con fotos y audios, ajustes por espacio, «Tu GBA ID y seguridad», Áreas):
+1. Compilación [49694943941](https://github.com/santiagohzszmex/gba-workspace/actions/runs/49694943941) del commit
+   `f207201`, exitosa en los tres corredores.
+2. `--prepare`: 3 candidatos verificados y 3 actualizaciones firmadas; las 3 firmas verificadas contra la llave pública
+   de la app (AF92CB262DB1F81D), con la firma global de cada una.
+3. `--stage`: release [`workspace-v2.0.0.1-beta.1`](https://github.com/santiagohzszmex/GBA-VISTA-seeitdifferently/releases/tag/workspace-v2.0.0.1-beta.1)
+   y canal aislado de Windows.
+4. Prueba en Windows ([49696825152](https://github.com/santiagohzszmex/gba-workspace/actions/runs/49696825152)):
+   «PASS: 1.6.6.3 → 2.0.1 por el actualizador firmado de Windows; reinició y conservó los datos locales.»
+5. **Pendiente:** `--promote` (espera el sí de Santiago). Los canales siguen en 2.0.0.
+
 ## Espacio de artista en la cuenta y ajustes por espacio (16 de diciembre)
 
 Autorizado por Santiago en la conversación («Sí, haz todo para que ya quede bien»).
