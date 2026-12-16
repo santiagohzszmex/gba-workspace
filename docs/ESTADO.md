@@ -39,8 +39,16 @@ Autorizado por Santiago en la conversación («Sí, haz todo para que ya quede b
 - **Qué trae:** Áreas siempre a la vista en Mi espacio; avatar con «Tu GBA ID y seguridad» y avisos de seguridad en la barra;
   ajustes propios en cada espacio; «+» pequeño para crear producción; el perfil de artista abre el espacio de artista real
   (producciones con identidad, ideas, versiones con momentos, piezas) guardado en la cuenta.
-- **Pendiente:** secretos de Cloudinary → encender `uploads_enabled` → prueba real con una portada y una nota de voz;
-  escritorio 2.0.1 con estos cambios (proceso completo).
+- **Cloudinary encendido (16 dic, 01:16 UTC):** Santiago puso `CLOUDINARY_URL` en los secretos de las Edge Functions
+  (plan Free). La función lee la llave en cada solicitud (`c249b19`) y limita por tipo lo que acepta el plan gratuito:
+  fotos y otros 10 MB, audio 100 MB (`6f49d07`); desplegada como versión 21 (comparada con el repo). Prueba real en el
+  servidor con un PNG de 1×1: subida privada 200 (`authenticated`), búsqueda 200, enlace firmado 200, **sin firma 401**,
+  como público 404, borrado «ok» y ya no existe (404). Para diagnosticar la llave se usaron versiones temporales que sólo
+  daban la forma (nunca el valor); todas se reemplazaron. Después se encendió
+  `workspace_private.artist_storage_policy.uploads_enabled = true` (100 MB por archivo, sin límite por cuenta).
+  Apagar: `update workspace_private.artist_storage_policy set uploads_enabled = false;`
+- **Pendiente:** prueba real en la app con una cuenta (portada y nota de voz, abrirlas en otro aparato); escritorio 2.0.1
+  con estos cambios (proceso completo).
 
 ## Grana 2.0 · Carmín en escritorio y barra común (15 de diciembre)
 
