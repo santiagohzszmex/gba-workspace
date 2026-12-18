@@ -7,7 +7,7 @@ let checks = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); checks++; }
 await fs.mkdir(path.resolve('release-candidates'),{recursive:true});
 const folder = await fs.mkdtemp(path.resolve('release-candidates', 'grana-access-'));
 try {
-  await build({ stdin: { contents: "export * from './src/workspace/appAccess.js';export {default as ClosedBeta} from './src/workspace/ClosedBeta.jsx';export {default as AppAccessPanel} from './src/workspace/AppAccessPanel.jsx';", resolveDir: process.cwd(), sourcefile: 'access-entry.jsx', loader: 'jsx' },
+  await build({ stdin: { contents: "export * from './src/workspace/appAccess.js';export {default as ClosedBeta} from './src/workspace/ClosedBeta.jsx';export {default as AppAccessPanel, demoSuggestions} from './src/workspace/AppAccessPanel.jsx';", resolveDir: process.cwd(), sourcefile: 'access-entry.jsx', loader: 'jsx' },
     outfile: path.join(folder, 'access.js'), bundle: true, platform: 'node', format: 'esm', packages: 'external', loader: { '.css': 'empty', '.png': 'dataurl' },
     define: { 'import.meta.env': JSON.stringify({ VITE_SUPABASE_URL: 'https://fixture.supabase.co', VITE_SUPABASE_ANON_KEY: 'fixture-local-only', DEV: false }), __WORKSPACE_BRAND__: '"grana"' }, logLevel: 'error' });
   const m = await import(pathToFileURL(path.join(folder, 'access.js')));
@@ -39,6 +39,17 @@ try {
   // Panel del dueño de la plataforma.
   const panel = render(m.AppAccessPanel, { previewMode: true });
   ok(/Acceso a la beta/.test(panel) && /GBA ID/.test(panel) && />Grana</.test(panel) && />Ultramar</.test(panel) && /@julio/.test(panel) && /Quitar/.test(panel), 'invitar por GBA ID a Grana o Ultramar y quitar');
+
+  // GBA ID sugeridos: con parte del nombre basta.
+  eq(m.demoSuggestions('brayan').map(p => p.handle), ['BRAYAN_mx'], 'escribir «brayan» sugiere @BRAYAN_mx');
+  eq(m.demoSuggestions('@ruiz').map(p => p.handle), ['BRAYAN_mx'], 'también por nombre público');
+  eq(m.demoSuggestions('j'), [], 'con una letra no sugiere');
+  let asked = null;
+  const found = await m.appAccessAdmin({ rpc: async (name, args) => { asked = [name, args]; return { data: [{ handle: 'JACK' }], error: null }; } }).suggest('jack');
+  eq(asked, ['gba_app_access_suggest', { p_query: 'jack' }], 'pregunta al servidor con lo que escribiste');
+  eq(found, [{ handle: 'JACK' }]);
+  const source = await fs.readFile('src/workspace/AppAccessPanel.jsx', 'utf8');
+  ok(/setTimeout\(/.test(source) && /pickPerson/.test(source) && /Escribe su nombre o su GBA ID/.test(source), 'espera a que dejes de escribir y al elegir llena el campo');
 
   // Lo que se ofrece en la bienvenida no cambia el acceso: la puerta está en la entrada.
   const entry = await fs.readFile('src/workspace/WorkspaceEntry.jsx', 'utf8');

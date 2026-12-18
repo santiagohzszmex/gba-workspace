@@ -34,5 +34,6 @@ export async function checkAppAccess(userId, storage = globalThis.localStorage, 
 export const appAccessAdmin = (client = supabase) => ({
   list: async () => { const { data, error } = await client.rpc('gba_app_access_list'); if (error) throw error; return data || []; },
   grant: async (handle, app, reason) => { const { data, error } = await client.rpc('gba_app_access_grant', { p_handle: handle, p_app: app, p_reason: reason || '' }); if (error) throw error; return data; },
+  suggest: async text => { const { data, error } = await client.rpc('gba_app_access_suggest', { p_query: text }); if (error) throw error; return data || []; },
   revoke: async (userId, app) => { const { error } = await client.rpc('gba_app_access_revoke', { p_user_id: userId, p_app: app }); if (error) throw error; },
 });

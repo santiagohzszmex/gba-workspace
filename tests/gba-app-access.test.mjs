@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 export async function applyAppAccess(db) {
   await db.exec('reset role');
   await db.exec(await readFile(new URL('../supabase/migrations/20261215190000_gba_app_access.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../supabase/migrations/20261216120000_gba_app_access_suggest.sql', import.meta.url), 'utf8'));
 }
 
 export async function runAppAccessAcceptance(db, { id, session }) {
@@ -71,6 +72,22 @@ export async function runAppAccessAcceptance(db, { id, session }) {
   eq((await access()).grana, false, 'al quitar el acceso deja de entrar');
   await actor(leo);
   eq(await access(), { grana: false, ultramar: true }, 'Ultramar va aparte de Grana');
+
+  // Sugerencias al escribir: no hace falta saberse el GBA ID exacto.
+  await db.exec('reset role');
+  await db.query("insert into auth.users (id, email) values ($1, 'brayan@example.invalid')", [id(42)]);
+  await db.query("insert into public.usuarios (id, rol, nombre, nombre_publico) values ($1, 'Usuario', 'BRAYAN_mx', 'Brayan Ruiz')", [id(42)]);
+  const suggest = async text => (await rows('select public.gba_app_access_suggest($1) as out', [text]))[0].out;
+  await actor(ana);
+  await rejects(db.query('select public.gba_app_access_suggest($1)', ['bra']), /permission|permiso|autoriz|denied|acceso/i, 'una cuenta común no puede buscar GBA ID');
+  await actor(owner);
+  eq((await suggest('brayan')).map(item => [item.handle, item.name, item.grana]), [['BRAYAN_mx', 'Brayan Ruiz', false]], 'escribir «brayan» encuentra BRAYAN_mx');
+  eq((await suggest('@ruiz'))[0]?.handle, 'BRAYAN_mx', 'también por nombre público, y sin importar la @');
+  eq(await suggest('b'), [], 'con una sola letra no sugiere nada');
+  eq(await suggest('%%'), [], 'los comodines se buscan como texto, no listan a todos');
+  eq((await suggest('beta-'))[0]?.handle, anaHandle, 'lo que empieza igual va primero');
+  eq((await suggest(leoHandle))[0], { handle: leoHandle, name: leoHandle, grana: false, ultramar: true }, 'dice si ya tiene acceso a cada app');
+  eq((await suggest('a')).length <= 8 && (await suggest('ex')).length <= 8, true, 'máximo 8 sugerencias');
 
   await db.exec('reset role');
   await db.query("update workspace_private.app_access_policy set open = true where app = 'grana'");

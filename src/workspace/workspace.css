@@ -554,3 +554,10 @@
 .gw .gw-app-access-apps legend{width:100%;padding:0;margin-bottom:6px;font-size:13px;font-weight:600}
 .gw .gw-app-access-apps label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;font-weight:500}
 .gw .gw-app-access-apps input{width:auto;margin:0}
+
+.gw .gw-app-access-who{position:relative;display:grid}
+.gw .gw-app-access-suggestions{list-style:none;margin:4px 0 0;padding:4px;border:1px solid #e4e4e7;border-radius:10px;background:#fff;display:grid;gap:2px;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+.gw .gw-app-access-suggestions button{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;width:100%;padding:7px 10px;border:0;border-radius:7px;background:transparent;text-align:left;color:inherit;cursor:pointer}
+.gw .gw-app-access-suggestions button:hover,.gw .gw-app-access-suggestions button:focus-visible{background:#f2f2f4}
+.gw .gw-app-access-suggestions span{color:#52525b}
+.gw .gw-app-access-suggestions small{color:#71717a;margin-left:auto}
