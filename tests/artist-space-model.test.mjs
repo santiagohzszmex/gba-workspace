@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { ACCENTS, ACCESS, accentColor, contributions, calendarRows, cleanPalette, ideaTitle, importantTasks, initials, lastStop, looseIdeas, newIdea, normalizeLink, openProjects, projectIdeas, relativeTime, seedArtistSpace, upgradeArtistSpace, addMoment, removeMoment, momentIndexAt, sortMoments, carryMoments, addComment, removeComment, canComment } from '../src/workspace/artistModel.mjs';
+import { blankArtistSpace, conceptChanged, newDecision, projectDecisions, versionNumber, ACCENTS, ACCESS, accentColor, contributions, calendarRows, cleanPalette, ideaTitle, importantTasks, initials, lastStop, looseIdeas, newIdea, normalizeLink, openProjects, projectIdeas, relativeTime, seedArtistSpace, upgradeArtistSpace, addMoment, removeMoment, momentIndexAt, sortMoments, carryMoments, addComment, removeComment, canComment } from '../src/workspace/artistModel.mjs';
 
 let checks = 0;
 const check = (fn) => { fn(); checks += 1; };
@@ -113,5 +113,29 @@ check(() => {
   const next = upgradeArtistSpace(english, today);
   assert.equal(next.versions.find(version => version.comments)?.comments.length, 3, 'reconoce la mezcla por su audio aunque cambie el nombre');
   assert.equal(upgradeArtistSpace(next, today), next, 'no se aplica dos veces');
+});
+// Decisiones: qué elegiste y por qué.
+check(() => {
+  const [version, concept] = projectDecisions(space, album.id);
+  assert.deepEqual([version.kind, version.number, version.name], ['version', 3, 'Sodio · mezcla 2.wav'], 'la más reciente va primero');
+  assert.equal(concept.kind, 'concept'); assert.ok(concept.before && concept.why);
+  assert.equal(projectDecisions(space, space.projects[1].id).length, 0, 'cada obra tiene las suyas');
+});
+check(() => {
+  assert.equal(newDecision({ kind: 'concept', projectId: 'a', why: '   ' }), null, 'sin razón no se guarda nada');
+  assert.equal(newDecision({ kind: 'concept', projectId: 'a', why: 'x'.repeat(900) }).why.length, 280);
+  const oldest = [...space.versions].sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+  assert.equal(versionNumber(space, oldest), 1, 'el número es el mismo que se ve en Biblioteca');
+});
+check(() => assert.deepEqual([conceptChanged('', 'Nuevo'), conceptChanged('Uno', ' Uno '), conceptChanged('Uno', ''), conceptChanged('Uno', 'Dos')], [false, false, false, true], 'sólo pregunta si cambia de rumbo'));
+check(() => {
+  const { decisions, ...before } = space;
+  const next = upgradeArtistSpace(before, today);
+  assert.equal(projectDecisions(next, album.id).length, 2, 'la demo guardada recibe los ejemplos');
+  assert.equal(upgradeArtistSpace(next, today), next);
+  assert.equal(upgradeArtistSpace({ ...next, decisions: [] }, today).decisions.length, 0, 'quitarlas todas no las trae de vuelta');
+  const { decisions: none, ...real } = { ...blankArtistSpace({ name: 'Julio' }), versions: [{ id: 'v', projectId: 'p', createdAt: 'x', file: { name: 'demo.wav' } }] };
+  assert.equal(upgradeArtistSpace(real, today), real, 'una cuenta real no recibe ejemplos ni se vuelve a guardar');
+  assert.deepEqual(projectDecisions(real, 'p'), []);
 });
 console.log(`PASS: ${checks} comprobaciones del modelo del espacio de artista.`);

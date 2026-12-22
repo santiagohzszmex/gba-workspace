@@ -1,6 +1,7 @@
 import LanguageSelect from './LanguageSelect';
 import React, { useEffect, useRef, useState } from 'react';
 import VersionJourney, { VersionComments } from './ArtistMoments';
+import { WhyForm } from './ArtistDecisions';
 import { AccountSecurityPanel } from './AccountSecurity.jsx';
 import { Archive, ArrowLeft, CalendarDays, Check, Download, ExternalLink, FileText, ImagePlus, Layers, Paperclip, Plus, RotateCcw, Star, Trash2, UserPlus, X } from 'lucide-react';
 import { ARTIST_DISCIPLINES } from './onboardingModel.mjs';
@@ -64,7 +65,7 @@ export function WorkView({ space, project, busy, onAdd, onSave, onDelete, onTogg
 const authorName = (space, id) => space.collaborators.find(person => person.id === id)?.name || tr('Tú');
 
 // Una versión: su número, qué cambió (se escribe ahí mismo), quién la subió y, si es audio, se escucha sin salir.
-function VersionRow({ space, version, number, chosen, busy, onChoose, onNote, onMoments, onComments, onDownload }) {
+function VersionRow({ space, version, number, chosen, busy, asking, onDecision, onSkipDecision, onChoose, onNote, onMoments, onComments, onDownload }) {
   const author = id => authorName(space, id);
   const [note, setNote] = useState(version.note || '');
   useEffect(() => setNote(version.note || ''), [version.note]);
@@ -76,6 +77,7 @@ function VersionRow({ space, version, number, chosen, busy, onChoose, onNote, on
       <input className="ar-version-note" value={note} maxLength={200} aria-label={tr('Qué cambió en v{n}', { n: number })} placeholder={tr('¿Qué cambió en esta versión?')}
         onChange={event => setNote(event.target.value)} onBlur={() => note.trim() !== (version.note || '') && onNote(version, note.trim())} onKeyDown={event => event.key === 'Enter' && event.currentTarget.blur()} />
       <small>{[authorName(space, version.by), relativeTime(version.createdAt), version.file?.size && fileSize(version.file.size)].filter(Boolean).join(' · ')}</small>
+      {asking && <WhyForm label={tr('¿Por qué seguir con v{n}?', { n: number })} busy={busy} onSave={onDecision} onSkip={onSkipDecision} />}
       {audio ? <VersionJourney version={version} compact={!chosen} hint={chosen} onMoments={onMoments} author={author} onComments={onComments} />
         : <VersionComments version={version} author={author} open={chosen} onComments={onComments} />}
     </div>
@@ -86,7 +88,7 @@ function VersionRow({ space, version, number, chosen, busy, onChoose, onNote, on
   </li>;
 }
 
-export function LibraryView({ space, project, busy, docId, onOpenDocument, onNewDocument, onDocumentChange, onDeleteDocument, onAddVersion, onChooseVersion, onVersionNote, onMoments, onComments, onDownload }) {
+export function LibraryView({ space, project, busy, docId, onOpenDocument, onNewDocument, onDocumentChange, onDeleteDocument, onAddVersion, onChooseVersion, onVersionNote, onMoments, onComments, onDownload, asking, onDecision, onSkipDecision }) {
   const picker = useRef(null);
   const documents = space.documents.filter(doc => doc.projectId === project.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const selected = documents.find(doc => doc.id === docId) || documents[0];
@@ -111,7 +113,7 @@ export function LibraryView({ space, project, busy, docId, onOpenDocument, onNew
         <button type="button" className="ar-secondary" disabled={busy} onClick={() => picker.current?.click()}><Paperclip size={15} aria-hidden="true" />{tr('Subir versión')}</button>
         <input ref={picker} type="file" hidden onChange={event => { const file = event.target.files[0]; event.target.value = ''; if (file) onAddVersion('', file); }} /></div>
       {ordered.length ? <ol className="ar-version-list">{ordered.map(version => <VersionRow key={version.id} space={space} version={version} number={versions.length - versions.indexOf(version)} chosen={version.id === chosenId}
-        busy={busy} onChoose={onChooseVersion} onNote={onVersionNote} onMoments={onMoments} onComments={onComments} onDownload={onDownload} />)}</ol>
+        asking={asking?.version.id === version.id} onDecision={onDecision} onSkipDecision={onSkipDecision} busy={busy} onChoose={onChooseVersion} onNote={onVersionNote} onMoments={onMoments} onComments={onComments} onDownload={onDownload} />)}</ol>
         : <button type="button" className="ar-blank-page ar-version-drop" onClick={() => picker.current?.click()}><strong>{tr('Sube la primera versión')}</strong><span>{tr('Una maqueta, un boceto o un corte. Después escribes qué cambió.')}</span></button>}
     </section>
   </div>;

@@ -4,6 +4,7 @@ import { calendarDay } from './calendarModel.mjs';
 import { ACCENTS, PRODUCTION_KINDS, accentColor, cleanPalette, importantTasks, lastStop, projectIdeas, relativeTime } from './artistModel.mjs';
 import { useStoredFileUrl } from './artistMedia';
 import { IdeaCard } from './ArtistIdeas';
+import { DecisionsCard, WhyForm } from './ArtistDecisions';
 import { dueDate as deadlineDate, tr } from './i18n.mjs';
 
 export function ProductionCover({ project, size = 132 }) {
@@ -100,7 +101,7 @@ function Countdown({ project, tasks, onEdit, onSection }) {
   </article>;
 }
 
-export default function ArtistProductionHome({ space, project, busy, onIdentity, onNote, onOpenStop, onToggleTask, onSection, onOpenTask, onOpenDocument, onNewDocument, onCapture, onDownload, onOpenIdeas, looseCount }) {
+export default function ArtistProductionHome({ space, project, busy, onIdentity, onNote, onOpenStop, onToggleTask, onSection, onOpenTask, onOpenDocument, onNewDocument, onCapture, onDownload, onOpenIdeas, looseCount, asking, onDecision, onSkipDecision, onEditDecision, onRemoveDecision }) {
   const [editing, setEditing] = useState(false);
   const tasks = space.tasks.filter(task => task.projectId === project.id);
   const important = importantTasks(tasks);
@@ -120,6 +121,7 @@ export default function ArtistProductionHome({ space, project, busy, onIdentity,
       {!editing && <button type="button" className="ar-text-button ar-identity-edit" onClick={() => setEditing(true)}><Pencil size={14} aria-hidden="true" />{tr('Editar identidad')}</button>}
     </header>
     {editing && <IdentityForm project={project} busy={busy} onSave={onIdentity} onCancel={() => setEditing(false)} />}
+    {asking && !editing && <div className="ar-card ar-why-card"><WhyForm label={tr('¿Por qué cambiaste el concepto?')} busy={busy} onSave={onDecision} onSkip={onSkipDecision} /></div>}
     <div className="ar-home-top">
       <ResumeCard key={project.id} space={space} project={project} busy={busy} onOpen={onOpenStop} onNote={onNote} />
       <Countdown project={project} tasks={tasks} onEdit={() => setEditing(true)} onSection={onSection} />
@@ -148,6 +150,7 @@ export default function ArtistProductionHome({ space, project, busy, onIdentity,
           {references > 0 && <button type="button" className="ar-text-button" onClick={() => onSection('library')}>{tr(references === 1 ? '1 referencia en Biblioteca' : '{n} referencias en Biblioteca', { n: references })}</button>}</div>
       </article>
     </div>
+    <DecisionsCard key={`decisions-${project.id}`} space={space} project={project} busy={busy} onEdit={onEditDecision} onRemove={onRemoveDecision} onOpenVersion={() => onSection('library')} />
     {tasks.length > 0 && tasks.every(task => task.done) && <p className="ar-muted ar-all-done"><Check size={14} aria-hidden="true" />{tr('Terminaste todos los pendientes de esta obra.')}</p>}
   </div>;
 }

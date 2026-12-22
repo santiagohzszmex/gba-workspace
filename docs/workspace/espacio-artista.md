@@ -188,3 +188,16 @@ Para encenderlo, en este orden y cada paso con el sí de Santiago:
 
 Pendiente: los colaboradores siguen siendo de ejemplo (invitar a otra cuenta de verdad viene después); los mensajes de la
 función del servidor sólo están en español.
+
+## Decisiones (22 de diciembre, en la demo; sin publicar)
+
+Qué elegiste en una obra y por qué, para retomarla sin reconstruir todo de memoria. Santiago la pidió para la demo después
+del radar del 21 de diciembre.
+
+- Al tocar «Seguir con esta» en una versión, o al cambiar un concepto que ya existía, aparece una línea opcional
+  («¿Por qué…?») con «Ahora no». Sólo se guarda si escribes la razón; subir una versión o escribir el concepto por
+  primera vez no pregunta.
+- La tarjeta «Decisiones» sale en el Inicio de la obra cuando hay alguna: la razón, qué elegiste y el día. En un cambio de
+  concepto conserva el anterior. Se puede editar la razón y quitar la decisión (con «Deshacer»). Muestra 3 y «Ver las N».
+- Se guarda en `decisions` dentro del mismo espacio (`artistModel.mjs`, `ArtistDecisions.jsx`): sin migración. Las dos de
+  ejemplo sólo llegan a la demo; una cuenta real no recibe nada. Sin IA.

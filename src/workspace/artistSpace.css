@@ -615,3 +615,19 @@
 @media (max-width: 560px) {
   .gw .gw-bar-notices .gw-bar-menu-panel { position: fixed; top: 58px; left: 10px; right: 10px; width: auto; max-height: calc(100vh - 80px); overflow-y: auto; }
 }
+
+/* Decisiones: la pregunta opcional después de elegir y la lista en el Inicio de la obra. */
+.ar-why { display: flex; flex-direction: column; gap: 8px; margin: 6px 0; scroll-margin: 90px 0 120px; } /* Lejos del aviso y del botón «Idea». */
+.gw .ar-card .ar-why label { font-size: 13px; font-weight: 600; color: var(--ar-ink); }
+.gw .ar-card .ar-why input:not([type=checkbox]):not([type=radio]):not([type=file]) { height: 36px; font-size: 14px; font-weight: 400; background: #fff; }
+.ar-why .ar-actions { margin: 0; }
+.ar-why-card { margin-bottom: 14px; }
+.ar-decisions { margin-top: 14px; }
+.ar-decision-list { list-style: none; margin: 0; padding: 0; }
+.ar-decision { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid #efeff2; }
+.ar-decision:last-child { border-bottom: 0; padding-bottom: 0; }
+.ar-decision > .ar-why { flex: 1; min-width: 0; }
+.ar-decision-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
+.ar-decision-text strong { font-size: 14px; font-weight: 550; color: var(--ar-ink); }
+.ar-decision-text small { font-size: 12px; color: #6f6f78; }
+.ar-decision-actions { display: flex; flex: 0 0 auto; }

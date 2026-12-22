@@ -15,7 +15,7 @@ import { calendarDay } from './calendarModel.mjs';
 import { dateFromDay } from './personalModel.mjs';
 import { demoPersonalSpaceApi, personalDemoSeed } from './personalSpaceApi';
 import { workspaceArtistChoices } from './onboardingModel.mjs';
-import { accentColor, blankArtistSpace, calendarRows, closedProjects, looseIdeas, newIdea, openProjects, carryMoments, seedArtistSpace, upgradeArtistSpace } from './artistModel.mjs';
+import { accentColor, blankArtistSpace, calendarRows, closedProjects, looseIdeas, newIdea, openProjects, carryMoments, conceptChanged, newDecision, seedArtistSpace, versionNumber, upgradeArtistSpace } from './artistModel.mjs';
 import { downloadItem } from './artistMedia';
 import { useArtistStore } from './artistStore';
 import { EMPTY_DOCUMENT, documentMarkdown } from './documentModel';
@@ -48,6 +48,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   const [taskId, setTaskId] = useState('');
   const [docId, setDocId] = useState('');
   const [ideasFilter, setIdeasFilter] = useState('all');
+  const [asking, setAsking] = useState(null); // La decisión recién tomada, mientras se ofrece «¿Por qué?».
   const [notice, setNotice] = useState('');
   const [undo, setUndo] = useState(null);
   // Los avisos son un globo que se va solo; si quitaste algo, trae «Deshacer» un poco más de tiempo.
@@ -106,7 +107,8 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
     const run = queue.current.then(async () => {
       const saved = await store.save(storageKey, { ...latest.current, revision: revision.current }, attachment);
       revision.current = saved.revision;
-      if (message) setNotice(message);
+      // Un aviso nuevo se lleva el «Deshacer» del anterior; quien quita algo pone el suyo después de guardar.
+      if (message) { setNotice(message); setUndo(null); }
       return true;
     }).catch(error => {
       // Otra ventana guardó antes: se trae lo último para no pisarlo.
@@ -142,9 +144,9 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   const loose = looseIdeas(space);
 
   function go(nextScreen, nextProject = projectId, nextSection = 'home') {
-    setScreen(nextScreen); setProjectId(nextProject); setSection(nextSection); setTaskId(''); setDocId('');
+    setScreen(nextScreen); setProjectId(nextProject); setSection(nextSection); setTaskId(''); setDocId(''); setAsking(null);
   }
-  function openSection(next) { setSection(next); setTaskId(''); setDocId(''); }
+  function openSection(next) { setSection(next); setTaskId(''); setDocId(''); setAsking(null); }
 
   const spaces = [
     { id: 'artist', kind: 'artist', name: space.profile.alias, category: tr('Artista'), imageId: space.profile.imageId },
@@ -193,7 +195,24 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   }
   async function saveIdentity(changes, cover) {
     const coverId = cover ? crypto.randomUUID() : undefined;
-    return commit(patch('projects', project.id, { ...changes, ...(coverId && { coverId }) }), tr('Identidad de la obra guardada.'), cover ? { id: coverId, file: cover } : undefined);
+    const before = project.concept;
+    const saved = await commit(patch('projects', project.id, { ...changes, ...(coverId && { coverId }) }), tr('Identidad de la obra guardada.'), cover ? { id: coverId, file: cover } : undefined);
+    if (saved && conceptChanged(before, changes.concept)) setAsking({ kind: 'concept', projectId: project.id, before });
+    return saved;
+  }
+  async function chooseVersion(id) {
+    const version = latest.current.versions.find(item => item.id === id);
+    if (version && await commit(patch('projects', project.id, { currentVersionId: id }), tr('Sigues con esta versión.')))
+      setAsking({ kind: 'version', projectId: project.id, version, number: versionNumber(latest.current, version) });
+  }
+  async function saveDecision(why) {
+    const decision = newDecision({ ...asking, why }, now());
+    if (decision && await commit(current => ({ ...current, decisions: [decision, ...(current.decisions || [])] }), decision.kind === 'version' ? tr('Decisión guardada. Está en el Inicio de la obra.') : tr('Decisión guardada.'))) setAsking(null);
+  }
+  const editDecision = (decision, why) => commit(patch('decisions', decision.id, { why }), tr('Decisión guardada.'));
+  async function removeDecision(decision) {
+    if (await commit(current => ({ ...current, decisions: current.decisions.filter(item => item.id !== decision.id) }), tr('Decisión quitada.')))
+      setUndo(() => () => commit(current => ({ ...current, decisions: [...(current.decisions || []), decision] }), tr('Decisión restaurada.')));
   }
   async function createProject(event) {
     event.preventDefault();
@@ -278,6 +297,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
           {screen === 'closed' && <p className="ar-closed-banner">{tr('Producción cerrada')} {project.closedAt && tr('el {date}', { date: new Date(project.closedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) })}. {tr('Todo su material sigue aquí.')}
             <button type="button" className="ar-text-button" onClick={() => commit(patch('projects', project.id, { closedAt: null }), tr('«{title}» volvió a Producciones.', { title: project.title })).then(() => go('productions', project.id))}>{tr('Reabrir')}</button></p>}
           {section === 'home' && <ArtistProductionHome space={space} project={project} busy={busy} looseCount={loose.length}
+            asking={asking?.kind === 'concept' && asking.projectId === project.id ? asking : null} onDecision={saveDecision} onSkipDecision={() => setAsking(null)} onEditDecision={editDecision} onRemoveDecision={removeDecision}
             onIdentity={saveIdentity} onNote={note => commit(patch('projects', project.id, { resumeNote: note }), tr('Nota guardada.'))}
             onOpenStop={openStop} onToggleTask={toggleTask} onSection={openSection} onOpenTask={task => { setSection('work'); setTaskId(task.id); }}
             onOpenDocument={item => { setSection('library'); setDocId(item.id); }} onNewDocument={newDocument}
@@ -291,7 +311,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
                 if (edited) commit(patch('documents', item.id, { ...changes, updatedAt: now() }), '', undefined, { quiet: true });
               }}
               onDownload={download}
-              onChooseVersion={id => commit(patch('projects', project.id, { currentVersionId: id }), tr('Sigues con esta versión.'))}
+              onChooseVersion={chooseVersion} asking={asking?.kind === 'version' && asking.projectId === project.id ? asking : null} onDecision={saveDecision} onSkipDecision={() => setAsking(null)}
               onVersionNote={(version, note) => commit(patch('versions', version.id, { note }), '', undefined, { quiet: true })}
               onMoments={async (version, moments, removed) => {
                 const before = version.moments || [];

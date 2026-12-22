@@ -132,7 +132,7 @@ export function blankArtistSpace({ name = '', discipline = '' } = {}) {
     revision: 0,
     seed: 5,
     profile: { alias: name || '', discipline: discipline || 'music', imageId: '' },
-    projects: [], tasks: [], ideas: [], documents: [], versions: [], collaborators: [], pieces: [],
+    projects: [], tasks: [], ideas: [], documents: [], versions: [], collaborators: [], pieces: [], decisions: [],
   };
 }
 
@@ -153,7 +153,7 @@ export function seedArtistSpace({ name = '', discipline = '' } = {}, today = new
     { id: second, title: tr('Ideas para después'), format: 'Otra', accent: 'olivo', palette: [], concept: '', resumeNote: '', createdAt: at(2) },
   ];
   const task = (projectId, title, due, extra = {}) => ({ id: crypto.randomUUID(), projectId, title, due: due === null ? '' : dayOffset(today, due), notes: '', done: false, important: false, updatedAt: at(extra.ago ?? 8), log: [], ...extra });
-  return {
+  const seeded = {
     revision: 0,
     seed: 5,
     profile: { alias: name || 'Lumbre', discipline: discipline || 'music', imageId: '' },
@@ -198,6 +198,19 @@ export function seedArtistSpace({ name = '', discipline = '' } = {}, today = new
       { id: crypto.randomUUID(), projectId: main, template: 'post', status: 'ready', createdAt: at(6), updatedAt: at(5), readyAt: at(5) },
     ] : [],
   };
+  return { ...seeded, decisions: sampleDecisions(seeded) };
+}
+
+// Decisiones de ejemplo. Se reconocen por el audio de ejemplo, que ninguna obra real tiene.
+function sampleDecisions(space) {
+  const mixes = space.versions.filter(version => version.sample).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const last = mixes[mixes.length - 1];
+  if (!last) return [];
+  const first = mixes[0];
+  return [
+    newDecision({ kind: 'version', projectId: last.projectId, version: last, number: versionNumber(space, last), why: tr('El silencio dura más y el coro se siente más solo.') }, last.createdAt),
+    newDecision({ kind: 'concept', projectId: first.projectId, before: tr('Canciones para salir de noche con amigos.'), why: tr('Las letras hablan de estar solo; la fiesta no les quedaba.') }, first.createdAt),
+  ];
 }
 
 export const ACCESS = {
@@ -217,7 +230,13 @@ export function contributions(space, personId) {
 
 // Una demo guardada con los ejemplos anteriores recibe los nuevos (versiones, notas de voz, accesos) sin perder lo que hizo la persona.
 export function upgradeArtistSpace(saved, today) {
-  if (!saved || ((saved.seed || 1) >= 5 && Array.isArray(saved.pieces))) return saved;
+  if (!saved) return saved;
+  const fifth = (saved.seed || 1) >= 5 && Array.isArray(saved.pieces) ? saved : upgradeThroughFifth(saved, today);
+  // Las decisiones de ejemplo sólo llegan a la demo: una cuenta real no tiene versiones de muestra y se queda igual.
+  return Array.isArray(fifth.decisions) || !fifth.versions.some(version => version.sample) ? fifth : { ...fifth, decisions: sampleDecisions(fifth) };
+}
+
+function upgradeThroughFifth(saved, today) {
   // Una demo que ya pasó a la cuarta vuelta sin comentarios (porque estaba en otro idioma) también los recibe.
   const fourth = (saved.seed || 1) >= 4 && saved.versions.some(version => version.comments) ? saved : upgradeToFourthSeed(saved, today);
   return upgradeToFifthSeed(fourth, today);
@@ -286,6 +305,21 @@ function upgradeToSecondSeed(saved, today) {
   });
   return { ...saved, seed: 2, collaborators, versions, ideas, documents };
 }
+
+// Decisiones: qué elegiste en una obra y por qué. Sólo se guardan si escribes la razón. El número y el nombre de la versión
+// se copian, para que la decisión se siga entendiendo aunque después haya más versiones.
+export const WHY_LIMIT = 280;
+export function versionNumber(space, version) {
+  return space.versions.filter(item => item.projectId === version.projectId).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).findIndex(item => item.id === version.id) + 1;
+}
+export function newDecision({ kind, projectId, why, version = null, number = 0, before = '' }, at = new Date().toISOString()) {
+  const reason = String(why || '').trim().slice(0, WHY_LIMIT);
+  if (!reason) return null;
+  return { id: crypto.randomUUID(), projectId, kind, why: reason, at, ...(kind === 'version' ? { versionId: version.id, number, name: version.file?.name || '' } : { before }) };
+}
+export const projectDecisions = (space, projectId) => (space.decisions || []).filter(item => item.projectId === projectId).sort((a, b) => b.at.localeCompare(a.at));
+// Cambiar el concepto pide una razón sólo si había uno antes: escribirlo por primera vez no es cambiar de rumbo.
+export const conceptChanged = (before, after) => Boolean((before || '').trim() && (after || '').trim() && before.trim() !== after.trim());
 
 // Momentos: marcas con nombre en el tiempo de una versión («Se va la batería» en 0:44). Juntas cuentan el viaje de la
 // canción y permiten comparar versiones. `at` va en segundos enteros; un momento nuevo en el mismo segundo reemplaza al anterior.
