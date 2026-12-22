@@ -1,103 +1,195 @@
-import { tr } from './i18n.mjs';
 import React, { useState } from 'react';
-import { ArrowRight, CalendarDays, CheckCircle2, ClipboardCheck, Compass, ListChecks, PenLine, Plus, RotateCcw, AlertTriangle, UserPlus } from 'lucide-react';
-import { EDITION_SECTIONS, SECTION_GUIDE, homeFocus, homeProgress, homeSummary } from './homeModel.mjs';
+import { ArrowRight, Plus, Send } from 'lucide-react';
+import { calendarDay } from './calendarModel.mjs';
+import { EDITION_SECTIONS, SECTION_GUIDE } from './homeModel.mjs';
 import { nextStep } from './documentModel';
-import { deadlineDate, deadlineInstant, deadlineStatus, deliveryGroup, mexicoParts, relativeDate } from './deadlines.mjs';
-import { PRODUCTION_KINDS, productionKind, productionNoun } from './productionKinds.mjs';
-import DeskBoard, { useWideDesk } from './DeskBoard.jsx';
+import { initials } from './artistModel.mjs';
+import { STAGES, dueDay, studioOpening, studioPeople, studioPieces, studioRelease, submittedAt, toRemind } from './studioDay.mjs';
+import { dayMonth, longDay, nearDay } from './homeDates.mjs';
+import { countWord, tr } from './i18n.mjs';
 import { arrangeDesk, keepHidden } from './deskLayout.mjs';
-import './productionHome.css';
+import HomeDesk, { HomeOpen } from './HomeKit.jsx';
+import './studioDay.css';
 
-// Inicio de cada producción, con la misma claridad que Mi espacio:
-// arriba una sola cosa (la que más urge para ti) con su acción; al lado, lo que viene con su fecha;
-// abajo, el resto de tu lista sin repetir nada y, para quien coordina, cómo va la producción.
+// Inicio de cada producción de estudio: una frase dice qué te espera y el tablero enseña dónde va cada pieza y quién la tiene.
+// Quien coordina ve además a la gente; quien sólo entrega, lo que viene. Las reglas están en studioDay.mjs.
 
-// Para lo ya entregado importa en qué etapa va, no el plazo de entrega.
-const STAGE = { review: 'Espera la revisión del área', area_approved: 'Aprobada por el área · sigue QA', in_qa: 'En revisión de QA', qa_approved: 'Falta la aprobación final', published: 'Publicada' };
-const MONTH = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const today = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'long' });
+const upper = text => text.replace(/^./, letter => letter.toUpperCase());
+const titleOf = task => task.title || tr('Sin título');
+const lateText = over => !over ? tr('Venció hoy') : over === 1 ? tr('1 día tarde') : tr('{n} días tarde', { n: over });
 
-const FOCUS = {
-  fix: { icon: RotateCcw, label: 'Te pidieron cambios', action: 'Abrir y corregir' },
-  late: { icon: AlertTriangle, label: 'Te toca · ya venció', action: 'Abrir entrega' },
-  review: { icon: ClipboardCheck, label: 'Espera tu revisión', action: 'Revisar ahora' },
-  soon: { icon: PenLine, label: 'Te toca pronto', action: 'Abrir entrega' },
-  assign: { icon: UserPlus, label: 'Falta asignar', action: 'Asignar persona' },
-  next: { icon: PenLine, label: 'Lo siguiente', action: 'Abrir entrega' }
-};
-
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-
-function DateTile({ value, tone }) {
-  if (!value) return <span className="gw-home-date" data-empty="true" aria-hidden="true"><strong>—</strong><span>{tr("sin fecha")}</span></span>;
-  const parts = mexicoParts(deadlineInstant(value));
-  return <time className="gw-home-date" data-tone={tone || undefined} dateTime={deadlineInstant(value)} aria-hidden="true"><strong>{Number(parts.day)}</strong><span>{MONTH[Number(parts.month) - 1]}</span></time>;
+// Lo que dice la barra de cada pieza: cuánto lleva contigo, cuánto va tarde, para cuándo es o a quién espera.
+function pieceText({ task, stage, turn, late, waited, over, due }, today) {
+  if (turn === 'review') return waited == null ? tr('Te toca') : !waited ? tr('Llegó hoy') : waited === 1 ? tr('1 día contigo') : tr('{n} días contigo', { n: waited });
+  if (turn === 'assign') return tr('Falta asignarla');
+  if (task.qa_blocked) return tr('QA la detuvo');
+  if (task.state === 'blocked') return tr('Está detenida');
+  if (stage) return [null, tr('Espera al área'), task.state === 'area_approved' ? tr('Lista para QA') : tr('Espera a QA'), task.final_approved_by ? tr('Lista para publicar') : tr('Espera a Dirección'), tr('Publicada')][stage];
+  if (late) return lateText(over);
+  if (task.state === 'changes_requested') return tr('Con correcciones');
+  return due == null ? tr('Sin fecha') : tr('Para {day}', { day: nearDay(due, today) });
 }
 
-function status(task, now) {
-  if (deliveryGroup(task) === 'delivered') return { text: task.qa_blocked ? tr("QA detuvo la entrega") : STAGE[task.state] || tr("Entregada"), tone: '' };
-  const s = deadlineStatus(task, now);
-  return { text: s.key === 'none' ? tr("Sin fecha límite") : `${s.text} · ${s.label}`, tone: s.tone };
-}
+const Face = ({ name, me }) => <span className="gs-av" aria-hidden="true">{me ? tr('TÚ') : initials(name)}</span>;
 
-function Focus({ focus, area, person, noun, now, counts, recommended, onPick, onSection, individual }) {
-  if (!focus) {
-    const go = recommended && recommended !== 'home' ? recommended : null;
-    return <section className="gw-home-focus" data-calm="true" aria-labelledby="gw-home-focus">
-      <div className="gw-home-focus-label"><CheckCircle2 size={17} aria-hidden="true" />{tr("Estás al día")}</div>
-      <h2 id="gw-home-focus">{individual ? tr("¿Qué sigue para tu obra?") : tr("Nada te espera por ahora")}</h2>
-      <p>{individual ? tr("Anota un paso para retomarla cuando vuelvas.") : counts.canWork ? `No tienes entregas ni revisiones pendientes en esta ${noun}.` : `En esta ${noun} puedes consultar lo que el equipo ya preparó.`}</p>
-      {individual ? <div className="gw-home-focus-actions"><button type="button" onClick={individual.onAddWork}>{tr("Nuevo pendiente")}<ArrowRight size={16} aria-hidden="true" /></button></div>
-        : go && <div className="gw-home-focus-actions"><button type="button" onClick={() => onSection(go)}>Ir a {EDITION_SECTIONS[go]}<ArrowRight size={16} aria-hidden="true" /></button></div>}
-    </section>;
+function BoardCard({ form, pieces, person, today, actorId, onOpen }) {
+  const [filter, setFilter] = useState('all'), [all, setAll] = useState(false);
+  const mine = pieces.filter(piece => piece.turn), late = pieces.filter(piece => piece.late), reviews = mine.filter(piece => piece.turn === 'review');
+  const heading = reviews.length && reviews.length === mine.length ? tr('Te toca revisar') : tr('Te toca');
+  if (form === 's') return <>
+    <h2>{heading}</h2><div className="gh-big">{mine.length}</div>
+    <p className="gh-say">{pieces.length === 1 ? tr('de 1 pieza') : tr('de {n} piezas', { n: pieces.length })}</p>
+    {late.length > 0 && <p className="gh-end gs-late"><b>{late.length === 1 ? tr('1 va tarde') : tr('{n} van tarde', { n: late.length })}</b></p>}
+  </>;
+  if (form === 'm') {
+    const list = mine.length ? mine : pieces.filter(piece => piece.stage < 4);
+    return <><h2>{mine.length ? heading : tr('Dónde va cada pieza')}</h2>
+      {list.length ? <ul className="gs-list">{list.slice(0, 8).map(piece => <li key={piece.task.id}><button type="button" className="gs-item" onClick={() => onOpen(piece)}>
+        <span><b>{titleOf(piece.task)}</b><small>{tr(STAGES[piece.stage])}</small></span><time data-late={piece.late || undefined}>{pieceText(piece, today)}</time>
+      </button></li>)}</ul> : <p className="gh-say">{tr('Todo está publicado.')}</p>}
+    </>;
   }
-  const { task, kind, section } = focus, meta = FOCUS[kind], Icon = meta.icon, s = status(task, now);
-  const detail = individual ? task.notes : kind === 'review' ? tr("Revísala y apruébala, o pide cambios con indicaciones claras.")
-    : kind === 'assign' ? tr("Elige quién la hace y confirma su fecha límite.")
-    : nextStep(task, true);
-  const who = kind === 'review' && person(task.responsible_id) ? `Entregó ${person(task.responsible_id)}` : null;
-  const rest = counts.mine + counts.reviews + counts.unassigned - 1;
-  return <section className="gw-home-focus" data-kind={kind} aria-labelledby="gw-home-focus">
-    <div className="gw-home-focus-label"><Icon size={17} aria-hidden="true" />{individual ? tr("Siguiente paso") : meta.label}</div>
-    <h2 id="gw-home-focus">{task.title || tr("Sin título")}</h2>
-    <p className="gw-home-focus-meta">{[area(task), who, s.text].filter(Boolean).join(' · ')}</p>
-    {detail && <p>{detail}</p>}
-    <div className="gw-home-focus-actions">
-      <button type="button" onClick={() => onPick(task, section)}>{individual ? tr("Abrir pendiente") : meta.action}<ArrowRight size={16} aria-hidden="true" /></button>
+  const picked = piece => filter === 'mine' ? piece.turn : filter === 'late' ? piece.late : true;
+  const filters = [['all', tr('Todas')], mine.length && ['mine', tr('Me tocan, {n}', { n: mine.length })], late.length && ['late', tr('Van tarde, {n}', { n: late.length })]].filter(Boolean);
+  const shown = all || filter !== 'all' ? pieces : pieces.slice(0, 10);
+  return <>
+    <div className="gs-hd"><h2>{tr('Dónde va cada pieza y quién la tiene')}</h2>
+      {filters.length > 1 && <div className="gs-fil" role="group" aria-label={tr('Resaltar')}>{filters.map(([id, label]) => <button type="button" key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>)}</div>}</div>
+    <div>
+      <div className="gs-row" data-head aria-hidden="true"><span />{STAGES.map(stage => <span key={stage}>{tr(stage)}</span>)}</div>
+      {shown.map(piece => {
+        const { task, stage, turn, late: behind } = piece, who = person(task.responsible_id), own = task.responsible_id === actorId, text = pieceText(piece, today);
+        const face = turn ? { me: true } : !stage && who ? { name: who, me: own } : null;
+        return <button type="button" className="gs-row" key={task.id} data-tone={behind ? 'late' : turn ? 'mine' : undefined} data-dim={!picked(piece) || undefined} onClick={() => onOpen(piece)}
+          aria-label={[titleOf(task), tr(STAGES[stage]), text].join('. ')}>
+          <span className="gs-name"><b>{titleOf(task)}</b><small>{own ? tr('{area}, tuya', { area: piece.area }) : who ? tr('{area}, de {name}', { area: piece.area, name: who }) : piece.area}</small></span>
+          <span className="gs-run" style={{ '--k': stage + 1 }} data-alone={!face || undefined}><span>{text}</span>{face && <Face {...face} />}</span>
+          <span className="gs-seg">{STAGES.map((name, index) => <i key={name} data-on={index <= stage || undefined} />)}<span>{tr(STAGES[stage])}</span></span>
+        </button>;
+      })}
     </div>
-    {!individual && rest > 0 && <p className="gw-home-focus-more">{rest === 1 ? 'Además, te espera 1 cosa más.' : `Además, te esperan ${rest} cosas más.`}</p>}
-  </section>;
+    {shown.length < pieces.length && <button type="button" className="gh-link" onClick={() => setAll(true)}>{tr('Ver las {n} piezas', { n: pieces.length })}</button>}
+  </>;
 }
 
-function Group({ id, icon: Icon, title, rows, total, more, onMore, detail, onOpen, now }) {
-  if (!total) return null;
-  return <section className="gw-home-group" aria-labelledby={`gw-home-${id}`}>
-    <h3 id={`gw-home-${id}`}><Icon size={15} aria-hidden="true" />{title}<span>{total}</span></h3>
-    {rows.length > 0 && <ul>{rows.map(task => {
-      const s = status(task, now);
-      return <li key={task.id}><button type="button" onClick={() => onOpen(task)}>
-        <span className="gw-home-title">{task.title || tr("Sin título")}</span>
-        <span className="gw-home-detail">{detail(task)}</span>
-        <span className="gw-home-due" data-tone={s.tone || undefined}>{s.text}</span>
-      </button></li>;
-    })}</ul>}
-    {total > rows.length && <button type="button" className="gw-home-more" onClick={onMore}>{more}<ArrowRight size={14} aria-hidden="true" /></button>}
-  </section>;
+function loadText(person) {
+  const parts = [person.review && tr('{n} por revisar', { n: person.review }), person.late && (person.late === 1 ? tr('1 va tarde') : tr('{n} van tarde', { n: person.late })), person.doing && tr('{n} en proceso', { n: person.doing })].filter(Boolean);
+  return parts.length ? parts.join(', ') : person.me ? tr('Nada por ahora') : tr('Ya entregó todo: puede tomar algo más');
+}
+function PeopleCard({ form, people, onSection, canTeam }) {
+  const name = person => person.me ? tr('Tú') : person.name;
+  if (form === 's') {
+    const top = people.reduce((best, person) => person.total > (best?.total || 0) ? person : best, null), free = people.find(person => !person.me && !person.total);
+    return <><h2>{tr('Quién tiene más')}</h2><div className="gh-big">{top ? name(top) : '0'}</div><p className="gh-say">{top ? loadText(top) : tr('Nadie tiene pendientes')}</p>
+      {free && <p className="gh-end"><b>{tr('{name} está libre', { name: free.name })}</b></p>}</>;
+  }
+  return <><h2>{tr('Quién tiene qué ahora')}</h2>
+    <ul className="gs-ppl">{people.slice(0, 7).map(person => <li key={person.id}><Face name={person.name} me={person.me} /><b>{name(person)}</b>
+      <div className="gs-load">{['review', 'late', 'doing'].flatMap(kind => Array.from({ length: Math.min(6, person[kind]) }, (_, index) => <i key={kind + index} data-k={kind} />))}<span>{loadText(person)}</span></div></li>)}</ul>
+    {canTeam && people.length > 7 && <button type="button" className="gh-link gh-end" onClick={() => onSection('team')}>{tr('Ver a todo el equipo')}</button>}
+  </>;
+}
+
+function ReleaseCard({ form, project, release }) {
+  const { day, days, today, event, total, published, top } = release;
+  const tally = tr('{n} de {total} publicadas', { n: published, total });
+  if (form === 's') return <><h2>{days < 0 ? tr('Debía salir') : tr('Sale en')}</h2><div className="gh-big">{Math.abs(days)}</div>
+    <p className="gh-say">{days < 0 ? tr('días atrás, {date}', { date: nearDay(day, today) }) : days === 1 ? tr('día, {date}', { date: nearDay(day, today) }) : tr('días, {date}', { date: nearDay(day, today) })}</p>
+    {total > 0 && <p className="gh-end"><b>{tally}</b></p>}</>;
+  const name = event || project.title;
+  const title = event ? days < 0 ? tr('{name} era el {day}', { name, day: dayMonth(day) }) : !days ? tr('{name} es hoy', { name }) : days === 1 ? tr('{name} es mañana', { name }) : tr('{name} es en {n} días', { name, n: days })
+    : days < 0 ? tr('{name} debía salir el {day}', { name, day: dayMonth(day) }) : !days ? tr('{name} sale hoy', { name }) : days === 1 ? tr('{name} sale mañana', { name }) : tr('{name} sale en {n} días', { name, n: days });
+  const text = !total ? tr('Todavía no hay piezas.') : published === total ? tr('Todo está publicado.') : [
+    !published ? tr('Todavía no hay piezas publicadas.') : published === 1 ? tr('Una de {total} ya está publicada.', { total }) : tr('{n} de {total} ya están publicadas.', { n: published, total }),
+    top?.stage === 3 ? top.task.final_approved_by ? tr('La más avanzada ya está aprobada: falta publicarla.') : top.turn === 'review' ? tr('La más avanzada sólo necesita tu aprobación final.') : tr('La más avanzada sólo espera la aprobación final.')
+      : top?.stage === 2 ? tr('La más avanzada está en QA.') : top?.stage === 1 ? tr('La más avanzada está en revisión de su área.') : null].filter(Boolean).join(' ');
+  // Un trazo por día; si falta mucho, uno por semana.
+  const step = days > 45 ? 7 : 1, bars = days > 0 ? Math.ceil(days / step) + 1 : 0;
+  return <><h2>{title}</h2><p className="gh-say">{text}</p>
+    {bars > 0 && <div className="gs-time"><div className="gs-cal" aria-hidden="true">{Array.from({ length: bars }, (_, index) => <i key={index} data-k={!index ? 'today' : index === bars - 1 ? 'goal' : undefined} />)}</div>
+      <div className="gs-ends"><span>{tr('hoy')}, {nearDay(today, today - 2)}</span><span>{longDay(day).replace(',', '')}</span></div></div>}
+  </>;
+}
+
+function UpcomingCard({ form, rows, today, area, actorId, onOpen, onCalendar }) {
+  if (!rows.length) return <><h2>{tr('Lo que viene')}</h2><p className="gh-say">{tr('No hay entregas de hoy en adelante.')}</p></>;
+  if (form === 's') return <><h2>{tr('Lo que viene')}</h2><div className="gh-big">{nearDay(dueDay(rows[0]), today)}</div><p className="gh-end"><b>{titleOf(rows[0])}</b></p></>;
+  return <><h2>{tr('Lo que viene')}</h2>
+    <ul className="gs-list">{rows.slice(0, 6).map(task => <li key={task.id}><button type="button" className="gs-item" onClick={() => onOpen(task)}>
+      <span><b>{titleOf(task)}</b><small>{[task.responsible_id === actorId && tr('Tuya'), area(task)].filter(Boolean).join(', ')}</small></span><time>{nearDay(dueDay(task), today)}</time></button></li>)}</ul>
+    {onCalendar && <button type="button" className="gh-link gh-end" onClick={onCalendar}>{tr('Ver el calendario')}</button>}
+  </>;
+}
+
+// La frase, su explicación y el botón principal.
+function openingText({ opening, data, project, person, today, recommended }) {
+  const { kind, piece, late, counts, next } = opening, task = piece?.task, name = task && titleOf(task);
+  const also = counts.reviews === 1 ? tr('Además, una entrega espera tu revisión.') : counts.reviews ? tr('Además, {n} entregas esperan tu revisión.', { n: countWord(counts.reviews) }) : null;
+  const when = piece?.due == null ? null : piece.due === today ? tr('Se entrega hoy.') : piece.due === today + 1 ? tr('Se entrega mañana.') : tr('Se entrega el {day}.', { day: longDay(piece.due) });
+  const join = (...parts) => parts.filter(Boolean).join(' ');
+  if (kind === 'review') {
+    const first = counts.reviews === 1 ? tr('{name} espera tu revisión', { name }) : tr('{n} entregas esperan tu revisión', { n: upper(countWord(counts.reviews)) });
+    const second = late.length === 1 ? tr('otra va tarde') : late.length ? tr('{n} van tarde', { n: countWord(late.length) }) : null;
+    const sent = submittedAt(task, data), who = person(task.responsible_id), ago = sent ? today - calendarDay(sent) : null;
+    const wait = piece.waited == null ? null : !piece.waited ? tr('llegó hoy') : piece.waited === 1 ? tr('lleva 1 día contigo') : tr('lleva {n} días contigo', { n: piece.waited });
+    return { title: second ? tr('{a} y {b}.', { a: first, b: second }) : `${first}.`, action: name.length <= 34 ? tr('Revisar {name}', { name }) : tr('Revisarla ahora'),
+      sub: counts.reviews === 1 ? who && ago != null ? !ago ? tr('La entregó {name} hoy.', { name: who }) : ago === 1 ? tr('La entregó {name} ayer.', { name: who }) : tr('La entregó {name} hace {n} días.', { name: who, n: ago }) : tr('Apruébala o pide cambios con indicaciones claras.')
+        : wait ? piece.waited ? tr('Empieza por {name}: {wait} y es la que más ha esperado.', { name, wait }) : tr('Empieza por {name}: {wait}.', { name, wait }) : tr('Empieza por {name}.', { name }) };
+  }
+  if (kind === 'team') return { title: late.length === 1 ? tr('{name} va tarde.', { name }) : tr('{n} entregas van tarde.', { n: upper(countWord(late.length)) }), action: tr('Ver la entrega'),
+    sub: late.length === 1 ? [person(task.responsible_id) && tr('La tiene {name}.', { name: person(task.responsible_id) }), piece.over > 0 && `${lateText(piece.over)}.`].filter(Boolean).join(' ') : tr('La más atrasada es {name}: {wait}.', { name, wait: lateText(piece.over).toLowerCase() }) };
+  if (kind === 'fix') return { title: task.qa_blocked ? tr('QA detuvo {name}.', { name }) : tr('Te pidieron cambios en {name}.', { name }), action: tr('Abrir y corregir'), sub: join(when, also) };
+  if (kind === 'late') return { title: !piece.over ? tr('{name} venció hoy.', { name }) : piece.over === 1 ? tr('{name} va 1 día tarde.', { name }) : tr('{name} va {n} días tarde.', { name, n: piece.over }), action: tr('Abrir la entrega'), sub: join(tr(nextStep(task, true)), also) };
+  if (kind === 'assign') return { title: counts.unassigned === 1 ? tr('{name} todavía no tiene a nadie.', { name }) : tr('{n} entregas todavía no tienen a nadie.', { n: upper(countWord(counts.unassigned)) }), action: tr('Asignar {name}', { name }), sub: join(counts.unassigned > 1 && tr('Empieza por {name}.', { name }), when) };
+  if (kind === 'calm') return { title: tr('Nada te espera en {name}.', { name: project.title }), action: recommended && recommended !== 'home' ? tr('Ir a {name}', { name: tr(EDITION_SECTIONS[recommended]) }) : null,
+    sub: next ? tr('Lo que viene: {name}, {day}.', { name: titleOf(next), day: nearDay(dueDay(next), today) }) : tr('Puedes consultar lo que el equipo ya preparó.') };
+  return { title: piece.due == null || piece.due < today ? tr('Lo que sigue: {what}.', { what: name }) : piece.due === today ? tr('Hoy entregas {name}.', { name }) : piece.due === today + 1 ? tr('Mañana entregas {name}.', { name }) : tr('Entregas {name} el {day}.', { name, day: longDay(piece.due) }),
+    action: tr('Abrir la entrega'), sub: join(tr(nextStep(task, true)), also) };
+}
+
+function StudioOpen({ project, data, opening, actorId, today, now, person, recommended, canCreate, onPick, onSection, onRemind }) {
+  const [writing, setWriting] = useState(false), [text, setText] = useState(''), [sending, setSending] = useState(false), [note, setNote] = useState('');
+  const copy = openingText({ opening, data, project, person, today, recommended });
+  const targets = onRemind ? toRemind({ late: opening.late, data, actorId, now }) : [];
+  const names = [...new Set(targets.map(piece => person(piece.task.responsible_id)).filter(Boolean))];
+  const list = names.length > 1 ? tr('{a} y {b}', { a: names.slice(0, -1).join(', '), b: names.at(-1) }) : names[0] || tr('quien la tiene');
+  async function send(event) {
+    event.preventDefault();
+    if (sending || !text.trim()) return;
+    setSending(true); setNote('');
+    let sent = 0;
+    for (const { task } of targets) if (await onRemind(task, text.trim())) sent++;
+    setSending(false);
+    if (sent === targets.length) { setWriting(false); setNote(tr('Listo. Se lo mandaste a {list}.', { list })); } else setNote(tr('No se pudo mandar todo. Vuelve a intentarlo.'));
+  }
+  return <HomeOpen when={`${project.title}, ${longDay(today).replace(',', '')}`} title={copy.title} sub={copy.sub}>
+    {!writing && <div className="gh-acts">
+      {copy.action && <button type="button" className="gh-btn" onClick={() => opening.piece ? onPick(opening.piece.task, opening.section) : onSection(recommended)}>{copy.action}</button>}
+      {targets.length > 0 && <button type="button" className="gh-btn" data-alt onClick={() => { setText(tr('Hola, ¿cómo vas con esta entrega? Si algo te detiene, dime y lo vemos.')); setNote(''); setWriting(true); }}>{targets.length === 1 ? tr('Recordarle a {name}', { name: list }) : tr('Recordarles a los que van tarde')}</button>}
+      {canCreate && <button type="button" className="gh-btn" data-alt onClick={() => onSection('assignments')}><Plus size={16} aria-hidden="true" />{tr('Nuevo trabajo')}</button>}
+    </div>}
+    {writing && <form className="gs-remind" onSubmit={send}>
+      <label>{targets.length === 1 ? tr('Le llega a {list} en la conversación de su entrega.', { list }) : tr('Les llega a {list} en la conversación de cada entrega.', { list })}
+        <textarea value={text} maxLength={600} onChange={event => setText(event.target.value)} autoFocus /></label>
+      <div className="gh-acts"><button type="submit" className="gh-btn" disabled={sending || !text.trim() || !targets.length}><Send size={15} aria-hidden="true" />{sending ? tr('Enviando…') : tr('Enviar')}</button>
+        <button type="button" className="gh-btn" data-alt disabled={sending} onClick={() => setWriting(false)}>{tr('Cancelar')}</button></div>
+    </form>}
+    <p className="gs-done" role="status" hidden={!note}>{note}</p>
+  </HomeOpen>;
 }
 
 // Widgets del inicio y su lugar al empezar. El acomodo vale para todas las producciones y se guarda en este dispositivo.
 const STUDIO_DESK = {
-  focus: { label: 'Lo que más urge', w: 14, h: 8, minW: 8, minH: 5 },
-  upcoming: { label: 'Lo que viene', w: 10, h: 10, minW: 6, minH: 4 },
-  pending: { label: 'Pendiente', w: 14, h: 11, minW: 6, minH: 4 },
-  progress: { label: 'Cómo va la producción', w: 10, h: 9, minW: 6, minH: 4 }
+  board: { label: 'Dónde va cada pieza', w: 24, h: 14, minW: 5, minH: 5 },
+  people: { label: 'Quién tiene qué', w: 12, h: 8, minW: 5, minH: 5 },
+  release: { label: 'Fecha de salida', w: 12, h: 8, minW: 5, minH: 5 },
+  upcoming: { label: 'Lo que viene', w: 12, h: 8, minW: 5, minH: 5 }
 };
-const STUDIO_START = Object.keys(STUDIO_DESK).map(id => ({ id }));
 
 function useStudioLayout(actorId) {
   const key = `gba-workspace-studio-home:${actorId || ''}`;
-  const read = () => { try { const saved = JSON.parse(globalThis.localStorage?.getItem(key) || 'null'); return Array.isArray(saved) ? saved.filter(item => STUDIO_DESK[item?.id]) : null; } catch { return null; } };
+  // Un acomodo del inicio anterior (con widgets que ya no existen) empieza de nuevo.
+  const read = () => { try { const saved = JSON.parse(globalThis.localStorage?.getItem(key) || 'null'); return Array.isArray(saved) && saved.every(item => STUDIO_DESK[item?.id]) ? saved : null; } catch { return null; } };
   const [state, setState] = useState(() => ({ key, layout: read() }));
   const layout = state.key === key ? state.layout : read();
   return [layout, next => {
@@ -106,87 +198,32 @@ function useStudioLayout(actorId) {
   }];
 }
 
-export default function ProductionHome({ project, data, actorId, sections, recommended, onSection, onPick, now = new Date(), individual, children }) {
-  const summary = homeSummary(data, project.id, actorId);
-  const has = id => sections.includes(id);
-  const visible = { mine: has('work') ? summary.mine : { total: 0, rows: [] }, reviews: has('reviews') ? summary.reviews : { total: 0, rows: [] }, unassigned: has('assignments') ? summary.unassigned : { total: 0, rows: [] }, upcoming: summary.upcoming };
-  const focus = homeFocus(visible, now);
-  const without = list => list.rows.filter(task => task.id !== focus?.task.id);
-  const area = task => (data.areas || []).find(item => item.id === task.area_id)?.name;
+export default function ProductionHome({ project, data, actorId, sections, recommended, onSection, onPick, onRemind, now = new Date() }) {
+  const has = id => sections.includes(id), today = calendarDay(now), coordinates = has('team') || has('assignments');
   const person = id => (data.members || []).find(member => member.user_id === id)?.display_name;
-  const noun = individual ? 'obra' : productionNoun(project);
-  const coordinates = has('team') || has('assignments');
-  const progress = coordinates ? homeProgress(data, project.id, now) : null;
-  const guide = sections.filter(id => id !== 'home');
-  const upcoming = without(summary.upcoming).slice(0, 5);
-  const shownInAgenda = individual ? new Set(upcoming.map(task => task.id)) : new Set();
-  const alsoPending = without(visible.mine).filter(task => !shownInAgenda.has(task.id));
-  const remaining = visible.mine.total - (focus?.section === 'work' ? 1 : 0) - shownInAgenda.size;
-  const lists = [
-    { id: 'mine', icon: PenLine, title: individual ? tr("Por hacer") : tr("Te toca"), rows: alsoPending, total: remaining, more: `Ver todo en Mi trabajo`, section: 'work', detail: task => individual ? task.notes : nextStep(task, true) },
-    { id: 'reviews', icon: ClipboardCheck, title: tr("Espera tu revisión"), rows: without(visible.reviews), total: visible.reviews.total - (focus?.section === 'reviews' ? 1 : 0), more: tr("Ver todo en Revisión"), section: 'reviews', detail: task => [area(task), person(task.responsible_id) && `entregó ${person(task.responsible_id)}`].filter(Boolean).join(' · ') },
-    { id: 'unassigned', icon: UserPlus, title: tr("Sin persona asignada"), rows: without(visible.unassigned), total: visible.unassigned.total - (focus?.section === 'assignments' ? 1 : 0), more: tr("Ver todo en Asignaciones"), section: 'assignments', detail: task => area(task) || tr("Sin área") }
-  ].filter(list => list.total > 0);
-  const ends = project.ends_at ? `Cierra ${deadlineDate(project.ends_at)} (${relativeDate(project.ends_at, now)})` : null;
-
-  const wide = useWideDesk();
+  const area = task => (data.areas || []).find(item => item.id === task.area_id)?.name;
+  const pieces = studioPieces({ data, projectId: project.id, actorId, sections, now });
+  const opening = studioOpening({ data, projectId: project.id, actorId, sections, coordinates, pieces, now });
+  const people = coordinates ? studioPeople({ data, pieces, actorId }) : [], release = studioRelease({ project, data, pieces, now });
+  const soon = pieces.filter(piece => !piece.stage && piece.due != null && !piece.late).sort((a, b) => a.due - b.due).map(piece => piece.task);
+  const open = piece => onPick(piece.task, { review: 'reviews', work: 'work', assign: 'assignments' }[piece.turn]);
   const [layout, saveLayout] = useStudioLayout(actorId);
-  const desk = { ...STUDIO_DESK, progress: { ...STUDIO_DESK.progress, label: `Cómo va la ${noun}` } };
-  const available = Object.keys(desk).filter(id => id === 'pending' ? lists.length > 0 : id === 'progress' ? progress?.total > 0 : true);
+  const available = Object.keys(STUDIO_DESK).filter(id => id === 'board' ? pieces.length > 0 : id === 'people' ? people.length > 1 : id === 'release' ? Boolean(release) : true);
+  const start = Object.keys(STUDIO_DESK).filter(id => id !== 'upcoming' || !available.includes('people') || !available.includes('release')).map(id => ({ id }));
   const widgets = {
-    focus: () => <Focus focus={focus} area={area} person={person} noun={noun} now={now} recommended={recommended} onPick={onPick} onSection={onSection} individual={individual}
-        counts={{ canWork: has('work') || has('reviews') || has('assignments'), mine: visible.mine.total, reviews: visible.reviews.total, unassigned: visible.unassigned.total }} />,
-    upcoming: () => <section className="gw-home-card gw-home-agenda" aria-labelledby="gw-home-upcoming">
-      <div className="gw-home-card-head"><h2 id="gw-home-upcoming"><CalendarDays size={17} aria-hidden="true" />{tr("Lo que viene")}</h2>
-        {has('calendar') && <button type="button" className="gw-home-link" onClick={() => onSection('calendar')}>{tr("Calendario")}<ArrowRight size={14} aria-hidden="true" /></button>}</div>
-      {upcoming.length ? <ul>{upcoming.map(task => {
-        const s = deadlineStatus(task, now), mine = task.responsible_id === actorId;
-        return <li key={task.id}><button type="button" onClick={() => onPick(task)}>
-          <DateTile value={task.due_at} tone={s.tone} />
-          <span className="gw-home-agenda-copy"><strong>{task.title || tr("Sin título")}{mine && !individual && <small>{tr("Tú")}</small>}</strong>
-            <span data-tone={s.tone || undefined}>{[relativeDate(task.due_at, now).replace(/^./, c => c.toUpperCase()), area(task)].filter(Boolean).join(' · ')}</span></span>
-        </button></li>;
-      })}</ul> : <p className="gw-home-empty">{summary.upcoming.total ? tr("No hay más fechas límite pendientes.") : tr("No hay fechas límite pendientes.")}</p>}
-    </section>,
-    pending: () => <section className="gw-home-card" aria-labelledby="gw-home-list">
-      <div className="gw-home-card-head"><h2 id="gw-home-list"><ListChecks size={17} aria-hidden="true" />{focus ? tr("También pendiente") : tr("Pendiente")}</h2></div>
-      {lists.map(list => <Group key={list.id} {...list} now={now} onOpen={task => onPick(task, list.section)} onMore={() => onSection(list.section)} />)}
-    </section>,
-    progress: () => <section className="gw-home-card gw-home-progress" aria-labelledby="gw-home-progress">
-      <div className="gw-home-card-head"><h2 id="gw-home-progress"><Compass size={17} aria-hidden="true" />Cómo va la {noun}</h2>
-        {has('team') && <button type="button" className="gw-home-link" onClick={() => onSection('team')}>{tr("Equipo")}<ArrowRight size={14} aria-hidden="true" /></button>}</div>
-      <p className="gw-home-progress-total"><strong>{progress.delivered}</strong> de {plural(progress.total, 'entrega', 'entregas')} ya se entregaron</p>
-      <div className="gw-home-bar" role="img" aria-label={`${progress.delivered} de ${progress.total} entregadas`}><span style={{ width: `${Math.round(progress.delivered / progress.total * 100)}%` }} /></div>
-      <ul className="gw-home-facts">
-        <li><strong>{progress.inReview}</strong>en revisión</li>
-        <li><strong>{progress.published}</strong>{progress.published === 1 ? 'publicada' : 'publicadas'}</li>
-        <li data-tone={progress.late ? 'late' : undefined}><strong>{progress.late}</strong>{progress.late === 1 ? 'vencida' : 'vencidas'}</li>
-        <li data-tone={progress.unassigned ? 'soon' : undefined}><strong>{progress.unassigned}</strong>sin asignar</li>
-      </ul>
-    </section>
+    board: { forms: ['s', 'm', 'l'], narrow: 'l', render: form => <BoardCard form={form} pieces={pieces} person={person} today={today} actorId={actorId} onOpen={open} /> },
+    people: { render: form => <PeopleCard form={form} people={people} canTeam={has('team')} onSection={onSection} /> },
+    release: { render: form => <ReleaseCard form={form} project={project} release={release} /> },
+    upcoming: { optional: !start.some(item => item.id === 'upcoming'), render: form => <UpcomingCard form={form} rows={soon} today={today} area={area} actorId={actorId} onOpen={task => onPick(task)} onCalendar={has('calendar') ? () => onSection('calendar') : null} /> }
   };
-
-  return <section className="gw-wk gw-home" aria-label={`Inicio de la ${noun}`}>
-    <div className="gw-wk-head gw-home-head"><div><h1>{project.title}</h1>
-      <p>{[individual?.label || PRODUCTION_KINDS[productionKind(project)], today.format(now).replace(/^./, c => c.toUpperCase()), ends].filter(Boolean).join(' · ')}</p></div>
-      {(individual || has('assignments')) && <button type="button" className="gw-home-start" onClick={individual?.onAddWork ?? (() => onSection('assignments'))}><Plus size={15} aria-hidden="true" />{individual ? tr("Nuevo pendiente") : tr("Nuevo trabajo")}</button>}
-    </div>
-
-    {wide ? <DeskBoard layout={arrangeDesk(layout, desk, available, STUDIO_START)} rules={desk} available={available} render={widgets}
-      onChange={next => saveLayout(keepHidden(next, layout, available, STUDIO_START))} onReset={() => saveLayout(null)} />
-      : <div className="gw-home-top">{widgets.focus()}{widgets.upcoming()}</div>}
-
-    {children}
-    {!wide && (lists.length > 0 || progress?.total > 0) && <div className="gw-home-bottom" data-single={!progress?.total || !lists.length ? 'true' : undefined}>
-      {lists.length > 0 && widgets.pending()}
-      {progress?.total > 0 && widgets.progress()}
-    </div>}
-
-    {!individual && guide.length > 0 && <details className="gw-home-guide" open={!focus && !summary.upcoming.total}>
-      <summary>¿Dónde está cada cosa en esta {noun}?</summary>
-      <ul>{guide.map(id => <li key={id}><button type="button" onClick={() => onSection(id)}>
-        <strong>{EDITION_SECTIONS[id]}{id === recommended && <small>{tr("Empieza aquí")}</small>}</strong><span>{SECTION_GUIDE[id]}</span>
-      </button></li>)}</ul>
+  const guide = sections.filter(id => id !== 'home');
+  return <div className="gh gs">
+    <StudioOpen project={project} data={data} opening={opening} actorId={actorId} today={today} now={now} person={person} recommended={recommended} canCreate={has('assignments')} onPick={onPick} onSection={onSection} onRemind={onRemind} />
+    <HomeDesk widgets={widgets} rules={STUDIO_DESK} available={available} natural={!layout} layout={arrangeDesk(layout, STUDIO_DESK, available, start)}
+      onChange={next => saveLayout(keepHidden(next, layout, available, start))} onReset={() => saveLayout(null)} />
+    {guide.length > 0 && <details className="gs-guide" open={!pieces.length}>
+      <summary>{tr('¿Dónde está cada cosa?')}</summary>
+      <ul>{guide.map(id => <li key={id}><button type="button" onClick={() => onSection(id)}><strong>{tr(EDITION_SECTIONS[id])} <ArrowRight size={13} aria-hidden="true" /></strong><span>{tr(SECTION_GUIDE[id])}</span></button></li>)}</ul>
     </details>}
-  </section>;
+  </div>;
 }

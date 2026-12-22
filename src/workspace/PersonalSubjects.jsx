@@ -88,27 +88,6 @@ export function WeekSchedule({ subjects, today, onOpen }) {
   </div>;
 }
 
-// Inicio: las clases de hoy, con la que sigue marcada.
-// limit: en un widget chico sólo la que está pasando o la que sigue; empty: el widget se queda con un aviso.
-export function TodayClasses({ subjects, today, now = new Date(), label = 'Materias', limit = 0, empty = '', onOpen }) {
-  const classes = classesOn(subjects, today);
-  if (!classes.length) return empty ? <section className="gw-edu-card gw-ps-today-classes" aria-labelledby="gw-ps-today-classes"><div className="gw-edu-card-heading"><h2 id="gw-ps-today-classes"><Clock size={18} aria-hidden="true" />{tr("Hoy")}</h2></div><p className="gw-edu-empty">{empty}</p></section> : null;
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
-  const current = minutes(parts);
-  const next = classes.find(item => minutes(item.end) > current);
-  return <section className="gw-edu-card gw-ps-today-classes" aria-labelledby="gw-ps-today-classes">
-    <div className="gw-edu-card-heading"><h2 id="gw-ps-today-classes"><Clock size={18} aria-hidden="true" />{classes.every(item => kindOf(item.subject) === 'materia') ? tr("Hoy tienes clase") : tr("Hoy")}</h2><button type="button" className="gw-edu-text-button" onClick={() => onOpen()}>{label}<ArrowRight size={15} aria-hidden="true" /></button></div>
-    <ul>{(limit ? classes.filter(item => minutes(item.end) > current).slice(0, limit) : classes).map(item => {
-      const state = minutes(item.end) <= current ? 'past' : minutes(item.start) <= current ? 'now' : item === next ? 'next' : undefined;
-      return <li key={`${item.subject.id}-${item.start}`} data-state={state} style={subjectStyle(item.subject.color)}>
-        <time>{hour(item.start)}</time><span><strong>{item.subject.name}</strong><small>{[state === 'now' ? tr("Ahora") : state === 'next' ? tr("Sigue") : null, `hasta ${hour(item.end)}`, item.subject.room].filter(Boolean).join(' · ')}</small></span>
-      </li>;
-    })}</ul>
-    {limit > 0 && !classes.some(item => minutes(item.end) > current) && <p className="gw-edu-empty">{tr("Terminaste por hoy.")}</p>}
-    {limit > 0 && classes.filter(item => minutes(item.end) > current).length > limit && <p className="gw-ps-widget-more">y {classes.filter(item => minutes(item.end) > current).length - limit} más hoy</p>}
-  </section>;
-}
-
 export function SubjectsSection({ subjects, tasks, today, busy, editing, onEdit: setEditing, onCreate, onUpdate, onDelete, onTasks, school = true }) {
   // editing: null | 'new' | materia
   const groups = useMemo(() => areasByKind(subjects), [subjects]);

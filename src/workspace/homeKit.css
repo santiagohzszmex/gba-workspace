@@ -1,0 +1,67 @@
+/* Inicio de los tres espacios. Los colores salen de estas variables; la obra de un artista las cambia. */
+.gh { --ground: #f6f5f4; --panel: #fff; --ink: #2a2726; --mute: #6b6664; --line: #dfddda; --soft: #f1efec; --lit: var(--g-brand, #4a3fbf); --onlit: #fff; --edge: #e4e1dd; --rim: #cfcbc7; --late: #a8480f;
+  margin: 0 calc(-1 * var(--gw-bleed-r, 0px)) -24px calc(-1 * var(--gw-bleed-l, 0px)); padding: clamp(24px, 3.4vw, 44px) var(--gw-edge-r, 24px) 72px var(--gw-edge-l, 24px);
+  min-height: calc(100vh - 112px); box-sizing: border-box; background: var(--ground); color: var(--ink); font-size: 15px; line-height: 1.5; }
+/* El inicio llega de orilla a orilla: el margen lo pone .gh. */
+.gw .gw-main > .gw-personal-space[data-home] { max-width: none; padding: 0; }
+.gh > * { max-width: 1240px; margin-left: auto; margin-right: auto; }
+.gh * { min-width: 0; }
+.gw .gh :is(p, ul, ol, h1, h2, h3) { margin: 0; padding: 0; }
+.gw .gh :is(ul, ol) { list-style: none; }
+.gw .gh button { font: inherit; }
+.gw.gw-editions .gh :is(button, [tabindex]):focus-visible { outline: 2px solid var(--lit); outline-offset: 2px; }
+
+/* La frase de arriba */
+.gw .gh .gh-open { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 40px; align-items: end; margin-bottom: clamp(22px, 2.6vw, 34px); padding: 0; border: 0; background: none; }
+.gw .gh .gh-when { margin-bottom: 8px; font-size: 14px; color: var(--mute); }
+.gw .gh .gh-when::first-letter { text-transform: uppercase; }
+.gw .gh .gh-open h1 { max-width: 21em; font-size: clamp(29px, 3.7vw, 46px); line-height: 1.08; letter-spacing: -.034em; font-weight: 650; color: var(--ink); text-wrap: balance; overflow-wrap: anywhere; }
+.gw .gh .gh-sub { max-width: 56ch; margin-top: 12px; font-size: 17px; color: var(--mute); text-wrap: pretty; }
+.gh-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.gw.gw-editions .gh-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 17px; border: 0; border-radius: 9px; background: var(--lit); color: var(--onlit); font-size: 15px; font-weight: 600; cursor: pointer; }
+.gw.gw-editions .gh-btn[data-alt] { background: transparent; box-shadow: inset 0 0 0 1px var(--rim); color: var(--ink); }
+.gw.gw-editions .gh-btn:hover:not(:disabled) { filter: brightness(.94); }
+.gw.gw-editions .gh-btn[data-alt]:hover:not(:disabled) { filter: none; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+
+/* Tarjetas */
+.gh-card { min-width: 0; border-radius: 14px; background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--edge); overflow: hidden; }
+.gh-in { display: flex; flex-direction: column; gap: 14px; height: 100%; padding: 20px 22px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--rim) transparent; }
+.gw .gh .gh-card h2 { font-size: 15px; font-weight: 650; letter-spacing: -.01em; line-height: 1.35; color: var(--ink); }
+.gw .gh .gh-card h2 + .gh-say { margin-top: -10px; }
+/* El color del texto lo pone la tarjeta. */
+.gw .gh .gh-card :is(p:not(.gh-say), p b) { color: inherit; }
+.gw .gh .gh-say { font-size: 14px; color: var(--mute); }
+.gh-big { font-size: 44px; line-height: 1; font-weight: 650; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.gh-end { margin-top: auto !important; }
+.gw.gw-editions .gh-link { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; min-width: 0; padding: 0; border: 0; background: none; color: var(--lit); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+.gw.gw-editions .gh-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.gw.gw-editions .gh-plain { display: block; width: 100%; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.gh-rows li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--line); line-height: 1.35; }
+.gh-rows li:first-child { padding-top: 0; border: 0; }
+.gh-rows time { font-size: 14px; color: var(--mute); }
+.gh-rows b { font-weight: 600; overflow-wrap: anywhere; }
+.gh-rows small { display: block; font-size: 13px; color: var(--mute); }
+
+/* En computadora: escritorio libre. En el celular: fijo, los chicos de dos en dos. */
+.gh .gw-desk { --desk-accent: var(--lit); gap: 10px; }
+.gh .gw-desk-body { overflow: hidden; border-radius: 14px; }
+.gw .gh .gw-desk-body > .gh-card { flex: 1 1 0; min-height: 0; container: wd / size; }
+.gh .gw-desk[data-editing] .gh-in { overflow: hidden; }
+.gh .gw-desk[data-editing] .gw-desk-board { background-image: radial-gradient(circle, var(--rim) 1.2px, transparent 1.4px); }
+.gw .gh .gw-desk-bar .gw-desk-done, .gw .gh .gw-desk-bar .gw-desk-done:hover:not(:disabled) { color: var(--onlit); }
+/* Al medir no hay animación: si no, se mediría a medio camino. */
+.gh .gw-desk-board[data-measure] .gw-desk-widget { height: auto !important; transition: none !important; }
+.gw .gh .gw-desk-board[data-measure] .gh-card { container-type: normal; flex: none; }
+.gh .gw-desk-board[data-measure] .gh-in { height: auto; }
+.gh-fixed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.gh-fixed > .gh-card { grid-column: span 2; }
+.gh-fixed > .gh-card[data-form=s] { grid-column: span 1; min-height: 166px; }
+
+@media (max-width: 760px) {
+  .gh { padding-top: 24px; padding-bottom: 130px; }
+  .gw .gh .gh-open { grid-template-columns: minmax(0, 1fr); }
+  .gw .gh .gh-sub { font-size: 16px; }
+  .gh-in { padding: 18px 16px; }
+  .gh-big { font-size: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .gh, .gh * { animation: none !important; transition: none !important; } }

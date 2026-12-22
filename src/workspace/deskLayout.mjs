@@ -76,6 +76,18 @@ const widen = list => list.reduce((all, item) => {
   return all.map(other => other.id === item.id ? { ...item, w } : other);
 }, list);
 
+// El acomodo original se ajusta a lo que hay que enseñar: cada fila mide lo que pide su widget más alto.
+export function stretchRows(list, heights, least = 7) {
+  const done = {};
+  let y = 0;
+  for (const row of [...new Set(list.map(item => item.y))].sort((a, b) => a - b)) {
+    const items = list.filter(item => item.y === row), h = Math.min(40, Math.max(least, ...items.map(item => heights[item.id] || item.h)));
+    for (const item of items) done[item.id] = { ...item, y, h };
+    y += h;
+  }
+  return list.map(item => done[item.id]);
+}
+
 // Lo que se ve: lo guardado (sólo lo que hoy tiene algo que mostrar) o, si nunca se ha personalizado, el acomodo inicial.
 // Lo guardado sin lugar (apareció después) va al final, para no mover nada de lo que la persona acomodó.
 export function arrangeDesk(saved, rules, available, initial) {

@@ -69,7 +69,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   const studentApi = useMemo(() => {
     let storage;
     try { storage = window.localStorage; } catch { /* La demo también funciona en memoria. */ }
-    return demoPersonalSpaceApi(storage, 'gba-workspace-personal-demo-3', () => personalDemoSeed(todayIso()));
+    return demoPersonalSpaceApi(storage, 'gba-workspace-personal-demo-4', () => personalDemoSeed(todayIso()));
   }, []);
 
   async function load() {
@@ -199,11 +199,6 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
     setDocId('');
     await commit(current => ({ ...current, documents: current.documents.filter(row => row.id !== item.id) }), tr('Documento quitado.'));
   }
-  function openStop(stop) {
-    if (stop.type === 'task') { setSection('work'); setTaskId(stop.id); }
-    else if (stop.type === 'document') { setSection('library'); setDocId(stop.id); }
-    else setSection('library');
-  }
   async function saveIdentity(changes, cover) {
     const coverId = cover ? crypto.randomUUID() : undefined;
     const before = project.concept;
@@ -224,6 +219,11 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   async function removeDecision(decision) {
     if (await commit(current => ({ ...current, decisions: current.decisions.filter(item => item.id !== decision.id) }), tr('Decisión quitada.')))
       setUndo(() => () => commit(current => ({ ...current, decisions: [...(current.decisions || []), decision] }), tr('Decisión restaurada.')));
+  }
+  async function saveComments(version, comments, removed) {
+    const before = version.comments || [];
+    if (await commit(patch('versions', version.id, { comments }), removed ? tr('Comentario quitado.') : '', undefined, { quiet: !removed }) && removed)
+      setUndo(() => () => commit(patch('versions', version.id, { comments: before }), tr('Comentario restaurado.')));
   }
   async function createProject(event) {
     event.preventDefault();
@@ -299,16 +299,16 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
           <input id="ar-new-production" name="title" maxLength={100} autoFocus required placeholder={tr('Próximo sencillo')} />
           <button type="button" className="ar-secondary" onClick={() => setCreating(false)}>{tr('Cancelar')}</button><button type="submit" className="ar-primary" disabled={busy}>{tr('Crear')}</button></form>}
         <SectionBar label={tr('Secciones de la producción')} sections={SECTIONS.map(([id, label]) => [id, tr(label)])} current={section} onSelect={openSection} onSettings={() => setDialog('settings')} />
-        <main className="ar-main" id="workspace-edition-panel" role="tabpanel" aria-labelledby={`workspace-edition-${project.id}`}>
+        <main className="ar-main" data-home={section === 'home' || undefined} id="workspace-edition-panel" role="tabpanel" aria-labelledby={`workspace-edition-${project.id}`}>
           {screen === 'closed' && <p className="ar-closed-banner">{tr('Producción cerrada')} {project.closedAt && tr('el {date}', { date: new Date(project.closedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) })}. {tr('Todo su material sigue aquí.')}
             <button type="button" className="ar-text-button" onClick={() => commit(patch('projects', project.id, { closedAt: null }), tr('«{title}» volvió a Producciones.', { title: project.title })).then(() => go('productions', project.id))}>{tr('Reabrir')}</button></p>}
-          {section === 'home' && <ArtistProductionHome space={space} project={project} busy={busy} looseCount={loose.length}
+          {section === 'home' && <ArtistProductionHome space={space} project={project} busy={busy}
             asking={asking?.kind === 'concept' && asking.projectId === project.id ? asking : null} onDecision={saveDecision} onSkipDecision={() => setAsking(null)} onEditDecision={editDecision} onRemoveDecision={removeDecision}
             onLayout={next => commit(current => ({ ...current, homeLayout: next }), '', undefined, { quiet: true })}
             onIdentity={saveIdentity} onNote={note => commit(patch('projects', project.id, { resumeNote: note }), tr('Nota guardada.'))}
-            onOpenStop={openStop} onToggleTask={toggleTask} onSection={openSection} onOpenTask={task => { setSection('work'); setTaskId(task.id); }}
+            onToggleTask={toggleTask} onSection={openSection} onOpenTask={task => { setSection('work'); setTaskId(task.id); }}
             onOpenDocument={item => { setSection('library'); setDocId(item.id); }} onNewDocument={newDocument}
-            onCapture={() => document.querySelector('.ar-idea-button')?.click()} onDownload={download} onOpenIdeas={filter => { setIdeasFilter(filter || 'all'); go('ideas'); }} />}
+            onCapture={() => document.querySelector('.ar-idea-button')?.click()} onAssign={assignIdea} onComments={saveComments} onOpenIdeas={filter => { setIdeasFilter(filter || 'all'); go('ideas'); }} />}
           {section === 'work' && <WorkView space={space} project={project} busy={busy} onAdd={addTask} onSave={saveTask} onDelete={deleteTask} onToggle={toggleTask} />}
           {section === 'library' && <LibraryView space={space} project={project} busy={busy} docId={docId} onOpenDocument={item => setDocId(item.id)} onNewDocument={newDocument}
               onDeleteDocument={deleteDocument} onDocumentChange={(item, changes) => {
@@ -325,11 +325,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
                 if (await commit(patch('versions', version.id, { moments }), removed ? tr('Momento quitado.') : '', undefined, { quiet: !removed }) && removed)
                   setUndo(() => () => commit(patch('versions', version.id, { moments: before }), tr('Momento restaurado.')));
               }}
-              onComments={async (version, comments, removed) => {
-                const before = version.comments || [];
-                if (await commit(patch('versions', version.id, { comments }), removed ? tr('Comentario quitado.') : '', undefined, { quiet: !removed }) && removed)
-                  setUndo(() => () => commit(patch('versions', version.id, { comments: before }), tr('Comentario restaurado.')));
-              }}
+              onComments={saveComments}
               onAddVersion={(note, file) => {
                 // Una canción nueva casi siempre conserva su forma: la versión hereda los momentos de la que seguía.
                 const mine = latest.current.versions.filter(item => item.projectId === project.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));

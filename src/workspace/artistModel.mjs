@@ -183,8 +183,8 @@ export function seedArtistSpace({ name = '', discipline = '' } = {}, today = new
       { id: crypto.randomUUID(), projectId: main, note: tr('La batería se va más tarde; sin reverb en el coro.'), by: diego, createdAt: at(8), sample: { sections: mixSong(28) }, moments: moments([[0, 'Intro'], [16, 'Entra la voz'], [44, 'Se va la batería'], [56, 'Sintetizador nuevo'], [74, 'Final']]), file: { name: tr('Sodio · mezcla 2.wav'), size: 1984544, type: 'audio/wav' },
         comments: [
           { id: crypto.randomUUID(), by: ana, text: tr('Este silencio es mi parte favorita. Quiero usarlo en el video de la portada.'), at: 44, createdAt: at(7) },
+          { id: crypto.randomUUID(), by: '', text: tr('Sí, úsalo para el video.'), at: null, createdAt: at(6.5) },
           { id: crypto.randomUUID(), by: diego, text: tr('¿Te late que el sinte entre un compás antes?'), at: 56, createdAt: at(6) },
-          { id: crypto.randomUUID(), by: '', text: tr('Sí, pruébalo en la siguiente mezcla.'), at: null, createdAt: at(6) },
         ] },
     ] : [],
     collaborators: music ? [
@@ -198,6 +198,9 @@ export function seedArtistSpace({ name = '', discipline = '' } = {}, today = new
       { id: crypto.randomUUID(), projectId: main, template: 'post', status: 'ready', createdAt: at(6), updatedAt: at(5), readyAt: at(5) },
     ] : [],
   };
+  // La obra de ejemplo ya eligió su última mezcla.
+  const mix = seeded.versions.at(-1);
+  if (mix) seeded.projects = seeded.projects.map(project => project.id === mix.projectId ? { ...project, currentVersionId: mix.id } : project);
   return { ...seeded, decisions: sampleDecisions(seeded) };
 }
 

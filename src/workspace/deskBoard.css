@@ -32,11 +32,6 @@
 @media (prefers-reduced-motion: reduce) { .gw-desk[data-editing] .gw-desk-widget { transition: none; } }
 
 /* Widget bajito: menos aire y sólo lo esencial, para que lo importante quepa sin desplazarse. */
-.gw .gw-desk-widget[data-short] .gw-personal-focus, .gw .gw-desk-widget[data-short] .gw-home-focus { min-height: 0; padding: 14px 18px; gap: 5px; }
-.gw .gw-desk-widget[data-short] .gw-personal-focus h2, .gw .gw-desk-widget[data-short] .gw-home-focus h2 { font-size: 20px; letter-spacing: -.02em; }
-.gw .gw-desk-widget[data-short] .gw-personal-focus-more, .gw .gw-desk-widget[data-short] .gw-home-focus-more, .gw .gw-desk-widget[data-short] .gw-home-focus-meta ~ p { display: none; }
-.gw .gw-desk-widget[data-short] .gw-personal-focus-actions, .gw .gw-desk-widget[data-short] .gw-home-focus-actions { margin-top: 2px; }
-.gw .gw-desk-widget[data-short] .gw-personal-focus-actions button, .gw .gw-desk-widget[data-short] .gw-home-focus-actions button { min-height: 32px; padding: 4px 10px; }
 .gw .gw-desk-widget[data-short] .gw-ps-counts-grid { gap: 5px; }
 .gw .gw-desk-widget[data-short] .gw-ps-counts-grid span { display: flex; align-items: baseline; gap: 6px; padding: 4px 8px; }
 .gw .gw-desk-widget[data-short] .gw-ps-counts-grid strong { font-size: 17px; }

@@ -57,10 +57,10 @@ export function createWorkflowDemo({ calendar = false } = {}) {
     const last = calendarMonth(today, 1) - 1;
     const at = (offset, time) => mexicoInstant(calendarDate(Math.min(today + offset, last)).toISOString().slice(0, 10), time);
     const dates = [
-      ['research-date-demo', 'deadline', 'Entrega de investigación', 'research-task-demo', 0, '12:00'],
+      ['research-date-demo', 'deadline', 'Entrega de investigación', 'research-task-demo', -2, '12:00'],
       ['art-date-demo', 'review', 'Revisión de portada', 'cover-demo', 0, '15:00'],
       ['calendar-editorial-demo', 'editorial', 'Cierre de referencias', null, 0, '17:00'],
-      ['calendar-text-demo', 'deadline', 'Entrega del texto de apertura', 'writing-demo', 4, '13:00'],
+      ['calendar-text-demo', 'deadline', 'Entrega del texto de apertura', 'writing-demo', -1, '13:00'],
       ['calendar-milestone-demo', 'milestone', 'Envío a maquetación', null, 4, '16:00'],
       ['calendar-publication-demo', 'editorial', 'Salida de la edición', null, 9, '10:00'],
     ];
@@ -71,6 +71,13 @@ export function createWorkflowDemo({ calendar = false } = {}) {
     for (const event of examples.filter(item => item.kind === 'deadline')) {
       state.tasks.find(task => task.id === event.deliverable_id).due_at = event.starts_at;
     }
+  }
+  // Una edición a media semana: sale en 18 días y cada pieza entró a su paso en un día distinto.
+  if (calendar) {
+    const ago = days => new Date(Date.now() - days * 86400000).toISOString(), steps = { 'qa-task-demo': 3, 'accepted-research-demo': 2, 'cover-demo': 1, 'final-task-demo': 0 };
+    state.projects[0].ends_at = mexicoInstant(calendarDate(calendarDay(new Date()) + 18).toISOString().slice(0, 10), '10:00');
+    state.audit = Object.entries(steps).map(([deliverable_id, days], index) => ({ id: index + 1, project_id: 'halloween-demo', deliverable_id, action: 'task.transition', created_at: ago(days) }));
+    state.versions = state.versions.map(version => version.deliverable_id in steps ? { ...version, created_at: ago(steps[version.deliverable_id]) } : version);
   }
   // Synthetic receipts only; real historical timestamps are never inferred this way.
   state.versions=state.versions.map(v=>({...v,deadline_snapshot_known:true,due_at_on_submit:state.tasks.find(t=>t.id===v.deliverable_id)?.due_at||null}));

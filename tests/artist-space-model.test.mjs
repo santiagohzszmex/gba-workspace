@@ -94,7 +94,7 @@ check(() => {
   const mix = space.versions.find(version => version.comments);
   assert.equal(mix.file.name, 'Sodio · mezcla 2.wav'); assert.equal(mix.comments.length, 3);
   assert.ok(mix.comments.filter(comment => comment.by).every(comment => space.collaborators.some(person => person.id === comment.by)), 'los autores son colaboradores');
-  assert.deepEqual(mix.comments.map(comment => comment.at), [44, 56, null]);
+  assert.deepEqual(mix.comments.map(comment => comment.at), [44, null, 56], 'Diego espera respuesta');
 });
 check(() => {
   let list = addComment([], { text: '  Más grave el bajo  ', at: 43.6, now: '2026-12-14T12:00:00.000Z' });

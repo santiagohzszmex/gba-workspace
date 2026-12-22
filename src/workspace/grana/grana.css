@@ -17,7 +17,6 @@ html body ::selection { background: rgba(155, 27, 52, .16); }
 /* Acción principal: grana plana. */
 html body .gw .gw-primary,
 html body .gw-editions .gw-primary,
-html body .gw-editions .gw-home-start,
 html body .gw .gw-ob-primary,
 html body .wa-submit,
 html body .gw-license button {
@@ -27,7 +26,6 @@ html body .gw-license button {
   box-shadow: none;
 }
 html body .gw .gw-primary:hover:not(:disabled),
-html body .gw-editions .gw-home-start:hover,
 html body .gw .gw-ob-primary:hover:not(:disabled),
 html body .wa-submit:hover:not(:disabled),
 html body .gw-license button:hover:not(:disabled) {

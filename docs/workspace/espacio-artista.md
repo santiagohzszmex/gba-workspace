@@ -215,3 +215,20 @@ Pedido por Santiago: el «+» y el engrane fijos y siempre a la vista, y un solo
 - **«Volver» en Configuración del estudio:** ocupa la fila de las secciones y dice a qué producción regresas. La producción
   se queda montada y oculta (`gw-studio-view` en `Workspace.jsx`), así que vuelves a la misma sección, documento y altura.
   Si había texto sin guardar, se pregunta antes de salir, como siempre; al descartarlo, la vista se abre de nuevo limpia.
+
+## Inicio de la obra (22 de diciembre de 2026)
+
+Sustituye al inicio con «Dónde te quedaste» y «Lo importante» descrito arriba. «Decisiones» se queda como una tarjeta.
+
+- La frase dice cuánto falta para el estreno y qué sigue; al lado, la portada. Los colores de la obra tiñen la página y se
+  ajustan hasta que el texto se lee (`workTheme`; contraste mínimo 4.5).
+- Tarjetas: el camino al estreno (un punto por día, avisa de huecos de dos semanas o más), cómo suena hoy (la versión elegida
+  con sus momentos y quién espera tu respuesta), ideas de la obra, lo que sigue y, si las agregas, dirección y referencias.
+- El acomodo se guarda en el espacio (`homeLayout`) y vale para todas las obras. En el celular es fijo.
+
+## Inicio del estudio (22 de diciembre de 2026)
+
+- `ProductionHome.jsx` y `studioDay.mjs`: una frase con lo que te toca, el tablero de todas las piezas por etapa, quién tiene
+  qué y cuánto falta para la salida. Quien coordina puede recordarles a quienes van tarde: llega como un mensaje en la
+  conversación de cada entrega, con el aviso de siempre, máximo uno al día. No cambia la base.
+- «Esperan desde hace N días» sale del historial; si no se sabe, no se dice. El acomodo se guarda en el dispositivo.

@@ -1,3 +1,4 @@
+import { reminder } from '../src/workspace/studioDay.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
@@ -57,6 +58,10 @@ export async function runConversationImagesAcceptance(db){
  r=await rev();await actor(3);await bad(cmd('comment.add',{deliverable_id:task.id,project_id:project.id,body:'x',body_document:doc('x',foreign),editor_version:2},r),/acceso|permiso|permission/i);
  // Los comentarios generan avisos para la persona asignada.
  await admin();eq(await scalar("select count(*)::int from workspace_private.notifications where recipient_id=$1 and deliverable_id=$2 and event_type='conversation.updated'",[uid(2),task.id]),1);
+ // El recordatorio desde el inicio («Recordarles a los que van tarde») es un mensaje más: queda en la conversación y le avisa.
+ r=await rev();await actor(3);await cmd('comment.add',reminder(task,'Hola, ¿cómo vas?\nDime si algo te detiene.'),r);
+ await admin();eq(await scalar("select count(*)::int from workspace_private.notifications where recipient_id=$1 and deliverable_id=$2 and event_type='conversation.updated'",[uid(2),task.id]),2);
+ eq(await scalar("select body from public.workspace_comments where deliverable_id=$1 order by created_at desc,id desc limit 1",[task.id]).then(text=>/cómo vas/.test(text)),true);
  // Con la producción cerrada ya no se adjunta nada.
  await admin('update public.workspace_projects set status=$2 where id=$1',[project.id,'closed']);
  await actor(3);await bad(prepare(task.id),/cerrada|permiso|permission/i);

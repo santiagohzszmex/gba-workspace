@@ -1,6 +1,7 @@
 // Workspace · Espacio personal: guardar y leer tareas y documentos propios.
 // Dos versiones con la misma forma: la real (Supabase, protegida por RLS) y la de demostración (este navegador).
 import { EMPTY_DOCUMENT } from './documentModel';
+import { uploadAccountFile } from './mediaUpload.js';
 
 const TASK_FIELDS = 'id,title,subject,notes,due_on,priority,done_at,grade,document_id,revision,created_at,updated_at';
 const SUBJECT_FIELDS = 'id,name,kind,color,teacher,room,grade_scale,schedule,revision,created_at,updated_at';
@@ -28,7 +29,12 @@ const friendly = error => {
 // La base devuelve la calificación como número o texto según el cliente; la interfaz siempre la quiere como número.
 const numericGrade = task => (task && task.grade != null ? { ...task, grade: Number(task.grade) } : task);
 
-export function personalSpaceApi(client, space = 'personal') {
+// Las fotos de las tareas («la del pizarrón») van privadas a Cloudinary; cada una lleva el mismo id que su tarea.
+const PHOTO_KEY = 'mi-espacio';
+const DESK_KEY = 'gba-workspace-home-desk';
+const outline = home => JSON.stringify((home || []).map(item => [item.id, item.size]));
+
+export function personalSpaceApi(client, space = 'personal', storage = globalThis.localStorage) {
   const inSpace = query => query.eq('space_kind', space);
   const valuesForSpace = (values, fields) => ({ ...pick(values, fields), space_kind: space });
   async function run(query) { const { data, error } = await query; if (error) throw friendly(error); return data; }
@@ -37,7 +43,22 @@ export function personalSpaceApi(client, space = 'personal') {
     if (!rows?.length) throw new PersonalConflict();
     return rows[0];
   }
+  // El lugar libre de cada widget necesita la migración 20261222180000. Mientras la base no lo acepte, la cuenta guarda
+  // qué widgets, en qué orden y de qué tamaño, y este dispositivo recuerda el lugar exacto.
+  const deskKey = `${DESK_KEY}:${space}`;
+  const remember = home => { try { if (home) storage?.setItem(deskKey, JSON.stringify(home)); else storage?.removeItem(deskKey); } catch { /* sin almacenamiento */ } };
+  function placed(home) {
+    if (!Array.isArray(home)) return null;
+    if (home.some(item => Number.isFinite(item?.x))) return home;
+    try { const local = JSON.parse(storage?.getItem(deskKey) || 'null'); return Array.isArray(local) && outline(local) === outline(home) ? local : home; } catch { return home; }
+  }
+  const writeHome = async home => (await run(client.from('workspace_personal_preferences').upsert({ home: home ?? null, space_kind: space }, { onConflict: 'owner_id,space_kind' }).select('home').single()))?.home ?? null;
   return {
+    async photos() {
+      const { data, error } = await client.from('workspace_artist_files').select('id,url').eq('space_key', PHOTO_KEY);
+      return error ? {} : Object.fromEntries((data || []).map(row => [row.id, row.url]));
+    },
+    addPhoto: (task, file) => uploadAccountFile(client, PHOTO_KEY, { id: task.id, file }),
     async load() {
       const [tasks, documents, subjects, preferences] = await Promise.all([
         run(inSpace(client.from('workspace_personal_tasks').select(TASK_FIELDS)).order('created_at', { ascending: false })),
@@ -46,10 +67,16 @@ export function personalSpaceApi(client, space = 'personal') {
         run(inSpace(client.from('workspace_personal_preferences').select('home')).maybeSingle())
       ]);
       // home: el inicio con widgets de la cuenta (null = el original).
-      return { tasks: (tasks || []).map(numericGrade), documents: documents || [], subjects: subjects || [], home: Array.isArray(preferences?.home) ? preferences.home : null };
+      return { tasks: (tasks || []).map(numericGrade), documents: documents || [], subjects: subjects || [], home: placed(preferences?.home) };
     },
     // Una fila por cuenta y espacio. La base pone el dueño.
-    saveHome: async home => (await run(client.from('workspace_personal_preferences').upsert({ home: home ?? null, space_kind: space }, { onConflict: 'owner_id,space_kind' }).select('home').single()))?.home ?? null,
+    async saveHome(home) {
+      try { const saved = await writeHome(home); remember(null); return saved; }
+      catch (error) {
+        if (!Array.isArray(home) || !home.some(item => Number.isFinite(item?.x))) throw error;
+        await writeHome(home.map(({ id, size }) => ({ id, size }))); remember(home); return home;
+      }
+    },
     createSubject: values => run(client.from('workspace_personal_subjects').insert(valuesForSpace(values, SUBJECT_EDITABLE)).select(SUBJECT_FIELDS).single()),
     updateSubject: (subject, changes) => update('workspace_personal_subjects', SUBJECT_FIELDS, subject.id, subject.revision, pick(changes, SUBJECT_EDITABLE)),
     deleteSubject: async subject => { await run(inSpace(client.from('workspace_personal_subjects').delete().eq('id', subject.id))); },
@@ -91,7 +118,10 @@ export function demoPersonalSpaceApi(storage, key, seed = () => ({ tasks: [], do
     state = { ...state, [list]: state[list].map((row, i) => (i === index ? next : row)) }; save();
     return next;
   }
+  const pictures = {};
   return {
+    async photos() { return { ...pictures }; },
+    async addPhoto(task, file) { pictures[task.id] = URL.createObjectURL(file); return pictures[task.id]; },
     async load() { state = read(); return { tasks: state.tasks.map(t => ({ ...t })), documents: state.documents.map(strip), subjects: state.subjects.map(s => ({ ...s })), home: Array.isArray(state.home) ? state.home.map(w => ({ ...w })) : null }; },
     async saveHome(home) { state = { ...state, home: home ?? null }; save(); return state.home; },
     async createSubject(values) {
@@ -129,10 +159,10 @@ export function demoPersonalSpaceApi(storage, key, seed = () => ({ tasks: [], do
 export function personalDemoSeed(todayIso) {
   const base = new Date(`${todayIso}T12:00:00Z`);
   const day = offset => new Date(base.getTime() + offset * 86400000).toISOString().slice(0, 10);
-  const at = new Date().toISOString();
+  const at = new Date().toISOString(), before = new Date(Date.now() - 3 * 86400000).toISOString();
   const doc = (id, title, subject, text) => ({ id, owner_id: 'demo', title, subject, revision: 1, created_at: at, updated_at: at,
     content: { type: 'doc', content: [{ type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: title }] }, { type: 'paragraph', content: [{ type: 'text', text }] }] } });
-  const task = (id, title, subject, offset, priority = 'normal', extra = {}) => ({ id, owner_id: 'demo', title, subject, notes: '', due_on: offset == null ? null : day(offset), priority, done_at: null, grade: null, document_id: null, revision: 1, created_at: at, updated_at: at, ...extra });
+  const task = (id, title, subject, offset, priority = 'normal', extra = {}) => ({ id, owner_id: 'demo', title, subject, notes: '', due_on: offset == null ? null : day(offset), priority, done_at: null, grade: null, document_id: null, revision: 1, created_at: before, updated_at: before, ...extra });
   const subject = (id, name, color, teacher, room, schedule, kind = 'materia') => ({ id, owner_id: 'demo', name, kind, color, grade_scale: 10, teacher, room, revision: 1, created_at: at, updated_at: at,
     schedule: schedule.map(([d, start, end]) => ({ day: d, start, end })) });
   return {
@@ -144,17 +174,18 @@ export function personalDemoSeed(todayIso) {
       subject('demo-subject-4', 'Matemáticas', 'anil', 'Prof. Cano', 'B-03', [[1, '12:30', '14:00'], [2, '12:30', '14:00'], [3, '12:30', '14:00'], [4, '12:30', '14:00'], [5, '12:30', '14:00']])
     ],
     documents: [
-      doc('demo-doc-1', 'Ensayo: la ciudad y la memoria', 'Literatura', 'Idea central: los lugares guardan historias que la gente olvida.'),
+      doc('demo-doc-1', 'Ensayo: la ciudad y la memoria', 'Literatura', 'Las calles guardan lo que la gente olvida. Mi abuela todavía da direcciones con tiendas que cerraron hace veinte años, y todos le entendemos. Por eso'),
       doc('demo-doc-2', 'Apuntes de fotosíntesis', 'Biología', 'Fase luminosa y ciclo de Calvin. Repasar antes del examen.')
     ],
     tasks: [
-      task('demo-task-1', 'Entregar el ensayo de literatura', 'Literatura', 0, 'high', { document_id: 'demo-doc-1', notes: 'Mínimo 3 cuartillas, con bibliografía.' }),
+      task('demo-task-1', 'Ensayo: la ciudad y la memoria', 'Literatura', 6, 'high', { document_id: 'demo-doc-1', notes: 'Mínimo 3 cuartillas, con bibliografía.' }),
       task('demo-task-2', 'Leer el capítulo 4', 'Historia', 1),
       task('demo-task-3', 'Examen de biología', 'Biología', 3, 'urgent'),
-      task('demo-task-4', 'Ejercicios de la página 52', 'Matemáticas', -1),
+      task('demo-task-4', 'Ejercicios de la página 52', 'Matemáticas', 0),
       task('demo-task-5', 'Buscar tema para el proyecto final', '', null, 'low'),
       task('demo-task-6', 'Imprimir la credencial', '', -3, 'normal', { done_at: at }),
       task('demo-task-7', 'Cuestionario del tema 2', 'Biología', -6, 'normal', { done_at: at, grade: 9 }),
+      task('demo-task-11', 'Reseña de «Aura»', 'Literatura', -5, 'normal', { done_at: at, grade: 9.2 }),
       task('demo-task-8', 'Reporte de práctica', 'Biología', -9, 'normal', { done_at: at, grade: 8.5 }),
       task('demo-task-9', 'Línea del tiempo', 'Historia', -4, 'normal', { done_at: at, grade: 10 }),
       task('demo-task-10', 'Problemas de fracciones', 'Matemáticas', -2, 'normal', { done_at: at, grade: 7.8 })

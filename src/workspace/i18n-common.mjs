@@ -1,5 +1,8 @@
 // Textos que comparten la bienvenida y los distintos espacios.
+import { home } from './i18n-home.mjs';
+
 export const common = [
+  ...home,
   // Decisiones de una obra (espacio de artista)
   ['Decisiones', 'Decisions', 'Decisões'],
   ['Ahora no', 'Not now', 'Agora não'],
@@ -310,7 +313,7 @@ export const common = [
   ['Ver todo en Revisión', 'View all in Review', 'Ver tudo em Revisão'], ['Sin persona asignada', 'Unassigned', 'Sem responsável'],
   ['Ver todo en Asignaciones', 'View all in Assignments', 'Ver tudo em Atribuições'], ['Sin área', 'No area', 'Sem área'], ['Nuevo trabajo', 'New work', 'Novo trabalho'],
   ['No hay más fechas límite pendientes.', 'There are no other upcoming deadlines.', 'Não há outros prazos pendentes.'],
-  ['No hay fechas límite pendientes.', 'There are no upcoming deadlines.', 'Não há prazos pendentes.'], ['También pendiente', 'Also pending', 'Também pendente'],
+  ['También pendiente', 'Also pending', 'Também pendente'],
   ['Equipo', 'Team', 'Equipe'], ['Empieza aquí', 'Start here', 'Comece aqui'],
   ['Personalizar inicio', 'Customize home', 'Personalizar início'], ['Listo', 'Done', 'Concluído'],
   ['Quita, mueve o cambia el tamaño de cada widget. También puedes arrastrarlos.', 'Remove, move or resize widgets. You can also drag them.', 'Remova, mova ou redimensione cada widget. Você também pode arrastá-los.'],

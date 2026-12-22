@@ -1,12 +1,12 @@
 import { tr } from './i18n.mjs';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, LayoutGrid, Minus, Plus, RotateCcw, Rows3, Undo2 } from 'lucide-react';
-import { DESK, addToDesk, deskRows, deskSize, placeWidget, readingOrder, removeFromDesk, tidyDesk } from './deskLayout.mjs';
+import { DESK, addToDesk, deskRows, deskSize, placeWidget, readingOrder, removeFromDesk, stretchRows, tidyDesk } from './deskLayout.mjs';
 import './deskBoard.css';
 
 // Inicio como escritorio, para todos los espacios: con «Personalizar inicio» cada widget se arrastra a cualquier lugar
 // y se estira desde la orilla o la esquina. Con teclado: flechas mueven, Mayús + flechas cambian el tamaño y Supr quita.
-// En pantallas angostas no se usa: cada espacio muestra sus widgets en lista.
+// En pantallas angostas no se usa: el inicio es fijo (ver HomeKit).
 
 const WIDE = '(min-width: 880px)';
 export function useWideDesk() {
@@ -50,14 +50,18 @@ function DeskWidget({ item, rule, editing, live, children, onStart, onKey, onRem
 }
 
 // layout: lo que se ve; `rules`: los widgets que existen; `available`: los que tienen sentido ahora.
-export default function DeskBoard({ layout, rules, available, render, onChange, onReset }) {
+// `natural`: es el acomodo original, sin personalizar; cada fila toma el alto de su contenido.
+export default function DeskBoard({ layout, rules, available, render, onChange, onReset, natural = false }) {
   const [editing, setEditing] = useState(false);
   const [live, setLive] = useState(null);
   const [past, setPast] = useState([]);
   const [spoken, setSpoken] = useState('');
   const board = useRef(null);
   const drag = useRef(null);
-  const visible = layout.filter(item => available.includes(item.id));
+  const [heights, setHeights] = useState({});
+  const [, setWidth] = useState(0);
+  const listed = layout.filter(item => available.includes(item.id));
+  const visible = natural ? stretchRows(listed, heights) : listed;
   const missing = available.filter(id => !layout.some(item => item.id === id));
   const shown = live ? live.layout : visible;
 
@@ -70,6 +74,21 @@ export default function DeskBoard({ layout, rules, available, render, onChange, 
     current.stop(); setLive(null);
     if (keep && current.layout !== current.base) save(current.layout);
   }
+  // Mide cada widget con su alto libre (en un solo paso, sin que se vea) y vuelve a medir si cambia el ancho.
+  useLayoutEffect(() => {
+    if (!natural || drag.current) return;
+    const node = board.current;
+    node.dataset.measure = '';
+    const next = Object.fromEntries([...node.querySelectorAll('[data-widget]')].map(el => [el.dataset.widget, Math.ceil((el.offsetHeight + DESK.gap) / (DESK.row + DESK.gap))]));
+    delete node.dataset.measure;
+    if (Object.keys(next).some(id => next[id] !== heights[id])) setHeights(next);
+  });
+  useEffect(() => {
+    if (!natural || !globalThis.ResizeObserver) return undefined;
+    const watch = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
+    watch.observe(board.current);
+    return () => watch.disconnect();
+  }, [natural]);
   useEffect(() => () => { if (drag.current) { cancelAnimationFrame(drag.current.frame); drag.current.stop(); } }, []);
 
   function start(event, item, mode) {
@@ -133,7 +152,7 @@ export default function DeskBoard({ layout, rules, available, render, onChange, 
       {target && <div className="gw-desk-target" style={place(target)} aria-hidden="true" />}
       {readingOrder(visible).map(item => {
         const isLive = live?.id === item.id, now = isLive ? item : shown.find(other => other.id === item.id) || item;
-        return <DeskWidget key={item.id} item={now} rule={rules[item.id]} editing={editing} live={isLive ? live : null} onStart={start} onKey={key} onRemove={id => save(removeFromDesk(visible, id))}>{render[item.id](isLive && target ? target : now)}</DeskWidget>;
+        return <DeskWidget key={item.id} item={now} rule={rules[item.id]} editing={editing} live={isLive ? live : null} onStart={start} onKey={key} onRemove={id => save(removeFromDesk(visible, id))}>{render[item.id](isLive && target ? target : now, natural && !live)}</DeskWidget>;
       })}
     </div>
   </div>;

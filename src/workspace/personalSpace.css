@@ -191,15 +191,6 @@
 .gw .gw-ps-field-error { margin: -4px 0 0; color: #883b30; font-size: 12px; }
 
 /* Hoy tienes clase */
-.gw-ps-today-classes { grid-column: 1 / -1; }
-.gw-ps-today-classes ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.gw-ps-today-classes li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 11px; border: 1px solid var(--edu-line); border-left: 4px solid var(--subject); border-radius: 9px; background: #fff; }
-.gw-ps-today-classes li[data-state=now], .gw-ps-today-classes li[data-state=next] { background: var(--subject-soft); }
-.gw-ps-today-classes li[data-state=past] { opacity: .55; }
-.gw-ps-today-classes time { min-width: 42px; color: var(--subject); font-size: 15px; font-weight: 750; font-variant-numeric: tabular-nums; }
-.gw-ps-today-classes li > span { display: grid; min-width: 0; }
-.gw-ps-today-classes strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-.gw-ps-today-classes small { color: var(--edu-muted); font-size: 12px; }
 
 /* Materias */
 .gw-ps-subjects-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -279,7 +270,6 @@
 }
 /* Los radios ocultos del panel no deben heredar el ancho de los campos (evita desplazamiento horizontal). */
 .gw .gw-ps-detail input.gw-sr-only, .gw .gw-ps-setup input.gw-sr-only { width: 1px; min-width: 0; min-height: 0; padding: 0; border: 0; }
-.gw-ps-first + .gw-ps-today-classes { margin-top: 14px; }
 @media (max-width: 620px) {
   /* En el celular la semana va por renglones: el día a la izquierda y sus clases al lado. */
   .gw-ps-week { grid-template-columns: minmax(0, 1fr); gap: 2px; overflow: visible; }
@@ -299,74 +289,3 @@
 .gw .gw-ps-detail .gw-ps-kinds input.gw-sr-only{width:1px}
 .gw-ps-area-group+.gw-ps-area-group{margin-top:18px}
 .gw-ps-area-heading{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}.gw-ps-area-heading span{font-size:12px;font-weight:600;color:var(--gw-muted,#5d6170);background:var(--gw-soft,#eef0f4);border-radius:999px;padding:1px 8px}
-
-/* Inicio con widgets: 4 columnas (chico 1, mediano 2, grande todo el ancho); 2 en pantallas angostas. */
-.gw-ps-board{display:grid;gap:12px}
-.gw-ps-board-bar{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-height:32px}
-.gw-ps-board-bar p{margin:0 auto 0 0;color:var(--gw-muted,#5d6170);font-size:14px}
-.gw-ps-widgets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row dense;gap:15px;align-items:stretch}
-.gw-ps-widget{position:relative;display:flex;flex-direction:column;min-width:0;grid-column:span 2}
-.gw-ps-widget[data-size=small]{grid-column:span 1}
-.gw-ps-widget[data-size=large]{grid-column:1 / -1}
-.gw-ps-widget-body{flex:1;display:flex;flex-direction:column;min-width:0}
-.gw-ps-widget-body>*{flex:1;margin:0}
-.gw-ps-widget-body>.gw-ps-home-quick{flex:0}
-:is(.gw-ps-widget,.gw-desk-widget)[data-size=small] .gw-edu-card{padding:14px}
-:is(.gw-ps-widget,.gw-desk-widget)[data-size=small] .gw-edu-card-heading h2{font-size:15px}
-:is(.gw-ps-widget,.gw-desk-widget)[data-size=small] .gw-edu-agenda .gw-spaces-date{display:none}
-:is(.gw-ps-widget,.gw-desk-widget)[data-size=small] .gw-edu-item-icon,:is(.gw-ps-widget,.gw-desk-widget)[data-size=small] .gw-edu-items svg.lucide-chevron-right{display:none}
-.gw-ps-widget[data-widget=focus] .gw-personal-focus{min-height:200px}
-.gw-ps-widget-more{margin:8px 0 0;padding:0;border:0;background:none;color:var(--gw-muted,#5d6170);font-size:13px;text-align:left}
-button.gw-ps-widget-more:hover{text-decoration:underline}
-
-/* Modo personalizar: los widgets tiemblan un poco y muestran sus controles, como en el iPhone. */
-.gw-ps-board[data-editing] .gw-ps-widget-body{opacity:.82;pointer-events:none;user-select:none}
-.gw-ps-board[data-editing] .gw-ps-widget{animation:gw-ps-jiggle .32s ease-in-out infinite alternate;cursor:grab}
-.gw-ps-board[data-editing] .gw-ps-widget:nth-child(2n){animation-delay:-.16s}
-.gw-ps-widget[data-dragging]{opacity:.45}
-@keyframes gw-ps-jiggle{from{transform:rotate(-.35deg)}to{transform:rotate(.35deg)}}
-@media (prefers-reduced-motion:reduce){.gw-ps-board[data-editing] .gw-ps-widget{animation:none}}
-.gw-ps-widget-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-bottom:6px;padding:6px 8px;border-radius:12px;background:var(--gw-soft,#eef0f4);font-size:13px}
-.gw-ps-widget-tools strong{margin-right:auto;font-size:13px}
-.gw-ps-widget-tools button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:30px;min-height:30px;padding:3px 8px;border:1px solid var(--gw-line,#dcdfe6);border-radius:8px;background:#fff;color:inherit;font-size:12px;cursor:pointer}
-.gw-ps-widget-tools button:disabled{opacity:.4;cursor:default}
-.gw-ps-widget-tools button[aria-pressed=true]{border-color:var(--gw-accent,#4a3fbf);color:var(--gw-accent,#4a3fbf);font-weight:650;background:var(--gw-accent-soft,#efedff)}
-.gw-ps-widget-sizes,.gw-ps-widget-move{display:inline-flex;gap:4px}
-.gw .gw-ps-widget-remove{min-width:26px;min-height:26px;padding:0;border-radius:50%;border:0;background:#c0392b;color:#fff}
-.gw-ps-widget[data-size=small] .gw-ps-widget-size-label{display:none}
-.gw-ps-widget-gallery{padding:16px;border-radius:14px;border:1px dashed var(--gw-line,#cfd3dc)}
-.gw-ps-widget-gallery h2{margin:0 0 10px;font-size:16px}
-.gw-ps-widget-gallery ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:0 0 10px;padding:0;list-style:none}
-.gw-ps-widget-gallery li button{display:flex;align-items:flex-start;gap:10px;width:100%;padding:12px;border:1px solid var(--gw-line,#dcdfe6);border-radius:12px;background:#fff;text-align:left;cursor:pointer;color:inherit}
-.gw-ps-widget-gallery li button:hover{border-color:var(--gw-accent,#4a3fbf)}
-.gw-ps-widget-gallery li svg{flex:none;margin-top:2px;color:var(--gw-accent,#4a3fbf)}
-.gw-ps-widget-gallery li span{display:grid;gap:2px}.gw-ps-widget-gallery li small{color:var(--gw-muted,#5d6170)}
-
-/* Pendientes y Promedios */
-.gw .gw-ps-counts-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
-.gw-ps-counts[data-size=small] .gw-ps-counts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.gw-ps-counts-grid span{display:grid;gap:2px;padding:10px;border-radius:10px;background:var(--gw-soft,#f3f4f7)}
-.gw-ps-counts-grid strong{font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
-.gw-ps-counts-grid small{font-size:12px;color:var(--gw-muted,#5d6170)}
-.gw-ps-counts-grid [data-key=late]:not([data-zero]) strong{color:#b4321f}
-.gw-ps-counts-grid [data-zero] strong{color:var(--gw-muted,#8a8f9c)}
-.gw-ps-grades ul{display:grid;gap:6px;margin:0;padding:0;list-style:none}
-.gw-ps-grades li{display:flex;align-items:center;gap:8px;font-size:14px}
-.gw-ps-grades li i{width:8px;height:8px;border-radius:50%;background:var(--subject);flex:none}
-.gw-ps-grades li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gw-ps-grades li strong{font-variant-numeric:tabular-nums}
-
-@media (max-width:900px){
-  .gw-ps-widgets{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .gw-ps-widget[data-size=medium]{grid-column:1 / -1}
-}
-:is(.gw-ps-widget,.gw-desk-widget)[data-size=small] .gw-edu-card-heading .gw-edu-text-button{display:none}
-:is(.gw-ps-widget,.gw-desk-widget)[data-size=small] .gw-edu-card-heading h2 svg{display:none}
-.gw-ps-counts[data-size=small] .gw-ps-counts-grid{gap:6px}
-.gw-ps-counts[data-size=small] .gw-ps-counts-grid span{padding:8px}
-.gw-ps-counts[data-size=small] .gw-ps-counts-grid strong{font-size:22px}
-@media (max-width:620px){:is(.gw-ps-widget,.gw-desk-widget)[data-size=small] .gw-edu-card{padding:12px}.gw-ps-counts-grid small{font-size:11px;line-height:1.2}}
-/* En el escritorio, «Anotar» es una línea: al escribir, sus opciones flotan encima en vez de esconderse dentro del widget. */
-.gw-desk-widget[data-widget=quick]:has(.gw-ps-quick-tools){z-index:5}
-.gw-desk:not([data-editing]) .gw-desk-widget[data-widget=quick] .gw-desk-body{overflow:visible}
-.gw-desk .gw-ps-quick-tools{position:absolute;left:0;right:0;margin-top:6px;padding:10px 12px;border:1px solid var(--edu-line);border-radius:10px;background:#fff;box-shadow:0 14px 28px -18px rgba(30,30,40,.4)}

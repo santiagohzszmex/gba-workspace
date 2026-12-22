@@ -127,17 +127,35 @@ es de estudiante.
   decide («Tu parte se ve» es sólo una propuesta).
 - Probarlo en el celular instalado y en escritorio con una cuenta real, después de aplicar la migración.
 
-## Inicio como escritorio (22 de diciembre de 2026; en la demo, sin publicar)
+## Inicio como escritorio (22 de diciembre de 2026)
 
 Idea de Santiago: mover los widgets a cualquier lado del inicio y hacerlos chicos o grandes, como en el escritorio de una computadora.
 
 - **Una sola pieza para los tres espacios**: `DeskBoard.jsx` y `deskLayout.mjs`. Cuadrícula de 24 columnas y renglones de 36 px;
   se arrastra, se estira desde la orilla o la esquina, puede haber huecos y nada se encima (si cabe, se intercambian; si no, baja).
   Teclado: flechas mueven, Mayús + flechas cambian el tamaño, Supr quita. Trae Deshacer, Acomodar y Volver al inicio original.
-- **Desde 880 px de ancho.** En el celular, Mi espacio sigue en lista (con sus controles); el artista ve sus widgets en fila, en el
-  orden del escritorio, y el estudio conserva su inicio de siempre.
+- **Desde 880 px de ancho.** En el celular el inicio es fijo en los tres espacios, en el orden original y sin controles.
 - **Dónde se guarda**: artista, en su espacio (`homeLayout`, sin migración; vale para todas sus obras). Estudio, en este dispositivo.
   Mi espacio, en la cuenta: necesita la migración `20261222180000_workspace_personal_desk.sql` (**sin aplicar**; va antes que la
   web). Agrega `personal_home_guard()`, que acepta también `x`, `y`, `w`, `h`, y apunta a ella el disparador de preferencias.
   Lo guardado antes sigue sirviendo, y las versiones publicadas ignoran los lugares (si guardan desde ahí, se pierde el acomodo).
 - **Corregido de paso**: en el espacio de artista, un cambio hecho menos de medio segundo antes de cambiar de espacio se perdía.
+
+## Inicio según el día (22 de diciembre de 2026)
+
+Santiago aprobó la propuesta: los inicios anteriores eran «muy simples» y había que buscar la información. Ahora cada uno
+abre con una frase que dice cómo vas y qué conviene hacer, con su botón. Debajo van las tarjetas, que se mueven y se estiran.
+
+- **Piezas comunes**: `HomeKit.jsx` (frase, tarjetas y tablero), `homeKit.css`, `homeDates.mjs`, `i18n-home.mjs`. Las reglas,
+  sin interfaz: `personalDay.mjs` (estudiantes), `artistDay.mjs` (artista) y `studioDay.mjs` (estudio); 75 comprobaciones en
+  `tests/home-days.test.mjs`. En la demo, `&hora=14:05` hace de cuenta que es esa hora.
+- **Mi espacio** (`PersonalDay.jsx`): «Tu día» dibuja las clases y el tiempo libre en una línea. Al terminar una clase
+  pregunta «¿Te dejaron tarea?»; con un toque queda anotada para la próxima clase y después se puede decir qué era, con texto
+  o con una foto del pizarrón (`NoteSheet.jsx`). En la noche (desde las 19:00) repasa las clases que faltaron. «Lo que viene»
+  enseña siete días; «Cómo vas», el promedio y la materia que más te necesita; «Te quedaste aquí», lo último que escribiste.
+- **La foto** se aligera en el aparato (JPEG de hasta 1600 px) y va a Cloudinary con `artist-media`, privada de la cuenta y una
+  por tarea. Borrar la tarea no borra el archivo.
+- **Un acomodo del inicio anterior** (con «Para hoy» o «Anotar») se cambia por el nuevo.
+- **Sin la migración `20261222180000`** el orden y el tamaño se guardan en la cuenta y el lugar exacto en ese dispositivo; con
+  ella, todo va a la cuenta.
+- **No hay aviso al teléfono** al terminar la clase: la pregunta aparece al abrir la app.

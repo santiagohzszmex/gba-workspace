@@ -181,19 +181,13 @@ try{
  ok(/Agrega tus áreas/.test(render(m.SubjectsSection,{school:false,subjects:[],tasks:[],today,editing:null,onEdit:()=>{}}))&&/Nueva área/.test(render(m.SubjectsSection,{school:false,subjects:[],tasks:[],today,editing:null,onEdit:()=>{}})),'sin perfil escolar: «Agrega tus áreas»');
  const editor=render(m.SubjectsSection,{subjects:subs,tasks:[],today,editing:subs[0],onEdit:()=>{},onCreate:()=>{},onUpdate:()=>{},onDelete:()=>{},onTasks:()=>{}});
  ok(/Editar materia/.test(editor)&&/value="Biología"/.test(editor)&&/aria-label="Lunes" aria-pressed="true"|aria-pressed="true" aria-label="Lunes"/.test(editor)&&/De 0 a 100/.test(editor));
- const classes=render(m.TodayClasses,{subjects:subs,today:today+1,now:new Date('2026-12-09T14:45:00Z'),onOpen:()=>{}});
- ok(/Hoy tienes clase/.test(classes)&&/data-state="now"/.test(classes)&&/Ahora · hasta 9:30/.test(classes),'la clase que está pasando (8:45 en CDMX)');
- eq(render(m.TodayClasses,{subjects:subs,today,onOpen:()=>{}}),'','sin clases hoy no ocupa lugar');
  // Inicio con widgets: qué ver, en qué orden y de qué tamaño, guardado en el dispositivo.
- eq(m.DEFAULT_HOME.map(w=>w.id),['focus','upcoming','quick','classes','counts','grades','docs']);
+ eq(m.DEFAULT_HOME.map(w=>w.id),['classes','upcoming','grades','docs']);
  ok(m.DEFAULT_HOME.every(w=>m.HOME_WIDGETS[w.id].sizes.includes(w.size)),'cada widget empieza en un tamaño que admite');
- eq(m.normalizeHome([{id:'docs',size:'gigante'},{id:'docs',size:'small'},{id:'reloj'},null,{id:'quick',size:'small'}]),[{id:'docs',size:'medium'},{id:'quick',size:'medium'}],'sin desconocidos ni repetidos; «Anotar» no cabe en chico');
+ eq(m.normalizeHome([{id:'docs',size:'gigante'},{id:'docs',size:'small'},{id:'reloj'},null,{id:'counts',size:'large'}]),[{id:'docs',size:'medium'},{id:'counts',size:'medium'}],'sin desconocidos ni repetidos; «Pendientes» no admite grande');
  eq(m.normalizeHome('roto'),m.DEFAULT_HOME,'si lo guardado no sirve, vuelve al original');
- eq(m.moveWidget(m.DEFAULT_HOME,'docs',0).map(w=>w.id)[0],'docs');eq(m.moveWidget(m.DEFAULT_HOME,'docs',99),m.DEFAULT_HOME,'fuera de rango no mueve');
- eq(m.resizeWidget(m.DEFAULT_HOME,'counts','large').find(w=>w.id==='counts').size,'small','«Pendientes» no admite grande');
- eq(m.resizeWidget(m.DEFAULT_HOME,'docs','small').find(w=>w.id==='docs').size,'small');
- const fewer=m.removeWidget(m.DEFAULT_HOME,'grades');ok(!fewer.some(w=>w.id==='grades'));eq(m.addWidget(fewer,'grades').at(-1),{id:'grades',size:'medium'});eq(m.addWidget(m.DEFAULT_HOME,'docs'),m.DEFAULT_HOME,'no se agrega dos veces');
- eq(m.widgetsAvailable([]),['focus','quick','upcoming','counts','docs'],'sin áreas: ni «Hoy» ni «Promedios»');
+ eq(m.normalizeHome([{id:'quick',size:'large'},{id:'docs',size:'small'}]),m.DEFAULT_HOME,'lo guardado del inicio anterior empieza con el nuevo');
+ eq(m.widgetsAvailable([]),['upcoming','docs','counts'],'sin áreas: ni «Tu día» ni «Cómo vas»');
  eq(m.widgetsAvailable([{name:'Futbol',kind:'actividad'}]).includes('grades'),false,'sin materias no hay promedios');
  ok(m.widgetsAvailable(subs).includes('classes')&&m.widgetsAvailable(subs).includes('grades'));
  // El inicio se guarda en la cuenta: lectura, «upsert» y el inicio original como null.
@@ -214,11 +208,23 @@ try{
  const homeMap=new Map(),demoHome=m.demoPersonalSpaceApi({getItem:k=>homeMap.get(k)??null,setItem:(k,v)=>homeMap.set(k,v)},'k');
  eq((await demoHome.load()).home,null);await demoHome.saveHome([{id:'docs',size:'large'}]);eq((await demoHome.load()).home,[{id:'docs',size:'large'}],'la demostración también lo guarda');
  eq(m.homeCounts([{day:today-1},{day:today},{day:today+3},{day:today+9},{day:null},{day:today,done_at:'x'}],today),{late:1,today:1,week:1,someday:1});
- const board=render(m.PersonalHome,{layout:[{id:'counts',size:'small'},{id:'grades',size:'medium'},{id:'docs',size:'large'}],available:['counts','docs','quick'],render:{counts:size=>`[counts ${size}]`,grades:()=>'[grades]',docs:size=>`[docs ${size}]`},onChange:()=>{},onReset:()=>{}});
- ok(/Personalizar inicio/.test(board)&&/data-size="small" data-widget="counts"/.test(board)&&/\[counts small\]/.test(board)&&/\[docs large\]/.test(board),'dibuja cada widget en su tamaño');
- ok(!/\[grades\]/.test(board),'los que no aplican a tus datos no se dibujan');
- ok(!/Quitar|Agregar al inicio/.test(board),'los controles sólo aparecen al personalizar');
- ok(/Tu inicio está vacío/.test(render(m.PersonalHome,{layout:[],available:['docs'],render:{},onChange:()=>{},onReset:()=>{}})));
+ // En el servidor de pruebas no hay ventana ancha: es la versión fija, la del celular.
+ const board=render(m.PersonalHome,{layout:[{id:'counts',size:'small'},{id:'docs',size:'small'}],available:['classes','upcoming','docs','counts'],render:Object.fromEntries(['classes','upcoming','grades','docs','counts'].map(id=>[id,form=>`[${id} ${form}]`])),onChange:()=>{},onReset:()=>{}});
+ ok(/\[classes v\].*\[upcoming l\].*\[docs m\]/.test(board)&&!/\[grades|\[counts/.test(board),'fijo: el orden original, sin los opcionales ni los que no aplican');
+ ok(!/Personalizar inicio/.test(board),'en el celular no se personaliza');
+
+// Si la base todavía no guarda lugares, el acomodo se queda en el dispositivo y el orden, en la cuenta.
+{
+  const store = new Map(), storage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value), removeItem: key => store.delete(key) };
+  let strict = true, saved = null;
+  const client = { from: table => { let body; const chain = new Proxy({}, { get: (_, op) => op === 'then' ? (yes, no) => Promise.resolve(table !== 'workspace_personal_preferences' ? { data: [], error: null }
+    : body && strict && body.home?.some(item => 'x' in item) ? { data: null, error: { message: 'Revisa el inicio: cada widget…' } } : { data: { home: body ? (saved = body.home) : saved }, error: null }).then(yes, no)
+    : (...args) => { if (op === 'upsert') body = args[0]; return chain; } }); return chain; } };
+  const api = m.personalSpaceApi(client, 'personal', storage), desk = [{ id: 'docs', size: 'small', x: 3, y: 2, w: 6, h: 8 }];
+  eq(await api.saveHome(desk), desk); eq(saved, [{ id: 'docs', size: 'small' }], 'la cuenta recibe lo que acepta'); eq((await api.load()).home, desk, 'al abrir sigue donde lo dejaste');
+  saved = [{ id: 'upcoming', size: 'large' }]; eq((await api.load()).home, saved, 'si lo cambiaste en otro dispositivo, gana la cuenta');
+  strict = false; eq(await api.saveHome(desk), desk); eq([saved, store.size], [desk, 0], 'con la base nueva todo va a la cuenta');
+}
 
  // Áreas con tipo: materias con calificaciones; trabajo, deportes y lo personal sin ellas.
  const futbol={id:'s3',name:'Futbol',kind:'actividad',color:'oro',grade_scale:10,schedule:[{day:3,start:'08:30',end:'10:00'}]};
@@ -235,8 +241,6 @@ try{
  ok(/Editar área/.test(futEditor)&&/¿Qué es\?/.test(futEditor)&&/Entrenador o maestro/.test(futEditor)&&!/De 0 a 100/.test(futEditor)&&/Horario/.test(futEditor)&&!/Salón/.test(futEditor),'un deporte: sin calificaciones ni salón');
  const casaEditor=render(m.SubjectsSection,{subjects:[casa],tasks:[],today,editing:casa,onEdit:()=>{},onCreate:()=>{},onUpdate:()=>{},onDelete:()=>{},onTasks:()=>{}});
  ok(!/Horario|Calificaciones|Lugar/.test(casaEditor)&&/Eliminar área/.test(casaEditor),'lo personal: sólo nombre y color');
- const dayMixed=render(m.TodayClasses,{subjects:[...subs,futbol],today:today+1,now:new Date('2026-12-09T14:45:00Z'),label:'Áreas',onOpen:()=>{}});
- ok(/>Hoy<\/h2>/.test(dayMixed)&&/Futbol/.test(dayMixed)&&/>Áreas</.test(dayMixed),'con un entrenamiento el día dice «Hoy»');
  const quickFut=render(m.QuickAdd,{onAdd:()=>{},today:today+1,registered:[futbol],initialText:'Llevar uniforme',now:new Date('2026-12-09T15:00:00Z')});
  ok(/Futbol<small>ahora<\/small>/.test(quickFut)&&/Futbol \(ahora\)/.test(quickFut),'en un entrenamiento: «ahora», no «clase de ahora»');
  // Al empezar: «¿Qué materias llevas?», con sugerencias y «Lo hago después».

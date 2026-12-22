@@ -43,30 +43,28 @@ try{
 
  const now=new Date('2026-12-03T18:00:00Z');
  const project={id:'p1',title:'Revista de diciembre',kind:'publication'};
- const page=render(m.ProductionHome,{project,data,actorId:'u1',sections:['home','work','reviews','assignments','documents','team','calendar'],recommended:'reviews',onSection:()=>{},onPick:()=>{},now});
- ok(/aria-label="Inicio de la edición"/.test(page)&&/<h1>Revista de diciembre<\/h1>/.test(page)&&/Publicación editorial · Jueves, 3 de diciembre/.test(page),'título, tipo y fecha de hoy');
- // Arriba, una sola cosa con su acción (como «Para hoy» en Mi espacio): primero las correcciones que te pidieron.
- const focus=page.slice(page.indexOf('gw-home-focus'),page.indexOf('gw-home-agenda'));
- ok(/Te pidieron cambios/.test(focus)&&/<h2 id="gw-home-focus">Corrección<\/h2>/.test(focus)&&/Abrir y corregir/.test(focus),'lo más urgente arriba con su acción');
- ok(/Corrige la entrega con las indicaciones recibidas/.test(focus),'dice el siguiente paso');
- ok(/te esperan 3 cosas más/.test(focus),'avisa cuánto más hay abajo');
- // Lo que viene: con el día grande y sin repetir lo de arriba.
- const agenda=page.slice(page.indexOf('gw-home-agenda'),page.indexOf('gw-home-bottom'));
- ok(/Lo que viene/.test(agenda)&&/<strong>15<\/strong><span>dic<\/span>/.test(agenda)&&agenda.indexOf('Viñeta')<agenda.indexOf('Borrador')&&!/Corrección/.test(agenda),'fechas en orden, sin repetir la de arriba');
- // Abajo: el resto de lo pendiente, sin grupos vacíos, y cómo va la producción.
- const rest=page.slice(page.indexOf('gw-home-bottom'),page.indexOf('gw-home-guide'));
- ok(/También pendiente/.test(rest)&&/Te toca/.test(rest)&&/Borrador/.test(rest)&&!/Corrección/.test(rest),'lo mío sin repetir lo de arriba');
- ok(/Espera tu revisión/.test(rest)&&/Portada/.test(rest)&&/Espera la revisión del área/.test(rest),'lo entregado muestra su etapa, no el plazo');
- ok(/Sin persona asignada/.test(rest)&&/Viñeta/.test(rest));
- ok(/Cómo va la edición/.test(rest)&&/<strong>2<\/strong> de 5 entregas ya se entregaron/.test(rest),'avance de la producción para quien coordina');
- ok(/Nuevo trabajo/.test(page),'quien asigna crea trabajo desde Inicio');
- // Guía plegada al final; no se enlaza a sí misma.
- ok(/<details class="gw-home-guide">/.test(page)&&/Dónde está cada cosa/.test(page)&&/Biblioteca<\/strong><span>Referencias e instrucciones/.test(page)&&/Revisión<small>Empieza aquí<\/small>/.test(page));
- ok(!/>Inicio</.test(page.split('Dónde está cada cosa')[1]),'la guía no se enlaza a sí misma');
- // Quien sólo consulta: está al día, ve las fechas y el atajo a la Biblioteca; nada de trabajo, revisión ni asignación.
- const reader=render(m.ProductionHome,{project:{...project,kind:'video'},data,actorId:'u9',sections:['home','documents','calendar'],recommended:'documents',onSection:()=>{},onPick:()=>{},now});
- ok(!/Te toca|Espera tu revisión|Sin persona asignada|Nuevo trabajo|Cómo va/.test(reader)&&/Estás al día/.test(reader)&&/Ir a Biblioteca/.test(reader)&&/Lo que viene/.test(reader)&&/Inicio de la producción/.test(reader)&&/Video y animación/.test(reader));
- ok(/<details class="gw-home-guide" open="">/.test(render(m.ProductionHome,{project,data:{tasks:[]},actorId:'u9',sections:['home','documents','calendar'],onSection:()=>{},onPick:()=>{},now})),'sin nada pendiente, la guía se abre sola');
+ const all=['home','work','reviews','assignments','documents','team','calendar'],props={project,data,actorId:'u1',sections:all,recommended:'reviews',onSection:()=>{},onPick:()=>{},now};
+ const people={members:[{user_id:'u1',display_name:'Ana Ruiz'},{user_id:'u2',display_name:'Leo'}]};
+ const page=render(m.ProductionHome,{...props,data:{...data,...people}}),text=page.replace(/<[^>]+>/g,'|').replace(/\|+/g,'|');
+ ok(/Revista de diciembre, jueves 3 de diciembre/.test(text)&&!/>Inicio de la/.test(page),'producción y fecha de hoy');
+ // Una sola frase: primero las correcciones que te pidieron, y si algo más espera, lo dice.
+ ok(/<h1>Te pidieron cambios en Corrección\.<\/h1>/.test(page)&&/Abrir y corregir/.test(page)&&/Además, una entrega espera tu revisión\./.test(text),'lo más urgente arriba con su acción');
+ // El tablero: todas las piezas con su etapa, para cuándo y quién las tiene.
+ ok(/Dónde va cada pieza y quién la tiene/.test(text)&&/Me tocan, 4/.test(text)&&!/Van tarde/.test(text),'filtros sólo con algo que resaltar');
+ ok(/aria-label="Portada\. Revisa el área\. Te toca"/.test(page)&&/aria-label="Viñeta\. En proceso\. Falta asignarla"/.test(page)&&/aria-label="Mía en revisión\. Revisa el área\. Espera al área"/.test(page),'cada pieza dice en qué va');
+ ok(!/Otra producción|Archivada/.test(page));
+ ok(/Quién tiene qué ahora/.test(text)&&/Ana Ruiz|\|Tú\|/.test(text)&&/Leo\|Ya entregó todo: puede tomar algo más/.test(text),'quién está libre');
+ ok(/Nuevo trabajo/.test(text)&&!/Recordar/.test(text),'quien asigna crea trabajo; sin atrasos no hay a quién recordar');
+ ok(/<details class="gs-guide">/.test(page)&&/Referencias e instrucciones/.test(page)&&!/>Inicio /.test(page.split('gs-guide')[1]),'la guía queda plegada y no se enlaza a sí misma');
+ // Quien sólo consulta: ve el tablero y las fechas; nada de revisar, asignar ni la gente.
+ const reader=render(m.ProductionHome,{...props,project:{...project,kind:'video'},actorId:'u9',sections:['home','documents','calendar'],recommended:'documents'});
+ ok(/Nada te espera en Revista de diciembre\./.test(reader)&&/Ir a Biblioteca/.test(reader)&&/Lo que viene/.test(reader)&&!/Me tocan|Nuevo trabajo|Quién tiene qué|Te toca/.test(reader));
+ ok(/<details class="gs-guide" open="">/.test(render(m.ProductionHome,{...props,data:{tasks:[]},actorId:'u9',sections:['home','documents','calendar']})),'sin piezas, la guía se abre sola');
+ // Va tarde: se puede recordar desde el inicio, sólo donde puedes comentar.
+ const lateData={...data,...people,tasks:data.tasks.map(t=>t.id==='t3'?{...t,state:'in_progress',due_at:'2026-12-01T18:00:00Z'}:t).filter(t=>!['t1','t2'].includes(t.id)),taskPermissions:{t3:{'content.comment':true}}};
+ const behind=render(m.ProductionHome,{...props,data:lateData,onRemind:()=>{}});
+ ok(/<h1>Portada va tarde\.<\/h1>/.test(behind)&&/La tiene Leo\. 2 días tarde\./.test(behind)&&/Recordarle a Leo/.test(behind)&&/data-tone="late"/.test(behind));
+ ok(!/Recordarle/.test(render(m.ProductionHome,{...props,data:lateData})),'sin forma de enviarlo no se ofrece');
 
  // Qué va arriba: correcciones, lo mío vencido, revisión, lo mío que vence pronto, sin asignar y lo siguiente.
  const sum=(mine=[],reviews=[],unassigned=[])=>({mine:{total:mine.length,rows:mine},reviews:{total:reviews.length,rows:reviews},unassigned:{total:unassigned.length,rows:unassigned}});

@@ -313,26 +313,23 @@ export function readLaunch(search = '') {
 }
 
 // ── Inicio con widgets ──
-// Como el centro de control: cada quien elige qué ver en su inicio, en qué orden y de qué tamaño.
-// chico = una columna, mediano = dos, grande = todo el ancho. Se guarda en la cuenta (workspace_personal_preferences).
+// «Tu día» y «Lo que viene» arriba; «Cómo vas» y el documento donde te quedaste, abajo. Anotar vive en el botón de
+// arriba. En computadora se mueven y se estiran; en el celular quedan fijos. Se guarda en la cuenta.
 export const HOME_WIDGETS = {
-  focus: { label: 'Para hoy', text: 'Lo que vence hoy, con un toque para marcarlo como lista.', sizes: ['medium', 'large'], desk: { w: 14, h: 8, minW: 8, minH: 5 } },
-  quick: { label: 'Anotar', text: 'La línea para registrar una tarea en segundos.', sizes: ['medium', 'large'], desk: { w: 14, h: 3, minW: 8, minH: 2 } },
-  upcoming: { label: 'Lo que viene', text: 'Tus próximas fechas.', sizes: ['small', 'medium', 'large'], desk: { w: 10, h: 11, minW: 5, minH: 4 } },
-  classes: { label: 'Hoy', text: 'Tus clases y actividades del día.', sizes: ['small', 'medium', 'large'], needs: 'areas', desk: { w: 12, h: 7, minW: 5, minH: 4 } },
-  counts: { label: 'Pendientes', text: 'Cuántas tienes vencidas, para hoy y para la semana.', sizes: ['small', 'medium'], desk: { w: 6, h: 7, minW: 5, minH: 4 } },
-  grades: { label: 'Promedios', text: 'Cómo vas en cada materia.', sizes: ['small', 'medium', 'large'], needs: 'grades', desk: { w: 6, h: 7, minW: 5, minH: 4 } },
-  docs: { label: 'Documentos', text: 'Lo último que escribiste.', sizes: ['small', 'medium', 'large'], desk: { w: 24, h: 6, minW: 5, minH: 4 } }
+  classes: { label: 'Tu día', text: 'Tus clases, tu tiempo libre y si te dejaron tarea.', sizes: ['small', 'medium', 'large'], needs: 'areas', desk: { w: 24, h: 8, minW: 5, minH: 3 } },
+  upcoming: { label: 'Lo que viene', text: 'Tus entregas de los próximos siete días.', sizes: ['small', 'medium', 'large'], desk: { w: 24, h: 8, minW: 5, minH: 5 } },
+  grades: { label: 'Cómo vas', text: 'Tu promedio y la materia que más te necesita.', sizes: ['small', 'medium', 'large'], needs: 'grades', desk: { w: 12, h: 9, minW: 5, minH: 5 } },
+  docs: { label: 'Te quedaste aquí', text: 'Lo último que escribiste, para seguir.', sizes: ['small', 'medium', 'large'], desk: { w: 12, h: 9, minW: 5, minH: 5 } },
+  counts: { label: 'Pendientes', text: 'Cuántas tienes atrasadas, para hoy y para la semana.', sizes: ['small', 'medium'], optional: true, desk: { w: 6, h: 7, minW: 5, minH: 5 } }
 };
 export const WIDGET_SIZES = { small: 'Chico', medium: 'Mediano', large: 'Grande' };
-export const DEFAULT_HOME = [
-  { id: 'focus', size: 'medium' }, { id: 'upcoming', size: 'medium' }, { id: 'quick', size: 'large' },
-  { id: 'classes', size: 'medium' }, { id: 'counts', size: 'small' }, { id: 'grades', size: 'small' }, { id: 'docs', size: 'large' }
-];
+export const DEFAULT_HOME = [{ id: 'classes', size: 'large' }, { id: 'upcoming', size: 'large' }, { id: 'grades', size: 'medium' }, { id: 'docs', size: 'medium' }];
+// Widgets del inicio anterior: si aparecen en lo guardado, ese acomodo era de otro inicio y se empieza con el nuevo.
+const RETIRED = ['focus', 'quick'];
 const defaultSize = id => HOME_WIDGETS[id].sizes.includes('medium') ? 'medium' : HOME_WIDGETS[id].sizes[0];
 // Limpia lo guardado: sin widgets desconocidos ni repetidos, y cada uno en un tamaño que admite.
 export function normalizeHome(list) {
-  if (!Array.isArray(list)) return DEFAULT_HOME.map(item => ({ ...item }));
+  if (!Array.isArray(list) || list.some(item => RETIRED.includes(item?.id))) return DEFAULT_HOME.map(item => ({ ...item }));
   const seen = new Set();
   return list.filter(item => HOME_WIDGETS[item?.id] && !seen.has(item.id) && seen.add(item.id))
     .map(item => ({ id: item.id, size: HOME_WIDGETS[item.id].sizes.includes(item.size) ? item.size : defaultSize(item.id),
@@ -340,6 +337,7 @@ export function normalizeHome(list) {
 }
 // En computadora el inicio es un escritorio: el mismo inicio guardado, con lugar y tamaño libres para cada widget.
 export const DESK_RULES = Object.fromEntries(Object.entries(HOME_WIDGETS).map(([id, { label, text, desk }]) => [id, { label, text, ...desk }]));
+export const isOriginalHome = home => !home.some(item => Number.isFinite(item.x)) && sameHome(home, DEFAULT_HOME);
 const sameHome = (a, b) => a.length === b.length && a.every((item, i) => item.id === b[i].id && item.size === b[i].size);
 export function homeToDesk(home, available) {
   if (home.some(item => Number.isFinite(item.x))) return arrangeDesk(home, DESK_RULES, available, []);
@@ -354,14 +352,6 @@ export const widgetsAvailable = (subjects = []) => Object.keys(HOME_WIDGETS).fil
   const needs = HOME_WIDGETS[id].needs;
   return !needs || (needs === 'areas' ? subjects.length > 0 : subjects.some(hasGrades));
 });
-export const moveWidget = (list, id, to) => {
-  const from = list.findIndex(item => item.id === id);
-  if (from < 0 || to < 0 || to >= list.length || to === from) return list;
-  const next = [...list]; const [item] = next.splice(from, 1); next.splice(to, 0, item); return next;
-};
-export const resizeWidget = (list, id, size) => list.map(item => item.id === id && HOME_WIDGETS[id].sizes.includes(size) ? { ...item, size } : item);
-export const removeWidget = (list, id) => list.filter(item => item.id !== id);
-export const addWidget = (list, id) => HOME_WIDGETS[id] && !list.some(item => item.id === id) ? [...list, { id, size: defaultSize(id) }] : list;
 // «Pendientes»: vencidas, para hoy, en los próximos 7 días y sin fecha.
 export function homeCounts(tasks, today) {
   const open = (tasks || []).filter(task => !task.done_at);

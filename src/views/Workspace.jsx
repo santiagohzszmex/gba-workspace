@@ -37,9 +37,10 @@ import TeamWelcome from '../workspace/TeamWelcome';
 import PersonalSpace from '../workspace/PersonalSpace';
 import { personalSpaceApi, demoPersonalSpaceApi, personalDemoSeed } from '../workspace/personalSpaceApi';
 import { calendarDay } from '../workspace/calendarModel.mjs';
+import { mexicoInstant } from '../workspace/deadlines.mjs';
+import { reminder } from '../workspace/studioDay.mjs';
 import { LAUNCH_KEYS, dateFromDay, readLaunch } from '../workspace/personalModel.mjs';
 import { workspacePersonalProfiles } from '../workspace/onboardingModel.mjs';
-import '../workspace/productionHome.css';
 import { visibleSections } from '../workspace/homeModel.mjs';
 import { DEMO_ACTORS, createWorkflowDemo, demoPermissions, workflowDemoData, runWorkflowDemo, demoNotifications } from '../workspace/workflowDemo';
 import { rpc } from '../workspace/ui';
@@ -59,6 +60,9 @@ function savedMessage(action, payload) {
 }
 const TABLES = { projects: 'workspace_projects', areas: 'workspace_areas', tasks: 'workspace_deliverables', events: 'workspace_events', audit: 'workspace_audit', assignments: 'workspace_assignments', grants: 'workspace_access_grants', delegations: 'workspace_delegations' };
 
+// Demostración: «&hora=14:05» hace de cuenta que es esa hora de hoy, para ver el inicio en cada momento del día.
+const previewHour = /^([01]\d|2[0-3]):[0-5]\d$/.exec(new URLSearchParams(globalThis.location?.search || '').get('hora') || '')?.[0];
+const previewClock = () => previewHour ? new Date(mexicoInstant(dateFromDay(calendarDay(new Date())), previewHour)) : new Date();
 // Abrir para anotar (ver readLaunch): se lee una vez y se quita de la dirección.
 function clearLaunch() {
   try {
@@ -95,7 +99,7 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
   const artistStore = useMemo(() => previewMode ? demoArtistStore : accountArtistStore(supabase), [previewMode]);
   // Espacio personal: tareas, documentos y calendario propios de cada GBA ID, con o sin equipo.
   const personalApi = useMemo(() => previewMode
-    ? demoPersonalSpaceApi(globalThis.localStorage, 'gba-workspace-personal-demo-3', () => personalDemoSeed(dateFromDay(calendarDay(new Date()))))
+    ? demoPersonalSpaceApi(globalThis.localStorage, 'gba-workspace-personal-demo-4', () => personalDemoSeed(dateFromDay(calendarDay(new Date()))))
     : personalSpaceApi(supabase, personalSpaceKind), [previewMode, personalSpaceKind]);
   const landed = useRef(false);
   const [launch] = useState(() => readLaunch(globalThis.location?.search || ''));
@@ -123,7 +127,7 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
   // 1.8.5: «&sin-equipo=1» muestra la bienvenida de quien todavía no pertenece a una unidad.
   const noTeamPreview=previewMode && import.meta.env.DEV && new URLSearchParams(location.search).get('sin-equipo')==='1';
   const viewDemo=(state,person,id)=>({...workflowDemoData(state,person,id),images:lapisPreview&&imageDemoModule.current?imageDemoModule.current.imageDemoBundle(state,person,id):{enabled:false},video:videoPreview&&videoDemoModule.current?videoDemoModule.current.videoDemoBundle(state,person,id):{enabled:false},ultramar:state.ultramar||{enabled:true,snapshots:{},versions:{}}});
-  if (previewMode && !demoState.current) { demoState.current = createWorkflowDemo({ calendar: calendarPreview }); if(import.meta.env.DEV && new URLSearchParams(location.search).get('closed-preview')==='1')demoState.current.projects[0].status='closed'; }
+  if (previewMode && !demoState.current) { demoState.current = createWorkflowDemo({ calendar: true }); if(import.meta.env.DEV && new URLSearchParams(location.search).get('closed-preview')==='1')demoState.current.projects[0].status='closed'; }
   const actor = DEMO_ACTORS[demoActorKey];
   const generation = useRef(0);
   const userId = previewMode ? actor.id : user?.id;
@@ -562,7 +566,7 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
       {retryProfile && <div className="gw-alert" role="status">No pudimos sincronizar el perfil de {BRAND.name} con tu GBA ID. <button type="button" onClick={retryProfile}>Reintentar</button></div>}
       {artistActive ? <ArtistStoreContext.Provider value={artistStore}><React.Suspense fallback={<><WorkspaceNavigation {...navigation} /><p className="gw-loading" role="status">{tr('Abriendo tu espacio creativo…')}</p></>}>
         <ArtistSpace key={userId} artist={accountArtist} name={artistName} samples={previewMode} renderBar={(artistNav, extra) => <WorkspaceNavigation {...navigation} artistNav={artistNav} loading={extra.refreshing} onRefresh={extra.onRefresh} />} />
-      </React.Suspense></ArtistStoreContext.Provider> : screen === 'personal' ? <PersonalSpace key={`${userId}:${personalSpaceKind}`} api={personalApi} previewMode={previewMode} name={previewMode ? previewAccountName || actor.name : user?.nombre_publico || user?.nombre || ''} hasTeam={Boolean(context?.units?.length)} profile={activePersonalProfile} artist={accountArtist} launch={personalProfile ? null : launch} onTeam={() => selectScreen('editions')} /> : screen === 'keynotes' && context?.keynotes_access ? <KeynotesWorkspace previewMode={previewMode} /> : <>{screen === 'settings' && <WorkspaceSettings onBack={leaveSettings} backLabel={['editions','closed'].includes(studioScreen) && displayedProject ? tr('Volver a {title}', { title: displayedProject.title }) : tr('Volver')} accountProfile={accountProfile} personalProfiles={personalProfiles} onAddPersonalProfile={onAddPersonalProfile} profileSaving={profileSaving} context={context} data={data} permissions={permissions} command={command} busy={disabled || previewMode} loading={loading} unitId={unitId} projectId={projectId} onUnitChange={selectUnit} onProjectChange={selectProject} previewMode={previewMode} onNotice={setNotice} actorId={userId} peopleCommand={peopleCommand} removedEditions={removedEditions} onRemoveEdition={(...args)=>changeEditionRemoval('project.remove',...args)} onRestoreEdition={item=>changeEditionRemoval('project.restore',item)} />}
+      </React.Suspense></ArtistStoreContext.Provider> : screen === 'personal' ? <PersonalSpace key={`${userId}:${personalSpaceKind}`} api={personalApi} clock={previewMode ? previewClock : undefined} previewMode={previewMode} name={previewMode ? previewAccountName || actor.name : user?.nombre_publico || user?.nombre || ''} hasTeam={Boolean(context?.units?.length)} profile={activePersonalProfile} artist={accountArtist} launch={personalProfile ? null : launch} onTeam={() => selectScreen('editions')} /> : screen === 'keynotes' && context?.keynotes_access ? <KeynotesWorkspace previewMode={previewMode} /> : <>{screen === 'settings' && <WorkspaceSettings onBack={leaveSettings} backLabel={['editions','closed'].includes(studioScreen) && displayedProject ? tr('Volver a {title}', { title: displayedProject.title }) : tr('Volver')} accountProfile={accountProfile} personalProfiles={personalProfiles} onAddPersonalProfile={onAddPersonalProfile} profileSaving={profileSaving} context={context} data={data} permissions={permissions} command={command} busy={disabled || previewMode} loading={loading} unitId={unitId} projectId={projectId} onUnitChange={selectUnit} onProjectChange={selectProject} previewMode={previewMode} onNotice={setNotice} actorId={userId} peopleCommand={peopleCommand} removedEditions={removedEditions} onRemoveEdition={(...args)=>changeEditionRemoval('project.remove',...args)} onRestoreEdition={item=>changeEditionRemoval('project.restore',item)} />}
         {['editions','closed'].includes(studioScreen) && <div key={studioView} className="gw-studio-view" hidden={screen === 'settings'}>
         {visibleProjects.length > 0 && context?.units?.length > 0 && <EditionTabs projects={visibleProjects} selectedId={projectId} onSelect={selectProject} busy={busy} closed={studioScreen==='closed'}
           onAdd={studioScreen === 'editions' && permissions['project.create'] ? () => setCreatingProduction(value => !value) : undefined} adding={creatingProduction} addDisabled={disabled} />}
@@ -571,7 +575,8 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
           {isClosedEdition(project) ? <ClosedEdition key={`${project.id}-${notificationTarget?.id||notificationTarget?.reference_id||notificationTarget?.deliverable_id||notificationTarget?.support_id||notificationTarget?.delivery_id||''}`} unitId={unitId} inboxApi={previewMode?undefined:inboxApi} project={project} data={data} actorId={userId} permissions={permissions} imageApi={imageApi} videoApi={videoApi} workApi={workApi} initialTarget={notificationTarget} initialTaskId={notificationTarget?.deliverable_id} onSettings={()=>selectScreen('settings')}/> : <>
           <EditionNavigation section={visibleSection} onSelect={selectSection} canAssign={canAssign} canReview={canReview} canWork={canWork} canTeam={canTeam} onSettings={() => selectScreen('settings')} />
           <div ref={destination} tabIndex={-1} className="gw-calendar-destination">
-          {visibleSection === 'home' && <ProductionHome key={project.id} project={project} data={data} actorId={userId} sections={sections} recommended={recommendedSection} onSection={selectSection} onPick={pick} />}
+          {visibleSection === 'home' && <ProductionHome key={project.id} project={project} data={data} actorId={userId} sections={sections} recommended={recommendedSection} onSection={selectSection} onPick={pick} now={previewMode ? previewClock() : undefined}
+            onRemind={(item, body) => command('comment.add', reminder(item, body), item.revision)} />}
           {visibleSection === 'work' && <PersonalWork ultramarApi={ultramarApi} key={`${project.id}-${userId}`} initialSupportId={selectedSupportId} initialDeliveryId={notificationTarget?.delivery_id} initialAnchorId={notificationTarget?.anchor_id} initialImageNoteId={notificationTarget?.image_note_id} initialImageVersionId={notificationTarget?.image_version_id} imageApi={imageApi} videoApi={videoApi} inboxApi={previewMode ? undefined : inboxApi} unitId={unitId} supportApi={supportApi} project={project} data={data} task={task} actorId={userId} command={command} api={workApi} previewMode={previewMode} busy={disabled} onPick={item => pick(item, 'work')} onDirtyChange={setHasDraft} onReference={() => selectSection('documents')} referenceApi={referenceApi} />}
           {visibleSection === 'team' && <TeamWorkspace project={project} data={data} actorId={userId} onOpenTask={item=>pick(item,taskIsMine(item,userId)?'work':data.taskPermissions?.[item.id]?.['task.assign']?'assignments':'reviews')} onOpenDocument={item=>navigate(()=>{if(item.document_kind){setSelectedSupportId(item.id);setSection('work');}else{setNotificationTarget({reference_id:item.id});setSection('documents');}})}/>}
           {visibleSection === 'assignments' && <AreaAssignments ultramarApi={ultramarApi} imageApi={imageApi} videoApi={videoApi} project={project} data={data} task={task} command={command} busy={disabled} onPick={item => pick(item, 'assignments')} onReview={item => pick(item, 'reviews')} referenceApi={referenceApi} />}

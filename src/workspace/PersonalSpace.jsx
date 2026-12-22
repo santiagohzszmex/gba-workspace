@@ -1,6 +1,6 @@
 import { locale, tr } from './i18n.mjs';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, CalendarDays, Check, ChevronRight, Circle, CheckCircle2, FileText, Flag, Plus, Search, Trash2, X } from 'lucide-react';
+import { CalendarDays, Check, ChevronRight, Circle, CheckCircle2, FileText, Flag, Plus, Search, Trash2, X } from 'lucide-react';
 import { DocumentContext } from './DocumentContext';
 import PersonalDocument from './PersonalDocument';
 import EditionCalendar from './EditionCalendar.jsx';
@@ -8,8 +8,13 @@ import { calendarDate, calendarDay } from './calendarModel.mjs';
 import { mexicoInstant } from './deadlines.mjs';
 import { PRIORITIES } from './gimgModel';
 import { artistExample, tourForProfile } from './onboardingModel.mjs';
-import { PERSONAL_SECTIONS, areasLabel, currentClass, hasGrades, homeCounts, kindOf, normalizeHome, subjectStats, widgetsAvailable, dateFromDay, gradeText, groupTasks, mexicoMinutes, nextClassDay, personalSummary, quickTask, searchPersonal, subjectByName, subjectsOf, withDay, normalize } from './personalModel.mjs';
-import { SubjectSetup, SubjectsSection, TodayClasses, subjectStyle } from './PersonalSubjects.jsx';
+import { DayCard, DayOpen, GradesCard, WeekCard, WritingCard } from './PersonalDay.jsx';
+import NoteSheet, { autoTitle } from './NoteSheet.jsx';
+import { daySlots, needsDetail, weekAhead } from './personalDay.mjs';
+import { lightPhoto } from './mediaUpload.js';
+import { useWideDesk } from './DeskBoard.jsx';
+import { PERSONAL_SECTIONS, areasLabel, currentClass, hasGrades, homeCounts, kindOf, normalizeHome, widgetsAvailable, dateFromDay, gradeText, groupTasks, mexicoMinutes, nextClassDay, personalSummary, quickTask, searchPersonal, subjectByName, subjectsOf, withDay, normalize } from './personalModel.mjs';
+import { SubjectSetup, SubjectsSection, subjectStyle } from './PersonalSubjects.jsx';
 import PersonalHome from './PersonalHome.jsx';
 import './spacesWorkspacePreview.css';
 import './personalSpace.css';
@@ -20,15 +25,10 @@ import { PROFILES } from './onboardingModel.mjs';
 
 // Workspace · Espacio personal real: tareas, documentos (con el editor de Workspace) y calendario de cada persona.
 const shortDate = () => new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-const longDate = () => new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-const monthShort = () => new Intl.DateTimeFormat(locale(), { month: 'short', timeZone: 'UTC' });
 const editedFormat = () => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const dayLabel = (day, today) => day === today ? tr("Hoy") : day === today + 1 ? tr("Mañana") : day === today - 1 ? tr('Ayer') : shortDate().format(calendarDate(day)).replaceAll('.', '');
 const personalContext = { actorId: '', gateway: '', originals: {}, candidates: async () => [] };
 
-function DateTile({ day }) {
-  return <time className="gw-spaces-date" dateTime={dateFromDay(day)} aria-hidden="true"><strong>{calendarDate(day).getUTCDate()}</strong><span>{monthShort().format(calendarDate(day)).replaceAll('.', '')}</span></time>;
-}
 function PriorityBadge({ priority }) {
   if (!priority || priority === 'normal') return null;
   return <span className="gw-task-priority" data-priority={priority}><Flag size={12} aria-hidden="true" /><span className="gw-sr-only">{tr("Prioridad")} </span>{tr(PRIORITIES[priority])}</span>;
@@ -200,9 +200,20 @@ function DocumentEditor({ api, docId, onSaved, onBack, onDeleted, notify }) {
   </div>;
 }
 
-export default function PersonalSpace({ api, name, previewMode = false, hasTeam = true, profile = '', artist, launch = null, onTeam, settings = true }) {
+const systemClock = () => new Date();
+
+export default function PersonalSpace({ api, name, previewMode = false, hasTeam = true, profile = '', artist, launch = null, onTeam, settings = true, clock = systemClock }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [today] = useState(() => calendarDay(new Date()));
+  // El inicio vive con el reloj: cada medio minuto (y al volver a la app) revisa qué clase terminó y si ya es otro día.
+  const [now, setNow] = useState(clock);
+  const today = calendarDay(now), minute = mexicoMinutes(now);
+  useEffect(() => {
+    const update = () => setNow(clock());
+    const timer = setInterval(update, 30000);
+    document.addEventListener('visibilitychange', update); window.addEventListener('focus', update);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', update); window.removeEventListener('focus', update); };
+  }, [clock]);
+  const wide = useWideDesk();
   const [tasks, setTasks] = useState([]);
   const [documents, setDocuments] = useState([]);
   const [registered, setRegistered] = useState([]);
@@ -220,7 +231,21 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
   const [showDone, setShowDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
-  const searchInput = useRef(null);
+  const searchInput = useRef(null), noteRef = useRef(null);
+  // La hoja para anotar: qué tarea, si se acaba de crear y si hay que preguntar de qué clase es.
+  const [noting, setNoting] = useState(null);
+  const [freshId, setFreshId] = useState('');
+  const [photos, setPhotos] = useState({});
+  const [undoTask, setUndoTask] = useState('');
+  // Las clases que dijiste que no dejaron tarea hoy. Se recuerda en este dispositivo y sólo por el día.
+  const answersKey = `gw-ps-no-dejaron:${name || 'cuenta'}`;
+  const [answers, setAnswers] = useState(() => { try { return JSON.parse(globalThis.localStorage?.getItem(answersKey) || 'null') || {}; } catch { return {}; } });
+  const noHomework = answers.day === today && Array.isArray(answers.no) ? answers.no : [];
+  function answerNo(id, add) {
+    const next = { day: today, no: add ? [...noHomework.filter(item => item !== id), id] : noHomework.filter(item => item !== id) };
+    setAnswers(next);
+    try { globalThis.localStorage?.setItem(answersKey, JSON.stringify(next)); } catch { /* sin almacenamiento */ }
+  }
   // Inicio personalizable: qué widgets, en qué orden y de qué tamaño. Se guarda en la cuenta, así se ve igual en
   // todos tus dispositivos. Los guardados van en fila para que el último cambio sea el que queda.
   const [home, setHome] = useState(() => normalizeHome(null));
@@ -231,7 +256,7 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
   }
 
   const load = useCallback(async () => {
-    try { const data = await api.load(); setTasks(data.tasks.map(withDay)); setDocuments(data.documents); setRegistered(data.subjects || []); setHome(normalizeHome(data.home)); setState('ready'); }
+    try { const data = await api.load(); setTasks(data.tasks.map(withDay)); setDocuments(data.documents); setRegistered(data.subjects || []); setHome(normalizeHome(data.home)); setState('ready'); api.photos?.().then(setPhotos).catch(() => {}); }
     catch (error) { setNotice(error.message); setState('error'); }
   }, [api]);
   useEffect(() => { void load(); }, [load]);
@@ -245,11 +270,18 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
       event.preventDefault();
       const input = document.querySelector('.gw-ps-quick-wrap input');
       if (input) { input.focus(); return; }
-      setQuery(''); setOpenDoc(''); setOpenTask(''); setSection('tasks');
-      setTimeout(() => document.querySelector('.gw-ps-quick-wrap input')?.focus(), 0);
+      if (document.querySelector('dialog[open], .gw-desk[data-editing]')) return;
+      noteRef.current?.();
     };
     window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key);
   }, []);
+  // «Nueva tarea» desde el ícono de la app: anota de una vez. Lo que llega de «Compartir» trae texto y va a Tareas.
+  const launched = useRef(false);
+  useEffect(() => {
+    if (state !== 'ready' || !pendingLaunch || launched.current) return;
+    launched.current = true;
+    if (pendingLaunch.text) setSection('tasks'); else { setPendingLaunch(null); noteRef.current?.(); }
+  }, [state, pendingLaunch]);
 
   const subjects = useMemo(() => { const names = [...registered.map(item => item.name), ...subjectsOf(tasks, documents)]; return names.filter((item, i) => names.findIndex(other => normalize(other) === normalize(item)) === i).sort((a, b) => a.localeCompare(b, 'es')); }, [registered, tasks, documents]);
   const school = ['student', 'teacher'].includes(profile);
@@ -258,6 +290,9 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
   // «Áreas» siempre a la vista: sin perfil escolar también se crean (trabajo, deporte, algo personal).
   const sections = Object.entries({ ...PERSONAL_SECTIONS, subjects: areas });
   const summary = useMemo(() => personalSummary(tasks, documents, today), [tasks, documents, today]);
+  // Un docente deja tareas, no se las dejan: a esa cuenta no se le pregunta.
+  const day = useMemo(() => ({ tasks, photos, slots: daySlots({ subjects: registered, tasks, today, minute, no: noHomework, ask: profile !== 'teacher' }) }), [tasks, photos, registered, today, minute, noHomework.join(), profile]);
+  const week = useMemo(() => weekAhead({ tasks, today, slots: day.slots }), [tasks, today, day]);
   const results = useMemo(() => searchPersonal(query, tasks, documents), [query, tasks, documents]);
   const bySubject = list => subject ? list.filter(item => normalize(item.subject) === normalize(subject)) : list;
   const task = tasks.find(item => item.id === openTask);
@@ -274,6 +309,30 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
     if (row) { setPendingLaunch(null); setTasks(list => [withDay(row), ...list]); setNotice(`Tarea agregada${taskSubject ? ` a ${taskSubject}` : ''}${day != null ? ` para ${dayLabel(day, today).toLowerCase()}` : ''}.`); }
     return Boolean(row);
   }
+  // Anotar con un toque: primero se guarda (de esa materia, para la próxima clase) y luego, si da tiempo, se completa.
+  async function note(area, free = false) {
+    if (busy) return;
+    const next = area ? nextClassDay(area, today) : null;
+    const row = await act(() => api.createTask({ title: autoTitle(area?.name || ''), subject: area?.name || '', due_on: dateFromDay(next ?? today + 1) }));
+    if (!row) return;
+    setTasks(list => [withDay(row), ...list]); setFreshId(row.id); setNoting({ id: row.id, fresh: true, free });
+  }
+  // Desde el botón o la tecla «N»: si estás en clase (o acabas de salir), queda en esa materia; se cambia con un toque.
+  noteRef.current = () => { const area = currentClass(registered, today, minute); void note(kindOf(area) === 'materia' ? area : null, true); };
+  function answer(area, yes) {
+    answerNo(area.id, !yes);
+    if (yes) void note(area); else setNotice(tr('Va, {name} sin tarea.', { name: area.name }));
+  }
+  async function addPhoto(item, file) {
+    try { const url = await api.addPhoto(item, await lightPhoto(file)); setPhotos(list => ({ ...list, [item.id]: url })); }
+    catch (error) { setNotice(error.message); }
+  }
+  // «Hacerla ahora» abre su documento si ya tiene uno; si no, la tarea. Lo que falta por decir abre la hoja.
+  function openFromHome(item, work = false) {
+    if (work && !needsDetail(item, photos)) { if (item.document_id && documents.some(doc => doc.id === item.document_id)) openDocument(item.document_id); else showTask(item); return; }
+    setNoting({ id: item.id, fresh: false, free: !item.subject });
+  }
+  async function toggleFromHome(item) { await toggle(item, true); setUndoTask(item.done_at ? '' : item.id); }
   // Materias: crear, cambiar (si cambia el nombre, sus tareas y documentos lo siguen) y eliminar.
   const sortSubjects = list => [...list].sort((a, b) => a.name.localeCompare(b.name, 'es'));
   async function createSubject(values) { const row = await act(() => api.createSubject(values)); if (row) { setRegistered(list => sortSubjects([...list, row])); setNotice(`Agregaste ${row.name}.`); } return Boolean(row); }
@@ -300,11 +359,11 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
   }
   function skipSetup() { setSetupSkipped(true); try { globalThis.localStorage?.setItem(setupKey, '1'); } catch { /* sin almacenamiento */ } }
   function tasksOf(name) { setQuery(''); setOpenDoc(''); setOpenTask(''); setSection('tasks'); setSubject(name); }
-  async function toggle(item) {
+  async function toggle(item, quiet = false) {
     const row = await act(() => api.updateTask(item, { done_at: item.done_at ? null : new Date().toISOString() }));
-    if (row) { replaceTask(row); setNotice(row.done_at ? tr("¡Lista! La encuentras en «Listas».") : tr("Volvió a pendientes.")); }
+    if (row) { replaceTask(row); if (!quiet) setNotice(row.done_at ? tr("¡Lista! La encuentras en «Listas».") : tr("Volvió a pendientes.")); }
   }
-  async function saveTask(item, changes) { const row = await act(() => api.updateTask(item, changes)); if (row) { replaceTask(row); setNotice(tr("Cambios guardados.")); } }
+  async function saveTask(item, changes, quiet = false) { const row = await act(() => api.updateTask(item, changes)); if (row) { replaceTask(row); if (!quiet) setNotice(tr("Cambios guardados.")); } return row; }
   async function removeTask(item) { const ok = await act(async () => { await api.deleteTask(item); return true; }); if (ok) { setTasks(list => list.filter(row => row.id !== item.id)); setOpenTask(''); setNotice(tr("Tarea eliminada.")); } }
   async function newDocument(fromTask) {
     const doc = await act(() => api.createDocument({ title: fromTask?.title || '', subject: fromTask?.subject || (section === 'documents' ? subject : '') }));
@@ -321,7 +380,9 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
   if (state === 'loading') return <main className="gw-personal-space"><p className="gw-edu-empty" role="status">{tr("Abriendo tu espacio…")}</p></main>;
   if (state === 'error') return <main className="gw-personal-space"><div className="gw-edu-card gw-ps-error"><h2>{tr("No pudimos abrir tu espacio personal.")}</h2><p>{notice || tr("Revisa tu conexión.")}</p><button type="button" className="gw-edu-primary" onClick={() => { setState('loading'); void load(); }}>{tr("Volver a intentar")}</button></div></main>;
 
-  const empty = !tasks.length && !documents.length;
+  const empty = !tasks.length && !documents.length, starting = empty && !registered.length;
+  const noted = noting && tasks.find(item => item.id === noting.id);
+  const minuteOf = value => ({ day: calendarDay(new Date(value)), minute: mexicoMinutes(new Date(value)) });
   const primary = section === 'documents' ? { label: tr("Nuevo documento"), run: () => newDocument() } : section === 'subjects' ? { label: areas === 'Materias' ? tr("Nueva materia") : tr("Nueva área"), run: () => setEditingSubject('new') } : { label: tr("Nueva tarea"), run: () => { go('tasks'); setTimeout(() => document.querySelector('.gw-ps-quick input')?.focus(), 0); } };
   return <>
     <SectionBar label={tr("Secciones de tu espacio personal")} sections={sections.map(([id, label]) => [id, tr(label)])} current={query ? '' : section} onSelect={go} onSettings={settings ? () => setSettingsOpen(true) : undefined}>
@@ -329,12 +390,12 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
         <input ref={searchInput} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={tr("Buscar tareas y documentos")} />
         <kbd aria-hidden="true">{/Mac/i.test(globalThis.navigator?.platform || '') ? '⌘K' : 'Ctrl K'}</kbd></label>
     </SectionBar>
-    <main className="gw-personal-space">
+    <main className="gw-personal-space" data-home={section === 'home' && !query ? '' : undefined}>
     {settingsOpen && <Modal title={tr('Ajustes de Mi espacio')} subtitle={tr('Sólo tú ves este espacio.')} onClose={() => setSettingsOpen(false)}>
       <section className="ar-card"><h2>{tr('Para qué lo usas')}</h2><p className="ar-muted">{PROFILES[profile] ? tr(PROFILES[profile].label) : tr('General: tareas, documentos y fechas.')}</p>
         <p className="ar-muted">{tr('Para sumar otro espacio, como el de artista, usa «Agregar un espacio» en el selector de arriba a la izquierda.')}</p></section>
       <section className="ar-card"><h2>{tr('Ordenar')}</h2><div className="gw-actions">
-        <button type="button" className="ar-secondary" onClick={() => { setSettingsOpen(false); go('home'); setTimeout(() => document.querySelector('.gw-ph-customize')?.click(), 60); }}>{tr('Personalizar inicio')}</button>
+        {wide && !starting && <button type="button" className="ar-secondary" onClick={() => { setSettingsOpen(false); go('home'); setTimeout(() => document.querySelector('.gw-ph-customize')?.click(), 60); }}>{tr('Personalizar inicio')}</button>}
         <button type="button" className="ar-secondary" onClick={() => { setSettingsOpen(false); go('subjects'); }}>{tr(areas === 'Materias' ? 'Tus materias' : 'Tus áreas')}</button></div></section>
       <section className="ar-card"><p className="ar-muted">{tr('Tu GBA ID, tu idioma y tu seguridad están en tu avatar, arriba a la derecha.')}</p></section>
     </Modal>}
@@ -352,48 +413,30 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
       onDeleted={row => { setDocuments(list => list.filter(d => d.id !== row.id)); setTasks(list => list.map(t => t.document_id === row.id ? { ...t, document_id: null } : t)); setOpenDoc(''); setNotice(tr("Documento eliminado.")); }} />
 
     : <>
-      {section !== 'calendar' && <div className="gw-edu-heading"><div>
-        <h1>{section === 'home' ? (name ? tr('Hola, {name}.', { name: name.split(' ')[0] }) : tr("Mi espacio")) : section === 'subjects' ? tr(areas) : tr(PERSONAL_SECTIONS[section])}</h1>
-        <p>{section === 'home' ? `${longDate().format(calendarDate(today))} · ${tr('Tus tareas, documentos y fechas, sólo para ti.')}` : section === 'tasks' ? tr("Toca el círculo para marcar una tarea como lista.") : section === 'subjects' ? (areas === 'Materias' ? tr("Tu horario, tus pendientes y tu promedio por materia.") : tr("Tu horario, tus pendientes y, en tus materias, tu promedio.")) : tr("Escribe con el mismo editor de Workspace. Se guarda solo.")}</p></div>
+      {!['calendar', 'home'].includes(section) && <div className="gw-edu-heading"><div>
+        <h1>{section === 'subjects' ? tr(areas) : tr(PERSONAL_SECTIONS[section])}</h1>
+        <p>{section === 'tasks' ? tr("Toca el círculo para marcar una tarea como lista.") : section === 'subjects' ? (areas === 'Materias' ? tr("Tu horario, tus pendientes y tu promedio por materia.") : tr("Tu horario, tus pendientes y, en tus materias, tu promedio.")) : tr("Escribe con el mismo editor de Workspace. Se guarda solo.")}</p></div>
         <button type="button" className="gw-edu-primary" disabled={busy} onClick={primary.run}><Plus size={17} aria-hidden="true" />{primary.label}</button></div>}
 
-      {section === 'home' && school && !registered.length && !setupSkipped && <SubjectSetup profile={profile} busy={busy} onSave={saveSetup} onSkip={skipSetup} />}
-      {section === 'home' && (empty ? <FirstSteps profile={profile} artist={artist} onTask={() => primary.run()} onDocument={() => newDocument()} onCalendar={() => go('calendar')} quick={<QuickAdd onAdd={addTask} busy={busy} today={today} registered={registered} initialText={pendingLaunch?.text || ''} autoFocus={Boolean(pendingLaunch)} />} />
-        : <PersonalHome layout={home} available={widgetsAvailable(registered)} onChange={saveHome} onReset={() => saveHome(normalizeHome(null), true)} render={{
-          focus: () => <>
-              <section className="gw-personal-focus" aria-labelledby="gw-ps-focus">
-                <div className="gw-personal-focus-date"><CalendarDays size={17} aria-hidden="true" />{tr("Para hoy")}</div>
-                <h2 id="gw-ps-focus">{summary.focus.length ? summary.focus[0].title : tr("Estás al día")}</h2>
-                {summary.focus.length ? <>
-                  <p>{[summary.focus[0].subject, summary.focus[0].day < today ? tr("Vencida") : tr("Vence hoy")].filter(Boolean).join(' · ')} <PriorityBadge priority={summary.focus[0].priority} /></p>
-                  <div className="gw-personal-focus-actions"><button type="button" onClick={() => toggle(summary.focus[0])}><Check size={16} aria-hidden="true" />{tr("Marcar como lista")}</button>
-                    <button type="button" className="gw-personal-focus-secondary" onClick={() => showTask(summary.focus[0])}>{tr("Abrir")}<ArrowRight size={16} aria-hidden="true" /></button></div>
-                  {summary.focus.length > 1 && <button type="button" className="gw-personal-focus-more" onClick={() => go('tasks')}>{summary.focus.length === 2 ? tr("Ver la otra tarea de hoy") : `Ver las otras ${summary.focus.length - 1} tareas de hoy`}</button>}
-                </> : <p>{tr("No tienes nada pendiente para hoy.")}</p>}
-              </section>
-          </>,
-          upcoming: size => <>
-              <section className="gw-edu-card"><div className="gw-edu-card-heading"><h2><CalendarDays size={18} aria-hidden="true" />{tr("Lo que viene")}</h2><button type="button" className="gw-edu-text-button" onClick={() => go('calendar')}>{tr("Calendario")}<ArrowRight size={15} aria-hidden="true" /></button></div>
-                {summary.upcoming.length ? <ul className="gw-edu-agenda">{summary.upcoming.slice(0, size === 'small' ? 3 : 5).map(item => <li key={item.id}><button type="button" onClick={() => showTask(item)}><DateTile day={item.day} /><span className="gw-edu-item-copy"><strong>{item.title}</strong><small>{[dayLabel(item.day, today), item.subject].filter(Boolean).join(' · ')}</small></span></button></li>)}</ul>
-                  : <p className="gw-edu-empty">{summary.someday ? `Tienes ${summary.someday} ${summary.someday === 1 ? 'tarea' : 'tareas'} sin fecha.` : tr("Aquí aparecerán tus próximas fechas.")}</p>}
-              </section>
-          </>,
-          quick: () => <div className="gw-ps-home-quick"><QuickAdd onAdd={addTask} busy={busy} today={today} registered={registered} initialText={pendingLaunch?.text || ''} autoFocus={Boolean(pendingLaunch)} /></div>,
-          classes: size => <TodayClasses subjects={registered} today={today} label={areas} limit={size === 'small' ? 1 : 0} empty="Hoy no tienes clases ni actividades." onOpen={() => go('subjects')} />,
-          counts: size => <CountsWidget counts={homeCounts(tasks, today)} size={size} onOpen={() => go('tasks')} />,
-          grades: size => <GradesWidget subjects={registered} tasks={tasks} today={today} size={size} onOpen={() => go('subjects')} />,
-          docs: size => <>
-              <section className="gw-edu-card gw-ps-home-docs"><div className="gw-edu-card-heading"><h2><FileText size={18} aria-hidden="true" />{tr("Retoma un documento")}</h2><button type="button" className="gw-edu-text-button" onClick={() => go('documents')}>{tr("Documentos")}<ArrowRight size={15} aria-hidden="true" /></button></div>
-                {summary.recent.length ? <DocList docs={size === 'small' ? summary.recent.slice(0, 2) : summary.recent} onOpen={openDocument} /> : <p className="gw-edu-empty">{tr("Todavía no tienes documentos.")} <button type="button" className="gw-edu-text-button" onClick={() => newDocument()}>{tr("Escribe el primero")}</button></p>}
-              </section>
-          </>
-        }} />)}
-      {section === 'home' && empty && registered.length > 0 && <TodayClasses subjects={registered} today={today} label={areas} onOpen={() => go('subjects')} />}
-      {section === 'home' && !hasTeam && onTeam && <p className="gw-ps-team-hint">{tr("¿Trabajas con un equipo o en un proyecto compartido?")} <button type="button" className="gw-edu-text-button" onClick={onTeam}>{tr("Cómo unirte")}</button></p>}
+      {section === 'home' && <div className="gh">
+        <DayOpen day={day} today={today} minute={minute} name={name.split(' ')[0]} school={profile !== 'teacher' && (school || registered.some(hasGrades))} busy={busy} hello={starting} undoTask={tasks.find(item => item.id === undoTask && item.done_at)} onAnswer={answer} onNote={() => noteRef.current()} onTask={openFromHome} onToggle={toggleFromHome} />
+        {school && !registered.length && !setupSkipped && <SubjectSetup profile={profile} busy={busy} onSave={saveSetup} onSkip={skipSetup} />}
+        {starting ? <FirstSteps profile={profile} artist={artist} onTask={() => noteRef.current()} onDocument={() => newDocument()} onCalendar={() => go('calendar')} />
+          : <PersonalHome layout={home} available={widgetsAvailable(registered)} onChange={saveHome} onReset={() => saveHome(normalizeHome(null), true)} render={{
+            classes: form => <DayCard form={form} day={day} minute={minute} busy={busy} onAnswer={answer} onReopen={area => answerNo(area.id, false)} onTask={openFromHome} onOpen={() => go('subjects')} />,
+            upcoming: form => <WeekCard form={form} week={week} today={today} registered={registered} photos={photos} freshId={freshId} onTask={openFromHome} onTasks={() => go('tasks')} onCalendar={() => go('calendar')} />,
+            grades: form => <GradesCard form={form} registered={registered} tasks={tasks} today={today} onOpen={() => go('subjects')} />,
+            docs: form => <WritingCard form={form} api={api} document={summary.recent[0]} tasks={tasks} today={today} minuteOf={minuteOf} onOpen={openDocument} onNew={() => newDocument()} />,
+            counts: form => <CountsCard counts={homeCounts(tasks, today)} form={form} onOpen={() => go('tasks')} />
+          }} />}
+        {!hasTeam && onTeam && <p className="gw-ps-team-hint">{tr("¿Trabajas con un equipo o en un proyecto compartido?")} <button type="button" className="gh-link" onClick={onTeam}>{tr("Cómo unirte")}</button></p>}
+      </div>}
+      {noted && <NoteSheet key={noted.id} task={noted} fresh={noting.fresh} free={noting.free} registered={registered} today={today} photo={photos[noted.id]} onPhoto={api.addPhoto ? addPhoto : undefined} onSave={(item, changes) => saveTask(item, changes, true)}
+        onDone={toggleFromHome} onRemove={item => { const area = subjectByName(registered, item.subject); void removeTask(item); if (area) answerNo(area.id, false); }} onMore={item => { setNoting(null); showTask(item); }} onClose={() => setNoting(null)} />}
 
       {section === 'tasks' && <div className="gw-ps-tasks-layout" data-detail={task ? 'true' : undefined}>
         <div>
-          <QuickAdd onAdd={addTask} busy={busy} today={today} registered={registered} defaultSubject={subject} />
+          <QuickAdd onAdd={addTask} busy={busy} today={today} registered={registered} defaultSubject={subject} initialText={pendingLaunch?.text || ''} autoFocus={Boolean(pendingLaunch)} />
           <SubjectFilter subjects={subjects} value={subject} onChange={setSubject} />
           {groupTasks(bySubject(tasks), today).filter(group => showDone || group.key !== 'done').map(group => <section key={group.key} className="gw-ps-group" aria-label={group.label}>
             <h2 data-group={group.key}>{group.label} <span>{group.rows.length}</span></h2>
@@ -421,24 +464,10 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
 }
 
 // Widget «Pendientes»: números grandes, como en el centro de control.
-function CountsWidget({ counts, size, onOpen }) {
-  const items = [['late', tr("Vencidas")], ['today', tr("Para hoy")], ['week', tr("Esta semana")], ['someday', tr("Sin fecha")]];
-  return <section className="gw-edu-card gw-ps-counts" data-size={size} aria-labelledby="gw-ps-counts">
-    <div className="gw-edu-card-heading"><h2 id="gw-ps-counts"><Check size={18} aria-hidden="true" />{tr("Pendientes")}</h2>{size !== 'small' && <button type="button" className="gw-edu-text-button" onClick={onOpen}>{tr("Tareas")}<ArrowRight size={15} aria-hidden="true" /></button>}</div>
-    <button type="button" className="gw-ps-counts-grid" onClick={onOpen} aria-label={items.map(([key, label]) => `${counts[key]} ${label.toLowerCase()}`).join(', ')}>
-      {items.map(([key, label]) => <span key={key} data-key={key} data-zero={!counts[key] || undefined}><strong>{counts[key]}</strong><small>{label}</small></span>)}
-    </button>
-  </section>;
-}
-// Widget «Promedios»: el promedio de cada materia con calificaciones.
-function GradesWidget({ subjects, tasks, today, size, onOpen }) {
-  const rows = subjects.filter(hasGrades).map(subject => ({ subject, average: subjectStats(subject, tasks, today).average })).sort((a, b) => (b.average ?? -1) - (a.average ?? -1));
-  const shown = size === 'small' ? rows.slice(0, 3) : rows;
-  return <section className="gw-edu-card gw-ps-grades" data-size={size} aria-labelledby="gw-ps-grades">
-    <div className="gw-edu-card-heading"><h2 id="gw-ps-grades"><Flag size={18} aria-hidden="true" />{tr("Promedios")}</h2>{size !== 'small' && <button type="button" className="gw-edu-text-button" onClick={onOpen}>{tr("Materias")}<ArrowRight size={15} aria-hidden="true" /></button>}</div>
-    <ul>{shown.map(({ subject, average }) => <li key={subject.id} style={subjectStyle(subject.color)}><i aria-hidden="true" /><span>{subject.name}</span><strong>{average == null ? '—' : gradeText(average, subject.grade_scale)}</strong></li>)}</ul>
-    {rows.length > shown.length && <button type="button" className="gw-ps-widget-more" onClick={onOpen}>y {rows.length - shown.length} {tr("más")}</button>}
-  </section>;
+function CountsCard({ counts, form, onOpen }) {
+  const total = counts.late + counts.today + counts.week + counts.someday, items = [['late', tr('Atrasadas')], ['today', tr('Para hoy')], ['week', tr('Esta semana')], ['someday', tr('Sin fecha')]];
+  return <><h2>{tr('Pendientes')}</h2>{form === 's' ? <><button type="button" className="gh-plain" onClick={onOpen}><span className="gh-big">{total}</span></button><p className="gh-say gh-end">{counts.late ? tr('{n} de antes', { n: counts.late }) : tr('Ninguna atrasada')}</p></>
+    : <ul className="gh-rows">{items.map(([key, label]) => <li key={key} style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}><span>{label}</span><b>{counts[key]}</b></li>)}</ul>}</>;
 }
 
 function DocList({ docs, onOpen }) {
@@ -457,7 +486,7 @@ function SubjectFilter({ subjects, value, onChange }) {
   </div>;
 }
 
-function FirstSteps({ profile, artist, onTask, onDocument, onCalendar, quick }) {
+function FirstSteps({ profile, artist, onTask, onDocument, onCalendar }) {
   if (profile === 'freelance') {
     const { idea, next } = artistExample(artist);
     const actions = {
@@ -466,7 +495,6 @@ function FirstSteps({ profile, artist, onTask, onDocument, onCalendar, quick }) 
       'artist-dates': { icon: CalendarDays, run: onCalendar, label: tr("Revisa tu calendario"), example: tr("Consulta las fechas que pusiste a tus pendientes.") },
     };
     return <section className="gw-ps-first" aria-label={tr("Primeros pasos para artistas independientes")}>
-      {quick}
       <ul>{tourForProfile(profile, artist).map(({ id }) => {
         const { icon: Icon, run, label, example } = actions[id];
         return <li key={id}><button type="button" onClick={run}><Icon size={20} aria-hidden="true" /><strong>{label}</strong><span>{example}</span></button></li>;
@@ -474,7 +502,6 @@ function FirstSteps({ profile, artist, onTask, onDocument, onCalendar, quick }) 
     </section>;
   }
   return <section className="gw-ps-first" aria-label={tr("Primeros pasos")}>
-    {quick}
     <ul>
       <li><button type="button" onClick={onTask}><Check size={20} aria-hidden="true" /><strong>{tr("Anota lo que tienes que hacer")}</strong><span>{tr("Con fecha, materia y prioridad. Toca el círculo cuando esté lista.")}</span></button></li>
       <li><button type="button" onClick={onDocument}><FileText size={20} aria-hidden="true" /><strong>{tr("Escribe un documento")}</strong><span>Apuntes o borradores con el editor de {BRAND.name}; se guarda solo.</span></button></li>

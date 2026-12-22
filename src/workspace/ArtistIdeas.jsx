@@ -8,14 +8,14 @@ import { locale, tr } from './i18n.mjs';
 const KIND_ICONS = { text: FileText, photo: Camera, voice: Mic, link: Link2, file: Paperclip };
 const BARS = 36;
 export const clock = seconds => Number.isFinite(seconds) ? `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}` : '0:00';
-const hashBars = seed => Array.from({ length: BARS }, (_, index) => {
+const hashBars = (seed, bars) => Array.from({ length: bars }, (_, index) => {
   const value = Math.sin([...String(seed)].reduce((sum, char) => sum + char.charCodeAt(0), 0) * 0.37 + index * 1.7) * 0.5 + 0.5;
   return 0.25 + value * 0.65;
 });
 
 // La forma de onda real del audio (si el navegador puede leerlo) y su duración.
-function useWave(src, seed) {
-  const [wave, setWave] = useState({ peaks: hashBars(seed), duration: 0 });
+function useWave(src, seed, bars) {
+  const [wave, setWave] = useState({ peaks: hashBars(seed, bars), duration: 0 });
   useEffect(() => {
     if (!src) return undefined;
     let active = true;
@@ -24,8 +24,8 @@ function useWave(src, seed) {
     const context = new Context();
     fetch(src).then(response => response.arrayBuffer()).then(buffer => context.decodeAudioData(buffer)).then(audio => {
       const data = audio.getChannelData(0);
-      const size = Math.floor(data.length / BARS) || 1;
-      const peaks = Array.from({ length: BARS }, (_, bar) => {
+      const size = Math.floor(data.length / bars) || 1;
+      const peaks = Array.from({ length: bars }, (_, bar) => {
         let peak = 0;
         for (let i = bar * size; i < Math.min(data.length, (bar + 1) * size); i += 16) peak = Math.max(peak, Math.abs(data[i]));
         return peak;
@@ -34,63 +34,60 @@ function useWave(src, seed) {
       if (active) setWave({ peaks: peaks.map(peak => 0.14 + (peak / top) * 0.86), duration: audio.duration });
     }).catch(() => {}).finally(() => context.close?.());
     return () => { active = false; };
-  }, [src]);
+  }, [src, bars]);
   return wave;
 }
 
 let playingNow = null;
 
-// Una nota de voz como en una grabadora: botón grande, onda que se llena al avanzar y tiempo. Tocar la onda salta a ese punto.
-// Con `moments`, dibuja una marca por momento sobre la onda; `controller` permite saltar a un segundo y `onTime` avisa el avance.
-export function VoiceNote({ src, seed = '', label = tr('nota de voz'), compact = false, moments, controller, onTime }) {
+// Reproducir un audio: sólo suena uno a la vez en toda la app. `audio` son las propiedades del elemento <audio>.
+export function useVoicePlayer(src, seed, { bars = BARS, controller, onTime } = {}) {
   const audio = useRef(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
-  const wave = useWave(src, seed || label);
+  const wave = useWave(src, seed, bars);
   const [length, setLength] = useState(0);
   const duration = Number.isFinite(length) && length > 0 ? length : wave.duration;
-  const progress = duration ? time / duration : 0;
   useEffect(() => () => { if (playingNow === audio.current) playingNow = null; }, []);
-  if (controller) controller.current = {
-    time: () => audio.current?.currentTime || 0,
-    play(at) {
-      const node = audio.current;
-      if (!node) return;
-      node.currentTime = at;
-      setTime(at);
-      if (playingNow && playingNow !== node) playingNow.pause();
-      playingNow = node;
-      node.play().catch(() => {});
-    },
-  };
-  function toggle() {
-    const node = audio.current;
-    if (!node || !src) return;
-    if (node.paused) {
-      if (playingNow && playingNow !== node) playingNow.pause();
-      playingNow = node;
-      node.play().catch(() => {});
-    } else node.pause();
+  function start(node) {
+    if (playingNow && playingNow !== node) playingNow.pause();
+    playingNow = node;
+    node.play().catch(() => {});
   }
+  const player = {
+    time: () => audio.current?.currentTime || 0,
+    play(at) { const node = audio.current; if (!node) return; node.currentTime = at; setTime(at); start(node); },
+  };
+  if (controller) controller.current = player;
+  function toggle() { const node = audio.current; if (!node || !src) return; if (node.paused) start(node); else node.pause(); }
   function seek(ratio) {
     const node = audio.current;
     if (!node || !duration) return;
     node.currentTime = Math.max(0, Math.min(duration, ratio * duration));
     setTime(node.currentTime);
   }
+  return { playing, time, duration, progress: duration ? time / duration : 0, peaks: wave.peaks, toggle, seek, play: player.play,
+    slider: { role: 'slider', tabIndex: 0, 'aria-valuemin': 0, 'aria-valuemax': Math.round(duration) || 0, 'aria-valuenow': Math.round(time), 'aria-valuetext': clock(time),
+      onClick: event => { const box = event.currentTarget.getBoundingClientRect(); seek((event.clientX - box.left) / box.width); },
+      onKeyDown: event => { const ratio = duration ? time / duration : 0; if (event.key === 'ArrowRight') seek(ratio + 0.1); if (event.key === 'ArrowLeft') seek(ratio - 0.1); if (event.key === ' ') { event.preventDefault(); toggle(); } } },
+    audio: { ref: audio, src, preload: 'metadata', onLoadedMetadata: event => setLength(event.currentTarget.duration), onTimeUpdate: event => { setTime(event.currentTarget.currentTime); onTime?.(event.currentTarget.currentTime); },
+      onPlay: () => setPlaying(true), onPause: () => setPlaying(false), onEnded: event => { setPlaying(false); event.currentTarget.currentTime = 0; setTime(0); } } };
+}
+
+// Una nota de voz como en una grabadora: botón grande, onda que se llena al avanzar y tiempo. Tocar la onda salta a ese punto.
+// Con `moments`, dibuja una marca por momento sobre la onda; `controller` permite saltar a un segundo y `onTime` avisa el avance.
+export function VoiceNote({ src, seed = '', label = tr('nota de voz'), compact = false, moments, controller, onTime }) {
+  const { playing, time, duration, progress, peaks, toggle, slider, audio } = useVoicePlayer(src, seed || label, { controller, onTime });
   return <div className="ar-voice" data-compact={compact || undefined} data-playing={playing || undefined}>
     <button type="button" className="ar-voice-play" disabled={!src} aria-label={playing ? tr('Pausar {label}', { label }) : tr('Escuchar {label}', { label })} onClick={toggle}>
       {playing ? <Pause size={compact ? 14 : 16} aria-hidden="true" /> : <Play size={compact ? 14 : 16} aria-hidden="true" />}
     </button>
-    <div className="ar-voice-wave" role="slider" tabIndex={0} aria-label={tr('Posición en {label}', { label })} aria-valuemin={0} aria-valuemax={Math.round(duration) || 0} aria-valuenow={Math.round(time)} aria-valuetext={clock(time)}
-      onClick={event => { const box = event.currentTarget.getBoundingClientRect(); seek((event.clientX - box.left) / box.width); }}
-      onKeyDown={event => { if (event.key === 'ArrowRight') seek(progress + 0.1); if (event.key === 'ArrowLeft') seek(progress - 0.1); if (event.key === ' ') { event.preventDefault(); toggle(); } }}>
-      {wave.peaks.map((peak, index) => <i key={index} style={{ '--h': peak }} data-played={(index + 0.5) / BARS <= progress || undefined} />)}
+    <div className="ar-voice-wave" {...slider} aria-label={tr('Posición en {label}', { label })}>
+      {peaks.map((peak, index) => <i key={index} style={{ '--h': peak }} data-played={(index + 0.5) / BARS <= progress || undefined} />)}
       {duration > 0 && moments?.map(moment => <b key={moment.id} className="ar-moment-mark" style={{ left: `${Math.min(100, (moment.at / duration) * 100)}%` }} title={`${clock(moment.at)} · ${moment.label}`} />)}
     </div>
     <span className="ar-voice-time">{clock(playing || time ? time : duration)}</span>
-    {src && <audio ref={audio} src={src} preload="metadata" onLoadedMetadata={event => setLength(event.currentTarget.duration)} onTimeUpdate={event => { setTime(event.currentTarget.currentTime); onTime?.(event.currentTarget.currentTime); }}
-      onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={event => { setPlaying(false); event.currentTarget.currentTime = 0; setTime(0); }} />}
+    {src && <audio {...audio} />}
   </div>;
 }
 

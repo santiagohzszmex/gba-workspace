@@ -342,3 +342,7 @@ Object.assign(EN, {
   'Pieza quitada.': 'Piece removed.',
   'Pieza restaurada.': 'Piece restored.',
 });
+
+// Números en palabras para las frases del inicio; las cosas que cuenta son femeninas en español y portugués.
+const COUNTS = { es: ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'], en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], pt: ['zero', 'uma', 'duas', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez'] };
+export const countWord = n => COUNTS[LANG]?.[n] || String(n);
