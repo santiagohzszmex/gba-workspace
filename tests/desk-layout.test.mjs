@@ -1,0 +1,72 @@
+// Inicio como escritorio: reglas del acomodo libre y su conversión desde los inicios de antes.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DESK, addToDesk, arrangeDesk, deskFromList, deskRows, deskSize, fitWidget, keepHidden, normalizeDesk, placeWidget, readingOrder, removeFromDesk, tidyDesk } from '../src/workspace/deskLayout.mjs';
+import { DEFAULT_HOME, DESK_RULES, deskToHome, homeToDesk, normalizeHome, widgetsAvailable } from '../src/workspace/personalModel.mjs';
+
+let checks = 0;
+const ok = (value, message) => { assert.ok(value, message); checks++; };
+const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
+const rules = { a: { w: 12, h: 6, minW: 4, minH: 3 }, b: { w: 12, h: 6, minW: 4, minH: 3 }, c: { w: 24, h: 5, minW: 6, minH: 2 } };
+const clean = list => list.every((p, i) => p.x >= 0 && p.y >= 0 && p.x + p.w <= DESK.cols
+  && list.every((q, j) => i === j || p.x >= q.x + q.w || q.x >= p.x + p.w || p.y >= q.y + q.h || q.y >= p.y + p.h));
+const get = (list, id) => list.find(item => item.id === id);
+
+const start = deskFromList([{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'ajeno' }], rules);
+eq(start.map(({ id, x, y }) => [id, x, y]), [['a', 0, 0], ['b', 12, 0], ['c', 0, 6]], 'llena renglones y omite lo desconocido');
+
+// Mover: a cualquier lugar, con huecos; nunca se enciman ni se salen.
+const far = placeWidget(start, 'a', { x: 7, y: 20 }, rules);
+eq([get(far, 'a').x, get(far, 'a').y], [7, 20], 'puede dejar huecos'); eq(get(far, 'b'), get(start, 'b'), 'los demás no se mueven');
+const swapped = placeWidget(start, 'a', { x: 12, y: 0 }, rules);
+eq([get(swapped, 'a').x, get(swapped, 'b').x], [12, 0], 'encima de otro igual, se intercambian');
+const pushed = placeWidget(start, 'c', { y: 0 }, rules);
+ok(get(pushed, 'c').y === 0 && get(pushed, 'a').y === 5 && get(pushed, 'b').y === 5 && clean(pushed), 'los que estorban bajan sólo lo necesario');
+eq(get(placeWidget(start, 'a', { x: -9, y: -9 }, rules), 'a'), get(start, 'a')); eq(get(placeWidget(start, 'a', { x: 99, y: 30 }, rules), 'a').x, 12, 'no se sale por la derecha');
+ok(placeWidget(start, 'a', {}, rules) === start && placeWidget(start, 'nada', { x: 1 }, rules) === start, 'sin cambios es el mismo acomodo');
+
+// Tamaño: del mínimo a todo el ancho.
+eq([get(placeWidget(start, 'a', { w: 1, h: 1 }, rules), 'a')].map(({ w, h }) => [w, h]), [[4, 3]], 'respeta el mínimo');
+const wide = placeWidget(start, 'a', { w: 24 }, rules); ok(get(wide, 'a').w === 24 && get(wide, 'b').y === 6 && clean(wide), 'al crecer empuja');
+eq(fitWidget({ id: 'a', x: 'x', w: NaN, h: 9e9 }, rules.a), { id: 'a', x: 0, y: 0, w: 12, h: 40 });
+
+// Muchos cambios seguidos, siempre sin encimarse.
+let random = 7; const next = n => (random = random * 16807 % 2147483647) % n;
+let board = start;
+for (let i = 0; i < 400; i++) { board = placeWidget(board, 'abc'[next(3)], next(2) ? { x: next(24), y: next(20) } : { w: next(26), h: next(14) }, rules); assert.ok(clean(board), `se encimó en el cambio ${i}`); }
+ok(clean(board), '400 cambios sin encimarse');
+
+ok(clean(tidyDesk(far)) && get(tidyDesk(far), 'a').y < 20 && get(tidyDesk(far), 'a').x === 7, '«Acomodar» sube sin cambiar de columna');
+eq(removeFromDesk(start, 'a').length, 2); eq(get(addToDesk(removeFromDesk(start, 'a'), 'a', rules), 'a'), get(start, 'a'), 'al agregar usa el primer hueco');
+eq(addToDesk(start, 'a', rules), start, 'no se repite'); eq(deskRows(start), 11); eq(readingOrder(far).map(item => item.id), ['b', 'c', 'a']);
+
+// Lo guardado se limpia.
+eq(normalizeDesk('roto', rules), null);
+const fixed = normalizeDesk([{ id: 'a', x: 0, y: 0, w: 12, h: 6 }, { id: 'a', x: 5, y: 5, w: 5, h: 5 }, { id: 'toString', x: 0, y: 0 }, null, { id: 'b', x: 3, y: 2, w: 12, h: 6 }], rules);
+ok(fixed.length === 2 && clean(fixed), 'sin repetidos, desconocidos ni encimados');
+
+// Lo que hoy no tiene nada que mostrar no ocupa lugar, no se pierde y al aparecer va al final.
+const initial = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+eq(arrangeDesk(null, rules, ['a', 'c'], initial).map(item => item.w), [24, 24], 'el acomodo inicial no deja huecos a la derecha');
+const saved = keepHidden(arrangeDesk(null, rules, ['a', 'c'], initial), null, ['a', 'c'], initial);
+eq(saved.at(-1), { id: 'b' }); const back = arrangeDesk(saved, rules, ['a', 'b', 'c'], initial);
+ok(clean(back) && get(back, 'b').y === deskRows(back.filter(item => item.id !== 'b')), 'lo que aparece después no mueve lo demás');
+eq(arrangeDesk([], rules, ['a'], initial), [], 'vacío es una elección');
+eq([4, 7, 8, 15, 16].map(w => deskSize(w)), ['small', 'small', 'medium', 'medium', 'large']); eq(deskSize(4, ['medium', 'large']), 'medium'); eq(deskSize(24, ['small', 'medium']), 'medium');
+
+// Mi espacio: el mismo inicio guardado sirve para la lista del celular y para el escritorio.
+const all = Object.keys(DESK_RULES), few = widgetsAvailable([]);
+const desk = homeToDesk(normalizeHome(null), all); ok(clean(desk) && desk.length === 7); ok(clean(homeToDesk(DEFAULT_HOME, few)));
+const old = homeToDesk([{ id: 'docs', size: 'small' }, { id: 'focus', size: 'large' }], all);
+eq(old.map(({ id, w }) => [id, w]), [['docs', 6], ['focus', 24]], 'un inicio personalizado de antes conserva orden y tamaños');
+const home = deskToHome(placeWidget(desk, 'docs', { x: 0, y: 0, w: 5 }, DESK_RULES), DEFAULT_HOME, all);
+eq(home[0], { id: 'docs', size: 'small', x: 0, y: 0, w: 5, h: 6 }, 'el celular recibe el orden y el tamaño del escritorio');
+eq(readingOrder(homeToDesk(normalizeHome(JSON.parse(JSON.stringify(home))), all)), readingOrder(home.map(({ size, ...item }) => item)), 'guardar y leer da el mismo escritorio');
+const hidden = deskToHome(homeToDesk(DEFAULT_HOME, few), DEFAULT_HOME, few);
+ok(hidden.some(item => item.id === 'grades') && !homeToDesk(hidden, few).some(item => item.id === 'grades') && homeToDesk(hidden, all).some(item => item.id === 'grades'), '«Promedios» aparece cuando ya hay materias');
+
+// Los tres espacios lo usan y salir del espacio de artista guarda lo pendiente.
+const read = file => readFileSync(new URL(`../src/workspace/${file}`, import.meta.url), 'utf8');
+for (const file of ['PersonalHome.jsx', 'ArtistProductionHome.jsx', 'ProductionHome.jsx']) ok(/<DeskBoard /.test(read(file)) && /useWideDesk\(\)/.test(read(file)), file);
+ok(/leaving\.set\(storageKey, saving\)/.test(read('ArtistSpace.jsx')) && /await leaving\.get\(storageKey\)/.test(read('ArtistSpace.jsx')), 'un cambio reciente no se pierde al cambiar de espacio');
+console.log(`PASS: ${checks} comprobaciones del inicio como escritorio.`);

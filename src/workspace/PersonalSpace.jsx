@@ -369,7 +369,7 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
                   <div className="gw-personal-focus-actions"><button type="button" onClick={() => toggle(summary.focus[0])}><Check size={16} aria-hidden="true" />{tr("Marcar como lista")}</button>
                     <button type="button" className="gw-personal-focus-secondary" onClick={() => showTask(summary.focus[0])}>{tr("Abrir")}<ArrowRight size={16} aria-hidden="true" /></button></div>
                   {summary.focus.length > 1 && <button type="button" className="gw-personal-focus-more" onClick={() => go('tasks')}>{summary.focus.length === 2 ? tr("Ver la otra tarea de hoy") : `Ver las otras ${summary.focus.length - 1} tareas de hoy`}</button>}
-                </> : <p>{tr("No tienes nada pendiente para hoy.")}{summary.upcoming.length ? tr("Abajo ves lo que viene.") : ''}</p>}
+                </> : <p>{tr("No tienes nada pendiente para hoy.")}</p>}
               </section>
           </>,
           upcoming: size => <>

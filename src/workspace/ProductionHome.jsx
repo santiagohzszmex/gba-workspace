@@ -1,10 +1,12 @@
 import { tr } from './i18n.mjs';
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowRight, CalendarDays, CheckCircle2, ClipboardCheck, Compass, ListChecks, PenLine, Plus, RotateCcw, AlertTriangle, UserPlus } from 'lucide-react';
 import { EDITION_SECTIONS, SECTION_GUIDE, homeFocus, homeProgress, homeSummary } from './homeModel.mjs';
 import { nextStep } from './documentModel';
 import { deadlineDate, deadlineInstant, deadlineStatus, deliveryGroup, mexicoParts, relativeDate } from './deadlines.mjs';
 import { PRODUCTION_KINDS, productionKind, productionNoun } from './productionKinds.mjs';
+import DeskBoard, { useWideDesk } from './DeskBoard.jsx';
+import { arrangeDesk, keepHidden } from './deskLayout.mjs';
 import './productionHome.css';
 
 // Inicio de cada producción, con la misma claridad que Mi espacio:
@@ -64,7 +66,7 @@ function Focus({ focus, area, person, noun, now, counts, recommended, onPick, on
     <div className="gw-home-focus-actions">
       <button type="button" onClick={() => onPick(task, section)}>{individual ? tr("Abrir pendiente") : meta.action}<ArrowRight size={16} aria-hidden="true" /></button>
     </div>
-    {!individual && rest > 0 && <p className="gw-home-focus-more">{rest === 1 ? 'Además, te espera 1 cosa más; está abajo.' : `Además, te esperan ${rest} cosas más; están abajo.`}</p>}
+    {!individual && rest > 0 && <p className="gw-home-focus-more">{rest === 1 ? 'Además, te espera 1 cosa más.' : `Además, te esperan ${rest} cosas más.`}</p>}
   </section>;
 }
 
@@ -82,6 +84,26 @@ function Group({ id, icon: Icon, title, rows, total, more, onMore, detail, onOpe
     })}</ul>}
     {total > rows.length && <button type="button" className="gw-home-more" onClick={onMore}>{more}<ArrowRight size={14} aria-hidden="true" /></button>}
   </section>;
+}
+
+// Widgets del inicio y su lugar al empezar. El acomodo vale para todas las producciones y se guarda en este dispositivo.
+const STUDIO_DESK = {
+  focus: { label: 'Lo que más urge', w: 14, h: 8, minW: 8, minH: 5 },
+  upcoming: { label: 'Lo que viene', w: 10, h: 10, minW: 6, minH: 4 },
+  pending: { label: 'Pendiente', w: 14, h: 11, minW: 6, minH: 4 },
+  progress: { label: 'Cómo va la producción', w: 10, h: 9, minW: 6, minH: 4 }
+};
+const STUDIO_START = Object.keys(STUDIO_DESK).map(id => ({ id }));
+
+function useStudioLayout(actorId) {
+  const key = `gba-workspace-studio-home:${actorId || ''}`;
+  const read = () => { try { const saved = JSON.parse(globalThis.localStorage?.getItem(key) || 'null'); return Array.isArray(saved) ? saved.filter(item => STUDIO_DESK[item?.id]) : null; } catch { return null; } };
+  const [state, setState] = useState(() => ({ key, layout: read() }));
+  const layout = state.key === key ? state.layout : read();
+  return [layout, next => {
+    setState({ key, layout: next });
+    try { if (next) localStorage.setItem(key, JSON.stringify(next)); else localStorage.removeItem(key); } catch { /* Sin almacenamiento, vale mientras la ventana siga abierta. */ }
+  }];
 }
 
 export default function ProductionHome({ project, data, actorId, sections, recommended, onSection, onPick, now = new Date(), individual, children }) {
@@ -107,47 +129,57 @@ export default function ProductionHome({ project, data, actorId, sections, recom
   ].filter(list => list.total > 0);
   const ends = project.ends_at ? `Cierra ${deadlineDate(project.ends_at)} (${relativeDate(project.ends_at, now)})` : null;
 
+  const wide = useWideDesk();
+  const [layout, saveLayout] = useStudioLayout(actorId);
+  const desk = { ...STUDIO_DESK, progress: { ...STUDIO_DESK.progress, label: `Cómo va la ${noun}` } };
+  const available = Object.keys(desk).filter(id => id === 'pending' ? lists.length > 0 : id === 'progress' ? progress?.total > 0 : true);
+  const widgets = {
+    focus: () => <Focus focus={focus} area={area} person={person} noun={noun} now={now} recommended={recommended} onPick={onPick} onSection={onSection} individual={individual}
+        counts={{ canWork: has('work') || has('reviews') || has('assignments'), mine: visible.mine.total, reviews: visible.reviews.total, unassigned: visible.unassigned.total }} />,
+    upcoming: () => <section className="gw-home-card gw-home-agenda" aria-labelledby="gw-home-upcoming">
+      <div className="gw-home-card-head"><h2 id="gw-home-upcoming"><CalendarDays size={17} aria-hidden="true" />{tr("Lo que viene")}</h2>
+        {has('calendar') && <button type="button" className="gw-home-link" onClick={() => onSection('calendar')}>{tr("Calendario")}<ArrowRight size={14} aria-hidden="true" /></button>}</div>
+      {upcoming.length ? <ul>{upcoming.map(task => {
+        const s = deadlineStatus(task, now), mine = task.responsible_id === actorId;
+        return <li key={task.id}><button type="button" onClick={() => onPick(task)}>
+          <DateTile value={task.due_at} tone={s.tone} />
+          <span className="gw-home-agenda-copy"><strong>{task.title || tr("Sin título")}{mine && !individual && <small>{tr("Tú")}</small>}</strong>
+            <span data-tone={s.tone || undefined}>{[relativeDate(task.due_at, now).replace(/^./, c => c.toUpperCase()), area(task)].filter(Boolean).join(' · ')}</span></span>
+        </button></li>;
+      })}</ul> : <p className="gw-home-empty">{summary.upcoming.total ? tr("No hay más fechas límite pendientes.") : tr("No hay fechas límite pendientes.")}</p>}
+    </section>,
+    pending: () => <section className="gw-home-card" aria-labelledby="gw-home-list">
+      <div className="gw-home-card-head"><h2 id="gw-home-list"><ListChecks size={17} aria-hidden="true" />{focus ? tr("También pendiente") : tr("Pendiente")}</h2></div>
+      {lists.map(list => <Group key={list.id} {...list} now={now} onOpen={task => onPick(task, list.section)} onMore={() => onSection(list.section)} />)}
+    </section>,
+    progress: () => <section className="gw-home-card gw-home-progress" aria-labelledby="gw-home-progress">
+      <div className="gw-home-card-head"><h2 id="gw-home-progress"><Compass size={17} aria-hidden="true" />Cómo va la {noun}</h2>
+        {has('team') && <button type="button" className="gw-home-link" onClick={() => onSection('team')}>{tr("Equipo")}<ArrowRight size={14} aria-hidden="true" /></button>}</div>
+      <p className="gw-home-progress-total"><strong>{progress.delivered}</strong> de {plural(progress.total, 'entrega', 'entregas')} ya se entregaron</p>
+      <div className="gw-home-bar" role="img" aria-label={`${progress.delivered} de ${progress.total} entregadas`}><span style={{ width: `${Math.round(progress.delivered / progress.total * 100)}%` }} /></div>
+      <ul className="gw-home-facts">
+        <li><strong>{progress.inReview}</strong>en revisión</li>
+        <li><strong>{progress.published}</strong>{progress.published === 1 ? 'publicada' : 'publicadas'}</li>
+        <li data-tone={progress.late ? 'late' : undefined}><strong>{progress.late}</strong>{progress.late === 1 ? 'vencida' : 'vencidas'}</li>
+        <li data-tone={progress.unassigned ? 'soon' : undefined}><strong>{progress.unassigned}</strong>sin asignar</li>
+      </ul>
+    </section>
+  };
+
   return <section className="gw-wk gw-home" aria-label={`Inicio de la ${noun}`}>
     <div className="gw-wk-head gw-home-head"><div><h1>{project.title}</h1>
       <p>{[individual?.label || PRODUCTION_KINDS[productionKind(project)], today.format(now).replace(/^./, c => c.toUpperCase()), ends].filter(Boolean).join(' · ')}</p></div>
       {(individual || has('assignments')) && <button type="button" className="gw-home-start" onClick={individual?.onAddWork ?? (() => onSection('assignments'))}><Plus size={15} aria-hidden="true" />{individual ? tr("Nuevo pendiente") : tr("Nuevo trabajo")}</button>}
     </div>
 
-    <div className="gw-home-top">
-      <Focus focus={focus} area={area} person={person} noun={noun} now={now} recommended={recommended} onPick={onPick} onSection={onSection} individual={individual}
-        counts={{ canWork: has('work') || has('reviews') || has('assignments'), mine: visible.mine.total, reviews: visible.reviews.total, unassigned: visible.unassigned.total }} />
-      <section className="gw-home-card gw-home-agenda" aria-labelledby="gw-home-upcoming">
-        <div className="gw-home-card-head"><h2 id="gw-home-upcoming"><CalendarDays size={17} aria-hidden="true" />{tr("Lo que viene")}</h2>
-          {has('calendar') && <button type="button" className="gw-home-link" onClick={() => onSection('calendar')}>{tr("Calendario")}<ArrowRight size={14} aria-hidden="true" /></button>}</div>
-        {upcoming.length ? <ul>{upcoming.map(task => {
-          const s = deadlineStatus(task, now), mine = task.responsible_id === actorId;
-          return <li key={task.id}><button type="button" onClick={() => onPick(task)}>
-            <DateTile value={task.due_at} tone={s.tone} />
-            <span className="gw-home-agenda-copy"><strong>{task.title || tr("Sin título")}{mine && !individual && <small>{tr("Tú")}</small>}</strong>
-              <span data-tone={s.tone || undefined}>{[relativeDate(task.due_at, now).replace(/^./, c => c.toUpperCase()), area(task)].filter(Boolean).join(' · ')}</span></span>
-          </button></li>;
-        })}</ul> : <p className="gw-home-empty">{summary.upcoming.total ? tr("La única fecha pendiente es la de arriba.") : tr("No hay fechas límite pendientes.")}</p>}
-      </section>
-    </div>
+    {wide ? <DeskBoard layout={arrangeDesk(layout, desk, available, STUDIO_START)} rules={desk} available={available} render={widgets}
+      onChange={next => saveLayout(keepHidden(next, layout, available, STUDIO_START))} onReset={() => saveLayout(null)} />
+      : <div className="gw-home-top">{widgets.focus()}{widgets.upcoming()}</div>}
 
     {children}
-    {(lists.length > 0 || progress?.total > 0) && <div className="gw-home-bottom" data-single={!progress?.total || !lists.length ? 'true' : undefined}>
-      {lists.length > 0 && <section className="gw-home-card" aria-labelledby="gw-home-list">
-        <div className="gw-home-card-head"><h2 id="gw-home-list"><ListChecks size={17} aria-hidden="true" />{focus ? tr("También pendiente") : tr("Pendiente")}</h2></div>
-        {lists.map(list => <Group key={list.id} {...list} now={now} onOpen={task => onPick(task, list.section)} onMore={() => onSection(list.section)} />)}
-      </section>}
-      {progress?.total > 0 && <section className="gw-home-card gw-home-progress" aria-labelledby="gw-home-progress">
-        <div className="gw-home-card-head"><h2 id="gw-home-progress"><Compass size={17} aria-hidden="true" />Cómo va la {noun}</h2>
-          {has('team') && <button type="button" className="gw-home-link" onClick={() => onSection('team')}>{tr("Equipo")}<ArrowRight size={14} aria-hidden="true" /></button>}</div>
-        <p className="gw-home-progress-total"><strong>{progress.delivered}</strong> de {plural(progress.total, 'entrega', 'entregas')} ya se entregaron</p>
-        <div className="gw-home-bar" role="img" aria-label={`${progress.delivered} de ${progress.total} entregadas`}><span style={{ width: `${Math.round(progress.delivered / progress.total * 100)}%` }} /></div>
-        <ul className="gw-home-facts">
-          <li><strong>{progress.inReview}</strong>en revisión</li>
-          <li><strong>{progress.published}</strong>{progress.published === 1 ? 'publicada' : 'publicadas'}</li>
-          <li data-tone={progress.late ? 'late' : undefined}><strong>{progress.late}</strong>{progress.late === 1 ? 'vencida' : 'vencidas'}</li>
-          <li data-tone={progress.unassigned ? 'soon' : undefined}><strong>{progress.unassigned}</strong>sin asignar</li>
-        </ul>
-      </section>}
+    {!wide && (lists.length > 0 || progress?.total > 0) && <div className="gw-home-bottom" data-single={!progress?.total || !lists.length ? 'true' : undefined}>
+      {lists.length > 0 && widgets.pending()}
+      {progress?.total > 0 && widgets.progress()}
     </div>}
 
     {!individual && guide.length > 0 && <details className="gw-home-guide" open={!focus && !summary.upcoming.total}>

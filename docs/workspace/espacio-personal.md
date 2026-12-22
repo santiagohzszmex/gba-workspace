@@ -126,3 +126,18 @@ es de estudiante.
 - Compartir una tarea o un documento personal con un equipo: es parte del modelo de acceso que Santiago todavía no
   decide («Tu parte se ve» es sólo una propuesta).
 - Probarlo en el celular instalado y en escritorio con una cuenta real, después de aplicar la migración.
+
+## Inicio como escritorio (22 de diciembre de 2026; en la demo, sin publicar)
+
+Idea de Santiago: mover los widgets a cualquier lado del inicio y hacerlos chicos o grandes, como en el escritorio de una computadora.
+
+- **Una sola pieza para los tres espacios**: `DeskBoard.jsx` y `deskLayout.mjs`. Cuadrícula de 24 columnas y renglones de 36 px;
+  se arrastra, se estira desde la orilla o la esquina, puede haber huecos y nada se encima (si cabe, se intercambian; si no, baja).
+  Teclado: flechas mueven, Mayús + flechas cambian el tamaño, Supr quita. Trae Deshacer, Acomodar y Volver al inicio original.
+- **Desde 880 px de ancho.** En el celular, Mi espacio sigue en lista (con sus controles); el artista ve sus widgets en fila, en el
+  orden del escritorio, y el estudio conserva su inicio de siempre.
+- **Dónde se guarda**: artista, en su espacio (`homeLayout`, sin migración; vale para todas sus obras). Estudio, en este dispositivo.
+  Mi espacio, en la cuenta: necesita la migración `20261222180000_workspace_personal_desk.sql` (**sin aplicar**; va antes que la
+  web). Agrega `personal_home_guard()`, que acepta también `x`, `y`, `w`, `h`, y apunta a ella el disparador de preferencias.
+  Lo guardado antes sigue sirviendo, y las versiones publicadas ignoran los lugares (si guardan desde ahí, se pierde el acomodo).
+- **Corregido de paso**: en el espacio de artista, un cambio hecho menos de medio segundo antes de cambiar de espacio se perdía.

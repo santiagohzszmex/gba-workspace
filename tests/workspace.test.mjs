@@ -24,6 +24,7 @@ import {applyAccountProfiles, runAccountProfilesAcceptance} from './workspace-ac
 import {applyPersonalSpace, runPersonalSpaceAcceptance} from './workspace-personal-space.test.mjs';
 import {applyAppAccess, runAppAccessAcceptance} from './gba-app-access.test.mjs';
 import {applyArtistSpaces, runArtistSpacesAcceptance} from './workspace-artist-spaces.test.mjs';
+import {applyPersonalDesk, runPersonalDeskAcceptance} from './workspace-personal-desk.test.mjs';
 import { runConnectorAcceptance } from './workspace-connector.test.mjs';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 const db = new PGlite({ extensions: { pgcrypto } });
@@ -397,6 +398,8 @@ await applyAppAccess(db);
 checks += await runAppAccessAcceptance(db, { id, session });
 await applyArtistSpaces(db);
 checks += await runArtistSpacesAcceptance(db, { id, session });
+await applyPersonalDesk(db);
+checks += await runPersonalDeskAcceptance(db, { id, session });
 const authUi=await runWorkspaceAuthAcceptance();
 if(process.env.WORKSPACE_SCHEMA_PROOF){await db.exec('reset role');fs.writeFileSync(process.env.WORKSPACE_SCHEMA_PROOF,JSON.stringify({sourceCommit:process.env.GITHUB_SHA,assertions:checks,authUi,evidence:(await db.query(CUARZO_SCHEMA_QUERY)).rows[0].evidence}));}
 console.log(`PASS: ${checks} Workspace assertions: direct API denial, scopes, full editorial cycle, suspension, delegation expiry, immutable versions, self approval, licenses, recovery and session revocation.`);

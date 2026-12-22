@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { ArrowRight, Bookmark, CalendarDays, Check, FileText, ImagePlus, Lightbulb, Pencil, Plus, Rocket, Star } from 'lucide-react';
 import { calendarDay } from './calendarModel.mjs';
-import { ACCENTS, PRODUCTION_KINDS, accentColor, cleanPalette, importantTasks, lastStop, projectIdeas, relativeTime } from './artistModel.mjs';
+import { ACCENTS, PRODUCTION_KINDS, accentColor, cleanPalette, importantTasks, lastStop, projectDecisions, projectIdeas, relativeTime } from './artistModel.mjs';
 import { useStoredFileUrl } from './artistMedia';
 import { IdeaCard } from './ArtistIdeas';
 import { DecisionsCard, WhyForm } from './ArtistDecisions';
+import DeskBoard, { useWideDesk } from './DeskBoard.jsx';
+import { arrangeDesk, keepHidden } from './deskLayout.mjs';
 import { dueDate as deadlineDate, tr } from './i18n.mjs';
 
 export function ProductionCover({ project, size = 132 }) {
@@ -101,13 +103,54 @@ function Countdown({ project, tasks, onEdit, onSection }) {
   </article>;
 }
 
-export default function ArtistProductionHome({ space, project, busy, onIdentity, onNote, onOpenStop, onToggleTask, onSection, onOpenTask, onOpenDocument, onNewDocument, onCapture, onDownload, onOpenIdeas, looseCount, asking, onDecision, onSkipDecision, onEditDecision, onRemoveDecision }) {
+// Widgets del inicio de una obra y su lugar al empezar. El acomodo se guarda en el espacio y vale para todas las obras.
+const ARTIST_DESK = {
+  resume: { label: 'Dónde te quedaste', w: 15, h: 8, minW: 7, minH: 4 },
+  launch: { label: 'Lanzamiento', w: 9, h: 8, minW: 5, minH: 4 },
+  important: { label: 'Lo importante', w: 8, h: 11, minW: 5, minH: 4 },
+  ideas: { label: 'Ideas de esta obra', w: 8, h: 11, minW: 5, minH: 4 },
+  direction: { label: 'Dirección y referencias', w: 8, h: 11, minW: 5, minH: 4 },
+  decisions: { label: 'Decisiones', w: 24, h: 7, minW: 7, minH: 4 }
+};
+const ARTIST_START = Object.keys(ARTIST_DESK).map(id => ({ id }));
+
+export default function ArtistProductionHome({ space, project, busy, onLayout, onIdentity, onNote, onOpenStop, onToggleTask, onSection, onOpenTask, onOpenDocument, onNewDocument, onCapture, onDownload, onOpenIdeas, looseCount, asking, onDecision, onSkipDecision, onEditDecision, onRemoveDecision }) {
   const [editing, setEditing] = useState(false);
   const tasks = space.tasks.filter(task => task.projectId === project.id);
   const important = importantTasks(tasks);
   const ideas = projectIdeas(space, project.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const documents = space.documents.filter(doc => doc.projectId === project.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const references = ideas.filter(idea => ['link', 'photo'].includes(idea.kind)).length;
+  const wide = useWideDesk();
+  const layout = Array.isArray(space.homeLayout) ? space.homeLayout.filter(item => ARTIST_DESK[item?.id]) : null;
+  const available = Object.keys(ARTIST_DESK).filter(id => id !== 'decisions' || projectDecisions(space, project.id).length > 0);
+  const widgets = {
+    resume: () => <ResumeCard key={project.id} space={space} project={project} busy={busy} onOpen={onOpenStop} onNote={onNote} />,
+    launch: () => <Countdown project={project} tasks={tasks} onEdit={() => setEditing(true)} onSection={onSection} />,
+    important: () => <article className="ar-card">
+      <p className="ar-card-label"><Star size={14} aria-hidden="true" />{tr('Lo importante')}</p>
+      {important.length ? <ul className="ar-task-list">{important.map(task => <li key={task.id}>
+        <button type="button" className="ar-check-button" aria-label={tr('Marcar como listo: {title}', { title: task.title })} disabled={busy} onClick={() => onToggleTask(task)} />
+        <button type="button" className="ar-row-button" onClick={() => onOpenTask(task)}><span>{task.title}</span>{task.due && <small>{deadlineDate(task.due)}</small>}</button>
+      </li>)}</ul> : <p className="ar-muted">{tr('Nada pendiente. Cuando haya algo que no puede esperar, aparecerá aquí.')}</p>}
+      <div className="ar-card-foot"><button type="button" className="ar-text-button" onClick={() => onSection('work')}>{tasks.filter(task => !task.done).length > important.length ? tr('Ver los {n} pendientes', { n: tasks.filter(task => !task.done).length }) : tr('Mi trabajo')}<ArrowRight size={14} aria-hidden="true" /></button></div>
+    </article>,
+    ideas: () => <article className="ar-card">
+      <p className="ar-card-label"><Lightbulb size={14} aria-hidden="true" />{tr('Ideas de esta obra')}</p>
+      {ideas.length ? <div className="ar-home-ideas">{ideas.slice(0, 3).map(idea => <IdeaCard key={idea.id} idea={idea} projects={space.projects} compact onDownload={onDownload} />)}</div>
+        : <p className="ar-muted">{tr('Lo que guardes con el botón «Idea» mientras estás en esta obra aparece aquí.')}</p>}
+      <div className="ar-card-foot"><button type="button" className="ar-secondary" onClick={onCapture}><Plus size={15} aria-hidden="true" />{tr('Idea')}</button>
+        <button type="button" className="ar-text-button" onClick={() => onOpenIdeas(project.id)}>{ideas.length > 3 ? tr('Ver las {n}', { n: ideas.length }) : tr('Ver en Ideas')}<ArrowRight size={14} aria-hidden="true" /></button></div>
+    </article>,
+    direction: () => <article className="ar-card">
+      <p className="ar-card-label"><FileText size={14} aria-hidden="true" />{tr('Dirección y referencias')}</p>
+      {documents.length ? <ul className="ar-doc-list">{documents.slice(0, 4).map(doc => <li key={doc.id}><button type="button" className="ar-row-button" onClick={() => onOpenDocument(doc)}><FileText size={15} aria-hidden="true" /><span>{doc.title || tr('Documento sin título')}</span><small>{relativeTime(doc.updatedAt)}</small></button></li>)}</ul>
+        : <p className="ar-muted">{tr('Escribe el concepto, la dirección de la portada o lo que guíe la obra.')}</p>}
+      <div className="ar-card-foot"><button type="button" className="ar-secondary" onClick={onNewDocument}><Plus size={15} aria-hidden="true" />{tr('Documento')}</button>
+        {references > 0 && <button type="button" className="ar-text-button" onClick={() => onSection('library')}>{tr(references === 1 ? '1 referencia en Biblioteca' : '{n} referencias en Biblioteca', { n: references })}</button>}</div>
+    </article>,
+    decisions: () => <DecisionsCard key={`decisions-${project.id}`} space={space} project={project} busy={busy} onEdit={onEditDecision} onRemove={onRemoveDecision} onOpenVersion={() => onSection('library')} />
+  };
   return <div className="ar-home">
     <header className="ar-identity" style={{ '--palette': project.palette?.length ? `linear-gradient(90deg, ${project.palette.join(', ')})` : undefined }}>
       <ProductionCover project={project} />
@@ -122,35 +165,14 @@ export default function ArtistProductionHome({ space, project, busy, onIdentity,
     </header>
     {editing && <IdentityForm project={project} busy={busy} onSave={onIdentity} onCancel={() => setEditing(false)} />}
     {asking && !editing && <div className="ar-card ar-why-card"><WhyForm label={tr('¿Por qué cambiaste el concepto?')} busy={busy} onSave={onDecision} onSkip={onSkipDecision} /></div>}
-    <div className="ar-home-top">
-      <ResumeCard key={project.id} space={space} project={project} busy={busy} onOpen={onOpenStop} onNote={onNote} />
-      <Countdown project={project} tasks={tasks} onEdit={() => setEditing(true)} onSection={onSection} />
-    </div>
-    <div className="ar-home-grid">
-      <article className="ar-card">
-        <p className="ar-card-label"><Star size={14} aria-hidden="true" />{tr('Lo importante')}</p>
-        {important.length ? <ul className="ar-task-list">{important.map(task => <li key={task.id}>
-          <button type="button" className="ar-check-button" aria-label={tr('Marcar como listo: {title}', { title: task.title })} disabled={busy} onClick={() => onToggleTask(task)} />
-          <button type="button" className="ar-row-button" onClick={() => onOpenTask(task)}><span>{task.title}</span>{task.due && <small>{deadlineDate(task.due)}</small>}</button>
-        </li>)}</ul> : <p className="ar-muted">{tr('Nada pendiente. Cuando haya algo que no puede esperar, aparecerá aquí.')}</p>}
-        <div className="ar-card-foot"><button type="button" className="ar-text-button" onClick={() => onSection('work')}>{tasks.filter(task => !task.done).length > important.length ? tr('Ver los {n} pendientes', { n: tasks.filter(task => !task.done).length }) : tr('Mi trabajo')}<ArrowRight size={14} aria-hidden="true" /></button></div>
-      </article>
-      <article className="ar-card">
-        <p className="ar-card-label"><Lightbulb size={14} aria-hidden="true" />{tr('Ideas de esta obra')}</p>
-        {ideas.length ? <div className="ar-home-ideas">{ideas.slice(0, 3).map(idea => <IdeaCard key={idea.id} idea={idea} projects={space.projects} compact onDownload={onDownload} />)}</div>
-          : <p className="ar-muted">{tr('Lo que guardes con el botón «Idea» mientras estás en esta obra aparece aquí.')}</p>}
-        <div className="ar-card-foot"><button type="button" className="ar-secondary" onClick={onCapture}><Plus size={15} aria-hidden="true" />{tr('Idea')}</button>
-          <button type="button" className="ar-text-button" onClick={() => onOpenIdeas(project.id)}>{ideas.length > 3 ? tr('Ver las {n}', { n: ideas.length }) : tr('Ver en Ideas')}<ArrowRight size={14} aria-hidden="true" /></button></div>
-      </article>
-      <article className="ar-card">
-        <p className="ar-card-label"><FileText size={14} aria-hidden="true" />{tr('Dirección y referencias')}</p>
-        {documents.length ? <ul className="ar-doc-list">{documents.slice(0, 4).map(doc => <li key={doc.id}><button type="button" className="ar-row-button" onClick={() => onOpenDocument(doc)}><FileText size={15} aria-hidden="true" /><span>{doc.title || tr('Documento sin título')}</span><small>{relativeTime(doc.updatedAt)}</small></button></li>)}</ul>
-          : <p className="ar-muted">{tr('Escribe el concepto, la dirección de la portada o lo que guíe la obra.')}</p>}
-        <div className="ar-card-foot"><button type="button" className="ar-secondary" onClick={onNewDocument}><Plus size={15} aria-hidden="true" />{tr('Documento')}</button>
-          {references > 0 && <button type="button" className="ar-text-button" onClick={() => onSection('library')}>{tr(references === 1 ? '1 referencia en Biblioteca' : '{n} referencias en Biblioteca', { n: references })}</button>}</div>
-      </article>
-    </div>
-    <DecisionsCard key={`decisions-${project.id}`} space={space} project={project} busy={busy} onEdit={onEditDecision} onRemove={onRemoveDecision} onOpenVersion={() => onSection('library')} />
+    {wide ? <DeskBoard layout={arrangeDesk(layout, ARTIST_DESK, available, ARTIST_START)} rules={ARTIST_DESK} available={available} render={widgets}
+      onChange={next => onLayout(keepHidden(next, layout, available, ARTIST_START))} onReset={() => onLayout(null)} />
+      : layout ? <div className="ar-home-stack">{layout.filter(item => available.includes(item.id)).map(item => <React.Fragment key={item.id}>{widgets[item.id]()}</React.Fragment>)}</div>
+        : <>
+          <div className="ar-home-top">{widgets.resume()}{widgets.launch()}</div>
+          <div className="ar-home-grid">{widgets.important()}{widgets.ideas()}{widgets.direction()}</div>
+          {widgets.decisions()}
+        </>}
     {tasks.length > 0 && tasks.every(task => task.done) && <p className="ar-muted ar-all-done"><Check size={14} aria-hidden="true" />{tr('Terminaste todos los pendientes de esta obra.')}</p>}
   </div>;
 }

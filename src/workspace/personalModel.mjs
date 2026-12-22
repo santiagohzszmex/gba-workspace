@@ -1,4 +1,5 @@
 // Workspace · Espacio personal: reglas de la interfaz (fechas, orden, búsqueda y resumen del día).
+import { arrangeDesk, deskFromList, deskSize, keepHidden } from './deskLayout.mjs';
 import { calendarDate, calendarDay } from './calendarModel.mjs';
 
 export const PERSONAL_SECTIONS = { home: 'Inicio', tasks: 'Tareas', subjects: 'Materias', documents: 'Documentos', calendar: 'Calendario' };
@@ -315,13 +316,13 @@ export function readLaunch(search = '') {
 // Como el centro de control: cada quien elige qué ver en su inicio, en qué orden y de qué tamaño.
 // chico = una columna, mediano = dos, grande = todo el ancho. Se guarda en la cuenta (workspace_personal_preferences).
 export const HOME_WIDGETS = {
-  focus: { label: 'Para hoy', text: 'Lo que vence hoy, con un toque para marcarlo como lista.', sizes: ['medium', 'large'] },
-  quick: { label: 'Anotar', text: 'La línea para registrar una tarea en segundos.', sizes: ['medium', 'large'] },
-  upcoming: { label: 'Lo que viene', text: 'Tus próximas fechas.', sizes: ['small', 'medium', 'large'] },
-  classes: { label: 'Hoy', text: 'Tus clases y actividades del día.', sizes: ['small', 'medium', 'large'], needs: 'areas' },
-  counts: { label: 'Pendientes', text: 'Cuántas tienes vencidas, para hoy y para la semana.', sizes: ['small', 'medium'] },
-  grades: { label: 'Promedios', text: 'Cómo vas en cada materia.', sizes: ['small', 'medium', 'large'], needs: 'grades' },
-  docs: { label: 'Documentos', text: 'Lo último que escribiste.', sizes: ['small', 'medium', 'large'] }
+  focus: { label: 'Para hoy', text: 'Lo que vence hoy, con un toque para marcarlo como lista.', sizes: ['medium', 'large'], desk: { w: 14, h: 8, minW: 8, minH: 5 } },
+  quick: { label: 'Anotar', text: 'La línea para registrar una tarea en segundos.', sizes: ['medium', 'large'], desk: { w: 14, h: 3, minW: 8, minH: 2 } },
+  upcoming: { label: 'Lo que viene', text: 'Tus próximas fechas.', sizes: ['small', 'medium', 'large'], desk: { w: 10, h: 11, minW: 5, minH: 4 } },
+  classes: { label: 'Hoy', text: 'Tus clases y actividades del día.', sizes: ['small', 'medium', 'large'], needs: 'areas', desk: { w: 12, h: 7, minW: 5, minH: 4 } },
+  counts: { label: 'Pendientes', text: 'Cuántas tienes vencidas, para hoy y para la semana.', sizes: ['small', 'medium'], desk: { w: 6, h: 7, minW: 5, minH: 4 } },
+  grades: { label: 'Promedios', text: 'Cómo vas en cada materia.', sizes: ['small', 'medium', 'large'], needs: 'grades', desk: { w: 6, h: 7, minW: 5, minH: 4 } },
+  docs: { label: 'Documentos', text: 'Lo último que escribiste.', sizes: ['small', 'medium', 'large'], desk: { w: 24, h: 6, minW: 5, minH: 4 } }
 };
 export const WIDGET_SIZES = { small: 'Chico', medium: 'Mediano', large: 'Grande' };
 export const DEFAULT_HOME = [
@@ -334,8 +335,20 @@ export function normalizeHome(list) {
   if (!Array.isArray(list)) return DEFAULT_HOME.map(item => ({ ...item }));
   const seen = new Set();
   return list.filter(item => HOME_WIDGETS[item?.id] && !seen.has(item.id) && seen.add(item.id))
-    .map(item => ({ id: item.id, size: HOME_WIDGETS[item.id].sizes.includes(item.size) ? item.size : defaultSize(item.id) }));
+    .map(item => ({ id: item.id, size: HOME_WIDGETS[item.id].sizes.includes(item.size) ? item.size : defaultSize(item.id),
+      ...(['x', 'y', 'w', 'h'].every(key => Number.isFinite(item[key])) && { x: item.x, y: item.y, w: item.w, h: item.h }) }));
 }
+// En computadora el inicio es un escritorio: el mismo inicio guardado, con lugar y tamaño libres para cada widget.
+export const DESK_RULES = Object.fromEntries(Object.entries(HOME_WIDGETS).map(([id, { label, text, desk }]) => [id, { label, text, ...desk }]));
+const sameHome = (a, b) => a.length === b.length && a.every((item, i) => item.id === b[i].id && item.size === b[i].size);
+export function homeToDesk(home, available) {
+  if (home.some(item => Number.isFinite(item.x))) return arrangeDesk(home, DESK_RULES, available, []);
+  // Un inicio de antes, en lista: el original usa su acomodo; uno personalizado conserva orden y tamaños.
+  const width = { small: 6, medium: 12, large: 24 };
+  return sameHome(home, DEFAULT_HOME) ? arrangeDesk(null, DESK_RULES, available, DEFAULT_HOME.map(({ id }) => ({ id })))
+    : deskFromList(home.filter(item => available.includes(item.id)).map(({ id, size }) => ({ id, w: width[size] })), DESK_RULES);
+}
+export const deskToHome = (desk, home, available) => normalizeHome(keepHidden(desk, home, available, []).map(item => available.includes(item.id) ? { ...item, size: deskSize(item.w, HOME_WIDGETS[item.id].sizes) } : item));
 // Los que tienen sentido con tus datos: «Hoy» necesita áreas con horario; «Promedios», alguna materia.
 export const widgetsAvailable = (subjects = []) => Object.keys(HOME_WIDGETS).filter(id => {
   const needs = HOME_WIDGETS[id].needs;

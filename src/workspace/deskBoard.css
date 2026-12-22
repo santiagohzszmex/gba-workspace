@@ -1,0 +1,55 @@
+/* Inicio como escritorio (computadora): widgets libres sobre una cuadrícula que sólo se ve al personalizar. */
+.gw-desk { --desk-accent: var(--g-brand, #4a3fbf); display: grid; gap: 12px; min-width: 0; }
+.gw-desk-bar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; min-height: 32px; }
+.gw-desk[data-editing] .gw-desk-bar { position: sticky; top: 8px; z-index: 12; padding: 10px 12px; border: 1px solid #dddde3; border-radius: 12px; background: #fff; box-shadow: 0 12px 28px -18px rgba(30, 30, 40, .4); }
+.gw .gw-desk-bar p { margin: 0 auto 0 0; font-size: 13px; color: #55555e; }
+.gw .gw-desk-bar button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 5px 10px; border: 1px solid #dddde3; border-radius: 8px; background: #fff; color: #33333b; font-size: 13px; }
+.gw .gw-desk-bar button:hover:not(:disabled) { background: #f3f3f5; }
+.gw .gw-desk-bar .gw-desk-customize { border-color: transparent; background: transparent; color: var(--desk-accent); font-weight: 600; }
+.gw .gw-desk-bar .gw-desk-done, .gw .gw-desk-bar .gw-desk-done:hover:not(:disabled) { border-color: var(--desk-accent); background: var(--desk-accent); color: #fff; font-weight: 600; }
+.gw-desk-tools { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.gw-desk-add { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; flex: 1 0 100%; padding-top: 8px; border-top: 1px solid #ececf0; font-size: 13px; color: #74747c; }
+.gw .gw-desk-add button { border-style: dashed; border-radius: 999px; }
+.gw .gw-desk-empty { margin: 0; padding: 28px; text-align: center; }
+.gw-desk-board { position: relative; border-radius: 12px; }
+.gw-desk[data-editing] .gw-desk-board { background-image: radial-gradient(circle, #cfcfd6 1px, transparent 1.4px); background-size: 36px 36px; background-position: -18px -18px; }
+.gw-desk-widget { position: absolute; display: flex; min-width: 0; border-radius: 12px; }
+.gw-desk-body { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: inherit; overflow: auto; scrollbar-width: thin; scrollbar-color: #d5d5db transparent; }
+.gw .gw-desk-body > * { flex: 1 0 auto; margin: 0; min-width: 0; }
+.gw-desk[data-editing] .gw-desk-widget { cursor: grab; touch-action: none; user-select: none; transition: left .18s, top .18s, width .18s, height .18s, transform .18s, box-shadow .18s; outline: 1px solid rgba(60, 60, 70, .16); outline-offset: 3px; }
+.gw-desk[data-editing] .gw-desk-body { overflow: hidden; pointer-events: none; }
+.gw-desk[data-editing] .gw-desk-widget:focus-visible, .gw-desk[data-editing] .gw-desk-widget:hover { outline: 2px solid var(--desk-accent); }
+.gw-desk[data-editing] .gw-desk-widget[data-live] { z-index: 8; cursor: grabbing; transition: none; opacity: .94; box-shadow: 0 24px 44px -20px rgba(30, 30, 40, .55); outline: 2px solid var(--desk-accent); }
+.gw-desk-target { position: absolute; border: 2px dashed var(--desk-accent); border-radius: 12px; background: color-mix(in srgb, var(--desk-accent) 8%, transparent); }
+.gw .gw-desk-remove { position: absolute; top: -9px; left: -9px; z-index: 3; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; min-width: 0; min-height: 0; padding: 0; border: 2px solid #fff; border-radius: 50%; background: #44444d; color: #fff; }
+.gw .gw-desk-remove::after { content: ''; position: absolute; inset: -8px; }
+.gw .gw-desk-remove:hover { background: #a3283f; }
+.gw-desk-handle { position: absolute; z-index: 2; touch-action: none; }
+.gw-desk-handle[data-edge=e] { top: 12px; right: -9px; bottom: 22px; width: 16px; cursor: ew-resize; }
+.gw-desk-handle[data-edge=s] { left: 12px; right: 22px; bottom: -9px; height: 16px; cursor: ns-resize; }
+.gw-desk-handle[data-edge=se] { right: -9px; bottom: -9px; width: 30px; height: 30px; cursor: nwse-resize; }
+.gw-desk-handle[data-edge=se]::after { content: ''; position: absolute; right: 6px; bottom: 6px; width: 13px; height: 13px; border-right: 3px solid var(--desk-accent); border-bottom: 3px solid var(--desk-accent); border-radius: 0 0 7px; }
+@media (prefers-reduced-motion: reduce) { .gw-desk[data-editing] .gw-desk-widget { transition: none; } }
+
+/* Widget bajito: menos aire y sólo lo esencial, para que lo importante quepa sin desplazarse. */
+.gw .gw-desk-widget[data-short] .gw-personal-focus, .gw .gw-desk-widget[data-short] .gw-home-focus { min-height: 0; padding: 14px 18px; gap: 5px; }
+.gw .gw-desk-widget[data-short] .gw-personal-focus h2, .gw .gw-desk-widget[data-short] .gw-home-focus h2 { font-size: 20px; letter-spacing: -.02em; }
+.gw .gw-desk-widget[data-short] .gw-personal-focus-more, .gw .gw-desk-widget[data-short] .gw-home-focus-more, .gw .gw-desk-widget[data-short] .gw-home-focus-meta ~ p { display: none; }
+.gw .gw-desk-widget[data-short] .gw-personal-focus-actions, .gw .gw-desk-widget[data-short] .gw-home-focus-actions { margin-top: 2px; }
+.gw .gw-desk-widget[data-short] .gw-personal-focus-actions button, .gw .gw-desk-widget[data-short] .gw-home-focus-actions button { min-height: 32px; padding: 4px 10px; }
+.gw .gw-desk-widget[data-short] .gw-ps-counts-grid { gap: 5px; }
+.gw .gw-desk-widget[data-short] .gw-ps-counts-grid span { display: flex; align-items: baseline; gap: 6px; padding: 4px 8px; }
+.gw .gw-desk-widget[data-short] .gw-ps-counts-grid strong { font-size: 17px; }
+.gw .gw-desk-widget[data-short] .gw-ps-counts-grid small { font-size: 11px; white-space: nowrap; }
+.gw .gw-desk-widget[data-short] .gw-ps-counts, .gw .gw-desk-widget[data-short] .gw-ps-grades { padding: 10px 12px; }
+.gw .gw-desk-widget[data-short] .ar-card.ar-resume { padding: 14px 16px; gap: 4px; }
+.gw .gw-desk-widget[data-short] .ar-resume h2 { font-size: 18px; letter-spacing: -.02em; }
+.gw .gw-desk-widget[data-short] .ar-resume .ar-stop-kind, .gw .gw-desk-widget[data-short] .ar-resume blockquote { display: none; }
+.gw .gw-desk-widget[data-short] .ar-countdown { padding: 12px 14px; gap: 6px; }
+.gw .gw-desk-widget[data-short] .ar-countdown-number strong { font-size: 36px; }
+.gw .gw-desk-widget[data-short] .ar-countdown .ar-progress { height: 6px; }
+/* Angosto: la fecha pasa abajo del nombre, para que el nombre se lea. */
+.gw .gw-desk-widget[data-size=small] .ar-row-button { flex-wrap: wrap; gap: 0 8px; }
+.gw .gw-desk-widget[data-size=small] .ar-row-button > svg { display: none; }
+.gw .gw-desk-widget[data-size=small] .ar-row-button > span { flex: 1 0 100%; width: 100%; }
+.gw .gw-desk-widget[data-size=small] .ar-card-foot { flex-wrap: wrap; }

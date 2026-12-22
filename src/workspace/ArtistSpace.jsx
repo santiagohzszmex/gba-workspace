@@ -26,6 +26,7 @@ import { LANG, locale, tr } from './i18n.mjs';
 const SECTIONS = [['home', 'Inicio'], ['work', 'Mi trabajo'], ['library', 'Biblioteca'], ['pieces', 'Piezas'], ['people', 'Colaboradores'], ['calendar', 'Calendario']]; // Se traducen al mostrarse.
 const todayIso = () => dateFromDay(calendarDay(new Date()));
 const now = () => new Date().toISOString();
+const leaving = new Map(); // Guardados pendientes de un espacio que se acaba de cerrar.
 
 // Espacio de un artista independiente. En la demo se guarda en este navegador (IndexedDB) y trae ejemplos; dentro de la
 // app (`renderBar`) usa la barra común y se guarda en la cuenta (el almacén lo da `ArtistStoreContext`), y empieza vacío.
@@ -73,6 +74,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
 
   async function load() {
     try {
+      await leaving.get(storageKey);
       let stored = await store.read(storageKey);
       if (!stored && store.kind === 'demo') {
         const legacyKeys = LANG === 'en' ? [`${legacyKey}:en`, legacyKey] : [legacyKey, `${legacyKey}:en`];
@@ -100,10 +102,19 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
     } catch (error) { setNotice(store.kind === 'demo' ? tr('Este navegador no deja guardar la demo. Puedes explorarla, pero los cambios no se conservan.') : error.message || tr('No pudimos abrir tu espacio. Intenta de nuevo.')); }
     setReady(true);
   }
-  useEffect(() => { load(); return () => clearTimeout(timer.current); }, [storageKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    load();
+    return () => {
+      // Al salir del espacio, lo que esperaba su pausa se guarda ya; si se vuelve a entrar, la carga lo espera.
+      if (!timer.current) return;
+      const saving = flush().finally(() => { if (leaving.get(storageKey) === saving) leaving.delete(storageKey); });
+      leaving.set(storageKey, saving);
+    };
+  }, [storageKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Guarda siempre el estado más reciente, en orden. El texto de los documentos se guarda con una pausa breve.
   function flush(message, attachment) {
+    clearTimeout(timer.current); timer.current = null;
     const run = queue.current.then(async () => {
       const saved = await store.save(storageKey, { ...latest.current, revision: revision.current }, attachment);
       revision.current = saved.revision;
@@ -293,6 +304,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
             <button type="button" className="ar-text-button" onClick={() => commit(patch('projects', project.id, { closedAt: null }), tr('«{title}» volvió a Producciones.', { title: project.title })).then(() => go('productions', project.id))}>{tr('Reabrir')}</button></p>}
           {section === 'home' && <ArtistProductionHome space={space} project={project} busy={busy} looseCount={loose.length}
             asking={asking?.kind === 'concept' && asking.projectId === project.id ? asking : null} onDecision={saveDecision} onSkipDecision={() => setAsking(null)} onEditDecision={editDecision} onRemoveDecision={removeDecision}
+            onLayout={next => commit(current => ({ ...current, homeLayout: next }), '', undefined, { quiet: true })}
             onIdentity={saveIdentity} onNote={note => commit(patch('projects', project.id, { resumeNote: note }), tr('Nota guardada.'))}
             onOpenStop={openStop} onToggleTask={toggleTask} onSection={openSection} onOpenTask={task => { setSection('work'); setTaskId(task.id); }}
             onOpenDocument={item => { setSection('library'); setDocId(item.id); }} onNewDocument={newDocument}

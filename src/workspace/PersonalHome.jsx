@@ -1,9 +1,12 @@
 import { tr } from './i18n.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, LayoutGrid, Minus, Plus, RotateCcw } from 'lucide-react';
-import { HOME_WIDGETS, WIDGET_SIZES, addWidget, moveWidget, removeWidget, resizeWidget } from './personalModel.mjs';
+import { DESK_RULES, HOME_WIDGETS, WIDGET_SIZES, addWidget, deskToHome, homeToDesk, moveWidget, removeWidget, resizeWidget } from './personalModel.mjs';
+import DeskBoard, { useWideDesk } from './DeskBoard.jsx';
+import { deskSize } from './deskLayout.mjs';
 
-// Espacio personal · Inicio como tablero de widgets, al estilo del centro de control: con «Personalizar»
+// Espacio personal · Inicio. En computadora es un escritorio (DeskBoard): cada widget va donde quieras y del tamaño que quieras.
+// En pantallas angostas es una lista, al estilo del centro de control: con «Personalizar»
 // cada widget se quita, cambia de tamaño (chico, mediano o grande) y se mueve; los que faltan se agregan abajo.
 // render[id](size) dibuja cada widget; layout y onChange vienen de PersonalSpace (se guarda en el dispositivo).
 
@@ -35,7 +38,15 @@ function Widget({ item, before, after, editing, render, onChange, layout, draggi
   </div>;
 }
 
-export default function PersonalHome({ layout, available, render, onChange, onReset }) {
+export default function PersonalHome(props) {
+  const { layout, available, render, onChange, onReset } = props;
+  if (!useWideDesk()) return <HomeList {...props} />;
+  return <DeskBoard layout={homeToDesk(layout, available)} rules={DESK_RULES} available={available} onReset={onReset}
+    onChange={desk => onChange(deskToHome(desk, layout, available))}
+    render={Object.fromEntries(available.map(id => [id, item => render[id](deskSize(item.w, HOME_WIDGETS[id].sizes))]))} />;
+}
+
+function HomeList({ layout, available, render, onChange, onReset }) {
   const [editing, setEditing] = useState(false);
   const [dragging, setDragging] = useState('');
   const shown = layout.filter(item => available.includes(item.id));
