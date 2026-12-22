@@ -10,7 +10,7 @@ import ArtistProductionHome from './ArtistProductionHome';
 import { AccountView, LibraryView, PeopleView, SpaceSettings, WorkView } from './ArtistSections';
 import { PiecesView } from './ArtistPieces';
 import { PIECE_TEMPLATES, finishPiece, newPiece, reopenPiece } from './pieceModel.mjs';
-import { EditionTabs } from './WorkspaceNavigation';
+import { EditionTabs, SectionBar } from './WorkspaceNavigation';
 import { calendarDay } from './calendarModel.mjs';
 import { dateFromDay } from './personalModel.mjs';
 import { demoPersonalSpaceApi, personalDemoSeed } from './personalSpaceApi';
@@ -282,18 +282,13 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
         onReopen={item => commit(patch('projects', item.id, { closedAt: null }), tr('«{title}» volvió a Producciones.', { title: item.title }))} />}
 
       {['productions', 'closed'].includes(screen) && (project ? <>
-        <div className="ar-production-bar">
-          <EditionTabs projects={list} selectedId={project.id} closed={screen === 'closed'} busy={false} label={tr(screen === 'closed' ? 'Cerradas' : 'Producciones')} listLabel={tr(screen === 'closed' ? 'Producciones cerradas' : 'Producciones en trabajo')} onSelect={id => go(screen, id, section)} />
-          {screen === 'productions' && <button type="button" className="ar-icon-button ar-bar-icon" aria-label={tr('Nueva producción')} title={tr('Nueva producción')} aria-expanded={creating} onClick={() => setCreating(value => !value)}><Plus size={18} aria-hidden="true" /></button>}
-        </div>
+        <EditionTabs projects={list} selectedId={project.id} closed={screen === 'closed'} busy={false} label={tr(screen === 'closed' ? 'Cerradas' : 'Producciones')} listLabel={tr(screen === 'closed' ? 'Producciones cerradas' : 'Producciones en trabajo')} onSelect={id => go(screen, id, section)}
+          onAdd={screen === 'productions' ? () => setCreating(value => !value) : undefined} adding={creating} />
         {creating && <form className="ar-create" onSubmit={createProject}><label htmlFor="ar-new-production">{tr('Nombre de la producción')}</label>
           <input id="ar-new-production" name="title" maxLength={100} autoFocus required placeholder={tr('Próximo sencillo')} />
           <button type="button" className="ar-secondary" onClick={() => setCreating(false)}>{tr('Cancelar')}</button><button type="submit" className="ar-primary" disabled={busy}>{tr('Crear')}</button></form>}
+        <SectionBar label={tr('Secciones de la producción')} sections={SECTIONS.map(([id, label]) => [id, tr(label)])} current={section} onSelect={openSection} onSettings={() => setDialog('settings')} />
         <main className="ar-main" id="workspace-edition-panel" role="tabpanel" aria-labelledby={`workspace-edition-${project.id}`}>
-          <nav className="gw-section-nav ar-section-nav" aria-label={tr('Secciones de la producción')}>
-            {SECTIONS.map(([id, label]) => <button type="button" key={id} aria-current={section === id ? 'page' : undefined} onClick={() => openSection(id)}>{tr(label)}</button>)}
-            <button type="button" className="ar-settings-link ar-bar-icon" aria-label={tr('Ajustes del espacio')} title={tr('Ajustes del espacio')} onClick={() => setDialog('settings')}><Settings size={17} aria-hidden="true" /></button>
-          </nav>
           {screen === 'closed' && <p className="ar-closed-banner">{tr('Producción cerrada')} {project.closedAt && tr('el {date}', { date: new Date(project.closedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) })}. {tr('Todo su material sigue aquí.')}
             <button type="button" className="ar-text-button" onClick={() => commit(patch('projects', project.id, { closedAt: null }), tr('«{title}» volvió a Producciones.', { title: project.title })).then(() => go('productions', project.id))}>{tr('Reabrir')}</button></p>}
           {section === 'home' && <ArtistProductionHome space={space} project={project} busy={busy} looseCount={loose.length}
@@ -344,7 +339,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
           {section === 'calendar' && <EditionCalendar key={project.id} actorId="artist" project={project} data={calendarRows(space, project.id)} permissions={{}} personal
             onPick={task => { setSection('work'); setTaskId(task.id); }} />}
         </main>
-      </> : <main className="ar-main ar-first">{screen === 'closed' ? <p className="ar-empty">{tr('No tienes producciones cerradas.')}</p>
+      </> : <main className="ar-main ar-first">{screen === 'closed' ? <div className="ar-empty"><p>{tr('No tienes producciones cerradas.')}</p><button type="button" className="ar-secondary" onClick={() => setDialog('settings')}><Settings size={15} aria-hidden="true" />{tr('Ajustes del espacio')}</button></div>
         : !ready ? <p className="ar-empty" role="status">{tr('Abriendo tu espacio creativo…')}</p>
         : <section className="ar-card ar-first-card"><h2>{tr('Crea tu primera producción')}</h2>
           <p className="ar-muted">{tr('Un álbum, un sencillo, un videoclip, una serie de fotos o lo que estés creando. Cada producción guarda su identidad, tus pendientes, tus versiones y quién colabora.')}</p>

@@ -233,6 +233,7 @@ export const common = [
   ['Materia', 'Subject', 'Matéria'], ['Fecha y prioridad', 'Date and priority', 'Data e prioridade'],
   ['Próxima clase', 'Next class', 'Próxima aula'], ['Otra fecha', 'Another date', 'Outra data'], ['Elegir otra fecha', 'Choose another date', 'Escolher outra data'],
   ['sin fecha', 'no date', 'sem data'], ['Baja', 'Low', 'Baixa'], ['Urgente', 'Urgent', 'Urgente'], ['Calificación', 'Grade', 'Nota'],
+  ['Volver', 'Back', 'Voltar'], ['Volver a {title}', 'Back to {title}', 'Voltar para {title}'],
   ['Volver a pendientes', 'Back to tasks', 'Voltar às tarefas'], ['Marcar como lista', 'Mark as done', 'Marcar como concluída'],
   ['Cerrar la tarea', 'Close task', 'Fechar tarefa'], ['Materia o área', 'Subject or area', 'Matéria ou área'], ['Opcional', 'Optional', 'Opcional'],
   ['Fechas rápidas', 'Quick dates', 'Datas rápidas'], ['En una semana', 'In a week', 'Daqui a uma semana'],

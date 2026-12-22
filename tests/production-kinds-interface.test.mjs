@@ -21,6 +21,13 @@ try{
  assert.match(tabs,/>Producciones</);assert.match(tabs,/Corto de la mascota<small>Video<\/small>/);assert.doesNotMatch(tabs,/Revista de noviembre<small>/);
  const nav=render(WorkspaceNavigation,{screen:'editions',context:{units:[{id:'u',name:'GIMG'}]},unitId:'u',onScreenChange:()=>{}});assert.match(nav,/Producciones/);assert.doesNotMatch(nav,/>Ediciones</);
  assert.match(render(EditionNavigation,{section:'documents',onSelect:()=>{},canWork:true}),/aria-label="Trabajo de la producción"/);
+ // «+» y engrane fijos: van fuera de la fila que se desliza, así no se mueven con más pestañas.
+ const inside=(html,open)=>{const start=html.indexOf(open);let depth=0;for(const tag of html.slice(start).matchAll(/<(\/?)(div|nav)\b[^>]*>/g)){depth+=tag[1]?-1:1;if(!depth)return html.slice(start,start+tag.index);}return '';};
+ const many=render(EditionTabs,{projects:Array.from({length:30},(_,i)=>({id:`m${i}`,title:`Producción ${i}`,status:'active',kind:'publication'})),selectedId:'m0',onAdd:()=>{}});
+ assert.match(many,/gw-production-add/);assert.match(inside(many,'<div class="gw-edition-strip"'),/Producción 29/);assert.doesNotMatch(inside(many,'<div class="gw-edition-strip"'),/gw-production-add/);
+ assert.doesNotMatch(tabs,/gw-production-add/);
+ const sections=render(EditionNavigation,{section:'documents',onSelect:()=>{},canWork:true,onSettings:()=>{}});
+ assert.match(sections,/gw-space-settings/);assert.match(inside(sections,'<nav class="gw-section-nav"'),/Biblioteca/);assert.doesNotMatch(inside(sections,'<nav class="gw-section-nav"'),/gw-space-settings/);
  // Administrar producciones: lista agrupada por estado, con tipo y fechas, y creación por tipo.
  const admin=await import(pathToFileURL(path.join(folder,'ProductionsAdmin.js')));
  const projects=[{id:'p1',title:'Revista de noviembre',status:'active',kind:'publication',starts_at:'2026-11-01T06:00:00Z',ends_at:'2026-11-30T06:00:00Z',revision:3},
@@ -53,6 +60,10 @@ try{
 // Configuración usa la nueva pestaña y ya no tiene su propio selector de edición para administrar.
 const settings=await fs.readFile('src/workspace/WorkspaceSettings.jsx','utf8');
 assert.match(settings,/Administrar producciones/);assert.match(settings,/<ProductionsAdmin /);assert.doesNotMatch(settings,/Edición para administrar/);
+// «Volver» en Configuración: la producción sigue montada (oculta) para regresar al mismo punto.
+assert.match(settings,/className="gw-back"[^>]*onClick=\{onBack\}/);
+const studio=await fs.readFile('src/views/Workspace.jsx','utf8');
+assert.match(studio,/<WorkspaceSettings onBack=\{leaveSettings\}/);assert.match(studio,/className="gw-studio-view" hidden=\{screen === 'settings'\}/);
 
 // Textos: dentro de una producción se usa su nombre («edición» o «producción»); los generales dicen «producción».
 // Sólo quedan «edición» con otro sentido (áreas, editar, microedición) o el valor por omisión del sustantivo.

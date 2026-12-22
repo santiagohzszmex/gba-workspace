@@ -12,6 +12,7 @@ import DocumentInbox from './DocumentInbox';
 import EditionCalendar from './EditionCalendar.jsx';
 import useCalendarDestination from './useCalendarDestination';
 import {Status} from './workView';
+import {SectionBar} from './WorkspaceNavigation';
 import {dateLabel} from './gimgModel';
 import {closedEditionData,consultationPermissions} from './editionState.mjs';
 import {taskIsMine} from './documentModel';
@@ -27,8 +28,8 @@ export default function ClosedEdition({project,data,actorId,permissions,imageApi
     let live=true;workApi('draft.get',task,{}).then(value=>{if(live)setDraft(value);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};
   },[task?.id,task?.current_version,actorId,versions.length]);
   return <section className="gw-closed-edition">
+    <SectionBar label={`Consultar ${productionNoun(project)} cerrada`} sections={[['documents','Biblioteca'],['tasks','Trabajos'],['personal','Mis documentos'],['inbox','Bandeja'],['calendar','Calendario']]} current={section} onSelect={setSection} onSettings={onSettings}/>
     <header className="gw-closed-heading"><div><span><Archive size={16}/> {project.status==='archived'?'Archivada':'Cerrada'} · Sólo consulta</span><h1>{project.title}</h1><p>El trabajo y sus versiones se conservan. Para continuar editando, una persona autorizada debe reabrir la {productionNoun(project)}.</p></div>{permissions['project.update'] && <button type="button" onClick={onSettings}>Administrar {productionNoun(project)}</button>}</header>
-    <nav className="gw-section-nav" aria-label={`Consultar ${productionNoun(project)} cerrada`}>{[['documents','Biblioteca'],['tasks','Trabajos'],['personal','Mis documentos'],['inbox','Bandeja'],['calendar','Calendario']].map(([id,label])=><button type="button" key={id} aria-current={section===id?'page':undefined} onClick={()=>setSection(id)}>{label}</button>)}</nav>
     {section==='documents' && <EditionDocuments key={project.id} project={project} data={view} actorId={actorId} permissions={consultationPermissions(permissions)} initialReferenceId={initialTarget?.reference_id} initialTaskId={initialTarget?.deliverable_id} onOpenTask={item=>{setTaskId(item.id);setVersionId('');setSection('tasks');}}/>}
     {section==='personal' && <SupportDocuments project={project} data={view} actorId={actorId} initialSupportId={initialTarget?.support_id} busy={false}/>}
     {section==='inbox' && <DocumentInbox unitId={unitId} inboxApi={inboxApi} initialDeliveryId={initialTarget?.delivery_id} anchorId={initialTarget?.anchor_id}/>}

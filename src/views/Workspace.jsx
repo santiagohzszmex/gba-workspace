@@ -1,6 +1,6 @@
 import { tr } from '../workspace/i18n.mjs';
 import {withDeadlineFacts} from '../workspace/deadlines.mjs';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import KeynotesWorkspace from '../workspace/KeynotesWorkspace';
@@ -25,7 +25,7 @@ import { WorkspaceNavigation, EditionTabs, EditionNavigation, workspaceSpaces } 
 import { AccountView } from '../workspace/ArtistSections';
 import { useAccountSecurity } from '../workspace/AccountSecurity.jsx';
 import { NewProduction } from '../workspace/ProductionsAdmin';
-import { Plus, Settings } from 'lucide-react';
+import { Settings } from 'lucide-react';
 import '../workspace/artistSpace.css';
 import { ArtistStoreContext, demoArtistStore } from '../workspace/artistStore';
 import { accountArtistStore } from '../workspace/artistSpaceApi';
@@ -73,6 +73,11 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
   const { user, logout } = useAuth();
   const calendarPreview = previewMode && import.meta.env.DEV && new URLSearchParams(location.search).get('calendario-demo') === '1';
   const [screen, setScreen] = useState('editions');
+  // Al abrir Configuración, la producción se queda montada detrás (oculta): «Volver» regresa al mismo documento y altura.
+  const beforeSettings = useRef({ screen: 'editions' });
+  if (screen !== 'settings') beforeSettings.current.screen = screen;
+  const studioScreen = screen === 'settings' ? beforeSettings.current.screen : screen;
+  const [studioView, setStudioView] = useState(0);
   const [personalProfile, setPersonalProfile] = useState('');
   // «Tu cuenta» (GBA ID, seguridad e idioma) se abre encima de cualquier espacio desde el avatar.
   const [dialog, setDialog] = useState('');
@@ -221,7 +226,26 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
     else action();
   }
 
-  function selectScreen(id) { if (id !== screen) navigate(() => { setScreen(id); if(['editions','closed'].includes(id)){const target=selectedEdition(data.projects,projectId,id);if(target!==projectId)changeProject(target);} }); }
+  function selectScreen(id) { if (id !== screen) navigate(() => { if (id === 'settings') rememberPlace(); setScreen(id); if(['editions','closed'].includes(id)){const target=selectedEdition(data.projects,projectId,id);if(target!==projectId)changeProject(target);} }); }
+  function rememberPlace() { Object.assign(beforeSettings.current, { projectId, section, selectedId, scroll: window.scrollY }); }
+  function leaveSettings() {
+    const place = beforeSettings.current;
+    navigate(() => {
+      // En Configuración se puede consultar el directorio de otra producción: «Volver» regresa a la de antes.
+      if (place.projectId && place.projectId !== projectId && data.projects.some(item => item.id === place.projectId)) {
+        changeProject(place.projectId); setSection(place.section); setSelectedId(place.selectedId);
+      }
+      setScreen(place.screen);
+    });
+  }
+  const shownScreen = useRef(screen);
+  useLayoutEffect(() => {
+    const from = shownScreen.current, place = beforeSettings.current;
+    shownScreen.current = screen;
+    if (from === screen) return;
+    if (screen === 'settings') window.scrollTo(0, 0);
+    else if (from === 'settings' && place.projectId === projectId) window.scrollTo(0, place.scroll || 0);
+  }, [screen]);
   function selectPersonalProfile(profile) {
     navigate(() => { setPersonalProfile(profile); setScreen('personal'); });
   }
@@ -434,7 +458,7 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
       const target=await resolveTarget();if(!target)return;
       const eventType=item?.event_type||target.event_type;
       if(target.delivery_id){const destination=target.project_id||projectId;if(destination!==projectId)changeProject(destination);setScreen(isClosedEdition(data.projects.find(p=>p.id===destination))?'closed':'editions');setNotificationTarget(target);setSection('work');return;}
-      if(!target.project_id){setScreen('settings');return;}
+      if(!target.project_id){if(screen!=='settings')rememberPlace();setScreen('settings');return;}
       if(target.project_id!==projectId)changeProject(target.project_id);
       setScreen(isClosedEdition(data.projects.find(p=>p.id===target.project_id))?'closed':'editions');setNotificationTarget(target);
       if(target.image_version_id||target.image_note_id){setSelectedId(target.deliverable_id);const imageTask=data.tasks.find(t=>t.id===target.deliverable_id);setSection(imageTask&&taskIsMine(imageTask,userId)?'work':'reviews');return;}
@@ -522,7 +546,7 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
     setAccountFocus('card'); setDialog('account');
   }
   async function createProduction(values) { await command('project.create', values); setCreatingProduction(false); }
-  const visibleProjects=editionsForScreen(data.projects,screen);
+  const visibleProjects=editionsForScreen(data.projects,studioScreen);
   const navigation = { screen, onScreenChange: selectScreen, context, name: previewMode ? previewAccountName || actor.name : user?.nombre_publico || user?.nombre || 'GBA ID',
     loading: loading || busy, onRefresh: () => navigate(() => void load()), teamOnlyPreview: previewMode && teamOnlyPreview, blocked: Boolean(pendingNavigation),
     personalProfiles, activePersonalProfile, onPersonalProfile: selectPersonalProfile, unitId, onUnit: selectUnit, accountArtist, onAddPersonalProfile, profileSaving,
@@ -532,17 +556,18 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
   const artistName = previewMode ? previewAccountName || actor.name : user?.nombre_publico || user?.nombre || '';
   const displayedProject=visibleProjects.some(p=>p.id===projectId)?project:null;
   return <UnitContext.Provider value={context?.units?.find(unit => unit.id === unitId)?.name || ''}><DocumentContext.Provider value={documentContext}><div className="gw gw-editions">
+    {previewMode && <div className="gw-demo-flow"><span>Demostración local · prueba el flujo sin modificar datos reales.</span><label>Ver como<select value={demoActorKey} disabled={busy} onChange={event => { const next = event.target.value; if (next === demoActorKey) return; navigate(() => { setDemoActorKey(next); setSection(calendarPreview && visibleSection === 'calendar' ? 'calendar' : 'auto'); setSelectedId(''); setLoading(true); setData(EMPTY); setNotice(''); }); }}>{Object.entries(DEMO_ACTORS).map(([key, value]) => <option key={key} value={key}>{value.name}</option>)}</select></label></div>}
     {!artistActive && <WorkspaceNavigation {...navigation} />}
     <Main className="gw-main" aria-hidden={Boolean(pendingNavigation) || undefined}>
       {retryProfile && <div className="gw-alert" role="status">No pudimos sincronizar el perfil de {BRAND.name} con tu GBA ID. <button type="button" onClick={retryProfile}>Reintentar</button></div>}
-      {previewMode && <div className="gw-demo-flow"><span>Demostración local · prueba el flujo sin modificar datos reales.</span><label>Ver como<select value={demoActorKey} disabled={busy} onChange={event => { const next = event.target.value; if (next === demoActorKey) return; navigate(() => { setDemoActorKey(next); setSection(calendarPreview && visibleSection === 'calendar' ? 'calendar' : 'auto'); setSelectedId(''); setLoading(true); setData(EMPTY); setNotice(''); }); }}>{Object.entries(DEMO_ACTORS).map(([key, value]) => <option key={key} value={key}>{value.name}</option>)}</select></label></div>}
       {artistActive ? <ArtistStoreContext.Provider value={artistStore}><React.Suspense fallback={<><WorkspaceNavigation {...navigation} /><p className="gw-loading" role="status">{tr('Abriendo tu espacio creativo…')}</p></>}>
         <ArtistSpace key={userId} artist={accountArtist} name={artistName} samples={previewMode} renderBar={(artistNav, extra) => <WorkspaceNavigation {...navigation} artistNav={artistNav} loading={extra.refreshing} onRefresh={extra.onRefresh} />} />
-      </React.Suspense></ArtistStoreContext.Provider> : screen === 'personal' ? <PersonalSpace key={`${userId}:${personalSpaceKind}`} api={personalApi} previewMode={previewMode} name={previewMode ? previewAccountName || actor.name : user?.nombre_publico || user?.nombre || ''} hasTeam={Boolean(context?.units?.length)} profile={activePersonalProfile} artist={accountArtist} launch={personalProfile ? null : launch} onTeam={() => selectScreen('editions')} /> : screen === 'keynotes' && context?.keynotes_access ? <KeynotesWorkspace previewMode={previewMode} /> : screen === 'settings' ? <WorkspaceSettings accountProfile={accountProfile} personalProfiles={personalProfiles} onAddPersonalProfile={onAddPersonalProfile} profileSaving={profileSaving} context={context} data={data} permissions={permissions} command={command} busy={disabled || previewMode} loading={loading} unitId={unitId} projectId={projectId} onUnitChange={selectUnit} onProjectChange={selectProject} previewMode={previewMode} onNotice={setNotice} actorId={userId} peopleCommand={peopleCommand} removedEditions={removedEditions} onRemoveEdition={(...args)=>changeEditionRemoval('project.remove',...args)} onRestoreEdition={item=>changeEditionRemoval('project.restore',item)} /> : <>
-        {visibleProjects.length > 0 && context?.units?.length > 0 && <div className="gw-production-bar"><EditionTabs projects={visibleProjects} selectedId={projectId} onSelect={selectProject} busy={busy} closed={screen==='closed'} />
-          {screen === 'editions' && permissions['project.create'] && <button type="button" className="gw-production-add" aria-label={tr('Nueva producción')} title={tr('Nueva producción')} aria-expanded={creatingProduction} disabled={disabled} onClick={() => setCreatingProduction(value => !value)}><Plus size={18} aria-hidden="true" /></button>}</div>}
-        {creatingProduction && screen === 'editions' && <div className="gw-production-create"><NewProduction busy={disabled || previewMode} onCreate={createProduction} onCancel={() => setCreatingProduction(false)} /></div>}
-        {loading || (profileLoading && !context?.units?.length) ? <p className="gw-loading" role="status">Abriendo {BRAND.name}…</p> : !context?.units?.length ? <TeamWelcome key={userId} userId={userId} onPersonal={() => selectScreen('personal')} accountProfile={accountProfile} accountArtist={accountArtist} onProfileChange={onProfileChange} handle={previewMode ? demoActorKey : user?.nombre} name={previewMode ? actor.name : user?.nombre_publico || user?.nombre} busy={loading || busy} onRefresh={() => navigate(() => void load())} /> : !displayedProject ? <div className="gw-empty"><h2>{screen==='closed'?'Todavía no hay producciones cerradas.':'No hay producciones de trabajo disponibles.'}</h2><p>{screen==='closed'?'Las producciones cerradas aparecerán aquí para consulta, según tus accesos.':'Las producciones cerradas se conservan en la sección Cerradas.'}</p>{screen!=='closed' && editionsForScreen(data.projects,'closed').length>0 && <button type="button" onClick={()=>selectScreen('closed')}>Ver producciones cerradas</button>}{permissions['project.create'] && !creatingProduction && <button type="button" onClick={() => setCreatingProduction(true)}>{tr('Nueva producción')}</button>}<button type="button" className="gw-empty-settings" onClick={() => selectScreen('settings')}><Settings size={15} aria-hidden="true" />{tr('Ajustes del estudio')}</button></div> : <section role="tabpanel" id="workspace-edition-panel" aria-labelledby={`workspace-edition-${projectId}`} tabIndex={0}>
+      </React.Suspense></ArtistStoreContext.Provider> : screen === 'personal' ? <PersonalSpace key={`${userId}:${personalSpaceKind}`} api={personalApi} previewMode={previewMode} name={previewMode ? previewAccountName || actor.name : user?.nombre_publico || user?.nombre || ''} hasTeam={Boolean(context?.units?.length)} profile={activePersonalProfile} artist={accountArtist} launch={personalProfile ? null : launch} onTeam={() => selectScreen('editions')} /> : screen === 'keynotes' && context?.keynotes_access ? <KeynotesWorkspace previewMode={previewMode} /> : <>{screen === 'settings' && <WorkspaceSettings onBack={leaveSettings} backLabel={['editions','closed'].includes(studioScreen) && displayedProject ? tr('Volver a {title}', { title: displayedProject.title }) : tr('Volver')} accountProfile={accountProfile} personalProfiles={personalProfiles} onAddPersonalProfile={onAddPersonalProfile} profileSaving={profileSaving} context={context} data={data} permissions={permissions} command={command} busy={disabled || previewMode} loading={loading} unitId={unitId} projectId={projectId} onUnitChange={selectUnit} onProjectChange={selectProject} previewMode={previewMode} onNotice={setNotice} actorId={userId} peopleCommand={peopleCommand} removedEditions={removedEditions} onRemoveEdition={(...args)=>changeEditionRemoval('project.remove',...args)} onRestoreEdition={item=>changeEditionRemoval('project.restore',item)} />}
+        {['editions','closed'].includes(studioScreen) && <div key={studioView} className="gw-studio-view" hidden={screen === 'settings'}>
+        {visibleProjects.length > 0 && context?.units?.length > 0 && <EditionTabs projects={visibleProjects} selectedId={projectId} onSelect={selectProject} busy={busy} closed={studioScreen==='closed'}
+          onAdd={studioScreen === 'editions' && permissions['project.create'] ? () => setCreatingProduction(value => !value) : undefined} adding={creatingProduction} addDisabled={disabled} />}
+        {creatingProduction && studioScreen === 'editions' && <div className="gw-production-create"><NewProduction busy={disabled || previewMode} onCreate={createProduction} onCancel={() => setCreatingProduction(false)} /></div>}
+        {loading || (profileLoading && !context?.units?.length) ? <p className="gw-loading" role="status">Abriendo {BRAND.name}…</p> : !context?.units?.length ? <TeamWelcome key={userId} userId={userId} onPersonal={() => selectScreen('personal')} accountProfile={accountProfile} accountArtist={accountArtist} onProfileChange={onProfileChange} handle={previewMode ? demoActorKey : user?.nombre} name={previewMode ? actor.name : user?.nombre_publico || user?.nombre} busy={loading || busy} onRefresh={() => navigate(() => void load())} /> : !displayedProject ? <div className="gw-empty"><h2>{studioScreen==='closed'?'Todavía no hay producciones cerradas.':'No hay producciones de trabajo disponibles.'}</h2><p>{studioScreen==='closed'?'Las producciones cerradas aparecerán aquí para consulta, según tus accesos.':'Las producciones cerradas se conservan en la sección Cerradas.'}</p>{studioScreen!=='closed' && editionsForScreen(data.projects,'closed').length>0 && <button type="button" onClick={()=>selectScreen('closed')}>Ver producciones cerradas</button>}{permissions['project.create'] && !creatingProduction && <button type="button" onClick={() => setCreatingProduction(true)}>{tr('Nueva producción')}</button>}<button type="button" className="gw-empty-settings" onClick={() => selectScreen('settings')}><Settings size={15} aria-hidden="true" />{tr('Ajustes del estudio')}</button></div> : <section role="tabpanel" id="workspace-edition-panel" aria-labelledby={`workspace-edition-${projectId}`} tabIndex={0}>
           {isClosedEdition(project) ? <ClosedEdition key={`${project.id}-${notificationTarget?.id||notificationTarget?.reference_id||notificationTarget?.deliverable_id||notificationTarget?.support_id||notificationTarget?.delivery_id||''}`} unitId={unitId} inboxApi={previewMode?undefined:inboxApi} project={project} data={data} actorId={userId} permissions={permissions} imageApi={imageApi} videoApi={videoApi} workApi={workApi} initialTarget={notificationTarget} initialTaskId={notificationTarget?.deliverable_id} onSettings={()=>selectScreen('settings')}/> : <>
           <EditionNavigation section={visibleSection} onSelect={selectSection} canAssign={canAssign} canReview={canReview} canWork={canWork} canTeam={canTeam} onSettings={() => selectScreen('settings')} />
           <div ref={destination} tabIndex={-1} className="gw-calendar-destination">
@@ -557,11 +582,11 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
           </div>
           </>}
         </section>}
-      </>}
+      </div>}</>}
     </Main>
     {dialog === 'account' && <AccountView name={accountName} initialsFrom={accountName} spaces={accountSpaces} onSpace={openSpaceFromAccount} onDismiss={() => setDialog('')}
       security={security} focus={accountFocus} onMessage={setNotice} />}
     <SaveNotice message={notice} onDismiss={() => setNotice('')} />
-    {pendingNavigation && <DraftExitDialog onStay={() => setPendingNavigation(null)} onDiscard={() => { const next = pendingNavigation; setPendingNavigation(null); setHasDraft(false); next(); }} />}
+    {pendingNavigation && <DraftExitDialog onStay={() => setPendingNavigation(null)} onDiscard={() => { const next = pendingNavigation; setPendingNavigation(null); setHasDraft(false); setStudioView(value => value + 1); next(); }} />}
   </div></DocumentContext.Provider></UnitContext.Provider>;
 }

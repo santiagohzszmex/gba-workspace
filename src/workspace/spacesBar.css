@@ -49,18 +49,39 @@
   .gw .gw-spaces-bar .gw-bar-menu-panel { max-width: calc(100vw - 20px); }
 }
 
-/* «Ajustes del espacio»: engrane pequeño al final de la fila de secciones de cada espacio. */
-.gw .gw-section-nav .gw-space-settings, .gw .gw-ps-toolbar nav .gw-space-settings { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #74747c; cursor: pointer; }
-.gw .gw-section-nav .gw-space-settings:hover, .gw .gw-ps-toolbar nav .gw-space-settings:hover { background: #ececf0; color: #27272b; }
-.gw .gw-ps-toolbar nav { display: flex; align-items: center; }
+/* Parte de arriba, igual en todos los espacios: barra, producciones y secciones. Una sola medida para el borde. */
+.gw { --gw-edge-l: 24px; --gw-edge-r: 24px; --gw-bleed-l: 0px; --gw-bleed-r: 0px; }
+@media (max-width: 900px) { .gw { --gw-edge-l: 16px; --gw-edge-r: 16px; } }
+@media (max-width: 700px), (display-mode: standalone) and (pointer: coarse) {
+  .gw { --gw-edge-l: calc(12px + env(safe-area-inset-left)); --gw-edge-r: calc(12px + env(safe-area-inset-right)); }
+}
+.gw.gw-editions > .gw-topbar.gw-spaces-bar { padding-left: var(--gw-edge-l); padding-right: var(--gw-edge-r); }
+.gw.gw-editions > main.gw-main { --gw-bleed-l: var(--gw-edge-l); --gw-bleed-r: var(--gw-edge-r); padding-left: var(--gw-edge-l); padding-right: var(--gw-edge-r); }
+.gw .gw-demo-flow { padding-left: var(--gw-edge-l); padding-right: var(--gw-edge-r); }
 
-/* Producciones del estudio: pestañas y, al lado, el «+» pequeño para crear una. */
-.gw .gw-production-bar { display: flex; align-items: flex-end; gap: 6px; }
-.gw .gw-production-bar > :first-child { flex: 1; min-width: 0; }
-.gw .gw-production-add { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: 0 24px 6px 0; padding: 0; border: 1px solid #dddde3; border-radius: 8px; background: #fff; color: #44444d; cursor: pointer; }
-.gw .gw-production-add:hover, .gw .gw-production-add[aria-expanded=true] { background: #ececf0; }
-.gw .gw-production-create { padding: 12px 24px 0; }
-@media (max-width: 560px) { .gw .gw-production-add { margin-right: 12px; } .gw .gw-production-create { padding: 10px 12px 0; } }
+/* Las dos filas van de lado a lado; lo que se desliza queda dentro y los botones fijos, afuera a la derecha. */
+.gw .gw-production-bar, .gw .gw-sections-bar { display: flex; align-items: center; gap: 12px; min-height: 54px; box-sizing: border-box; margin: 0 calc(-1 * var(--gw-bleed-r)) 0 calc(-1 * var(--gw-bleed-l)); padding: 0 var(--gw-edge-r) 0 var(--gw-edge-l); background: #fff; border-bottom: 1px solid #dddde3; }
+.gw .gw-production-bar { align-items: stretch; }
+.gw .gw-production-bar .gw-edition-strip { flex: 1 1 0; min-width: 0; min-height: 0; border: 0; }
+.gw .gw-sections-bar .gw-section-nav { flex: 1 1 0; min-width: 0; padding: 0; }
+.gw .gw-production-bar .gw-edition-tabs, .gw .gw-sections-bar .gw-section-nav { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-right: 20px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); }
+.gw .gw-production-bar .gw-edition-tabs::-webkit-scrollbar, .gw .gw-sections-bar .gw-section-nav::-webkit-scrollbar { display: none; }
+.gw .gw-sections-bar .gw-section-nav > button { flex: 0 0 auto; }
+.gw .gw-bar-action { flex: 0 0 auto; align-self: center; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin: 0; padding: 0; border: 1px solid #dddde3; border-radius: 8px; background: #fff; color: #55555e; cursor: pointer; }
+.gw .gw-bar-action:hover, .gw .gw-bar-action[aria-expanded=true] { background: #ececf0; color: #27272b; }
+.gw .gw-production-create { padding: 12px 0 0; }
+/* Configuración del estudio: «Volver» va en la misma fila donde estaban las secciones. */
+.gw.gw-editions .gw-back { display: inline-flex; align-items: center; gap: 7px; min-width: 0; margin-left: -6px; padding: 6px; border: 0; border-radius: 6px; background: transparent; color: #44444d; font-size: 13px; font-weight: 600; }
+.gw .gw-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gw .gw-back svg { flex: 0 0 auto; }
+.gw.gw-editions .gw-back:hover { background: #ececf0; }
+@media (max-width: 620px) {
+  .gw .gw-production-bar, .gw .gw-sections-bar { gap: 8px; min-height: 52px; }
+  /* Se ven de 36 px, pero se tocan en 44. */
+  .gw.gw-editions button.gw-bar-action { position: relative; width: 36px; height: 36px; min-width: 0; min-height: 0; }
+  .gw .gw-bar-action::after { content: ''; position: absolute; inset: -5px; }
+}
 
 /* Estudio sin producciones a la vista: los ajustes siguen a mano (por ejemplo, para dar acceso a la beta). */
-.gw .gw-empty .gw-empty-settings { display: inline-flex; align-items: center; gap: 6px; }
+.gw .gw-empty .gw-empty-settings { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; }
+.gw .gw-studio-view > .gw-empty { margin-top: 22px; }

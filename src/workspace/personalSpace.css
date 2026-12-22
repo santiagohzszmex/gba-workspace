@@ -1,19 +1,23 @@
 /* Workspace · Espacio personal real (tareas, documentos y calendario de cada persona). */
-.gw-personal-space {
+.gw-personal-space, .gw-sections-bar {
   --edu-ink: #19283c;
   --edu-muted: #546176;
   --edu-line: #e0e5ed;
   --edu-blue: #244586;
   --edu-soft: #edf3ff;
+}
+.gw-personal-space {
   width: 100%;
-  max-width: 1150px;
+  max-width: 1180px;
+  box-sizing: border-box;
   min-width: 0;
   margin: 0 auto;
-  padding: 0 24px 40px;
+  padding: 0 var(--gw-edge-r, 24px) 40px var(--gw-edge-l, 24px);
   color: var(--edu-ink);
 }
+/* Dentro de la app, el borde ya lo pone la página. */
+.gw-main > .gw-personal-space { max-width: 1132px; padding-left: 0; padding-right: 0; }
 .gw-personal-space .gw-cal { margin-top: 12px; }
-.gw-ps-toolbar { align-items: center; }
 
 /* Búsqueda */
 .gw .gw-ps-search { display: flex; align-items: center; gap: 7px; flex: 0 1 330px; min-width: 0; min-height: 38px; padding: 0 9px; border: 1px solid var(--edu-line); border-radius: 8px; background: #fff; color: var(--edu-muted); }
@@ -145,10 +149,8 @@
   .gw-ps-home { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 620px) {
-  .gw-personal-space { padding-right: 12px; padding-left: 12px; }
-  .gw .gw-ps-search { flex: 1 1 100%; }
-  .gw .gw-ps-toolbar nav { flex-wrap: nowrap; gap: 2px; max-width: 100%; overflow-x: auto; }
-  .gw .gw-ps-toolbar nav button { flex: 0 0 auto; padding: 6px 9px; }
+  .gw .gw-sections-bar:has(.gw-ps-search) { flex-wrap: wrap; padding-top: 4px; padding-bottom: 10px; row-gap: 4px; }
+  .gw .gw-ps-search { order: 3; flex: 1 1 100%; }
   .gw-ps-search kbd { display: none; }
   .gw-ps-quick-hint { display: none; }
   .gw-ps-fields { grid-template-columns: minmax(0, 1fr); }

@@ -15,7 +15,7 @@ import './spacesWorkspacePreview.css';
 import './personalSpace.css';
 import { BRAND } from './brand.mjs';
 import { Modal } from './ArtistSections';
-import { SpaceSettingsButton } from './WorkspaceNavigation';
+import { SectionBar } from './WorkspaceNavigation';
 import { PROFILES } from './onboardingModel.mjs';
 
 // Workspace · Espacio personal real: tareas, documentos (con el editor de Workspace) y calendario de cada persona.
@@ -323,14 +323,13 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
 
   const empty = !tasks.length && !documents.length;
   const primary = section === 'documents' ? { label: tr("Nuevo documento"), run: () => newDocument() } : section === 'subjects' ? { label: areas === 'Materias' ? tr("Nueva materia") : tr("Nueva área"), run: () => setEditingSubject('new') } : { label: tr("Nueva tarea"), run: () => { go('tasks'); setTimeout(() => document.querySelector('.gw-ps-quick input')?.focus(), 0); } };
-  return <main className="gw-personal-space">
-    <div className="gw-edu-toolbar gw-ps-toolbar">
-      <nav aria-label={tr("Secciones de tu espacio personal")}>{sections.map(([id, label]) => <button type="button" key={id} aria-current={section === id && !query ? 'page' : undefined} onClick={() => go(id)}>{tr(label)}</button>)}
-        {settings && <SpaceSettingsButton onClick={() => setSettingsOpen(true)} />}</nav>
+  return <>
+    <SectionBar label={tr("Secciones de tu espacio personal")} sections={sections.map(([id, label]) => [id, tr(label)])} current={query ? '' : section} onSelect={go} onSettings={settings ? () => setSettingsOpen(true) : undefined}>
       <label className="gw-ps-search"><Search size={16} aria-hidden="true" /><span className="gw-sr-only">{tr("Buscar en tu espacio")}</span>
         <input ref={searchInput} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={tr("Buscar tareas y documentos")} />
         <kbd aria-hidden="true">{/Mac/i.test(globalThis.navigator?.platform || '') ? '⌘K' : 'Ctrl K'}</kbd></label>
-    </div>
+    </SectionBar>
+    <main className="gw-personal-space">
     {settingsOpen && <Modal title={tr('Ajustes de Mi espacio')} subtitle={tr('Sólo tú ves este espacio.')} onClose={() => setSettingsOpen(false)}>
       <section className="ar-card"><h2>{tr('Para qué lo usas')}</h2><p className="ar-muted">{PROFILES[profile] ? tr(PROFILES[profile].label) : tr('General: tareas, documentos y fechas.')}</p>
         <p className="ar-muted">{tr('Para sumar otro espacio, como el de artista, usa «Agregar un espacio» en el selector de arriba a la izquierda.')}</p></section>
@@ -417,7 +416,8 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
 
       {section === 'calendar' && <PersonalCalendar tasks={tasks} onOpen={item => { const row = tasks.find(t => t.id === (item.deliverable_id || item.id)); if (row) showTask(row); }} />}
     </>}
-  </main>;
+    </main>
+  </>;
 }
 
 // Widget «Pendientes»: números grandes, como en el centro de control.

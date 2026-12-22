@@ -201,3 +201,17 @@ del radar del 21 de diciembre.
   concepto conserva el anterior. Se puede editar la razón y quitar la decisión (con «Deshacer»). Muestra 3 y «Ver las N».
 - Se guarda en `decisions` dentro del mismo espacio (`artistModel.mjs`, `ArtistDecisions.jsx`): sin migración. Las dos de
   ejemplo sólo llegan a la demo; una cuenta real no recibe nada. Sin IA.
+
+## Parte de arriba igual en todos los espacios (22 de diciembre, en la demo; sin publicar)
+
+Pedido por Santiago: el «+» y el engrane fijos y siempre a la vista, y un solo estilo al cambiar de espacio.
+
+- `EditionTabs` (producciones y «+») y `SectionBar` (secciones y engrane), en `WorkspaceNavigation.jsx`, son las mismas para
+  estudios, artista y Mi espacio, también en las producciones cerradas. Las pestañas se deslizan; los botones van fuera
+  de esa fila y no se mueven. Lo elegido siempre queda a la vista.
+- Las medidas viven en `spacesBar.css`: el borde sale de `--gw-edge-l` y `--gw-edge-r` (24 px; 16 hasta 900 px; 12 en el
+  celular). No pongas márgenes propios en cada espacio.
+- En pantallas sin producciones no hay filas: ahí los ajustes son un botón con texto.
+- **«Volver» en Configuración del estudio:** ocupa la fila de las secciones y dice a qué producción regresas. La producción
+  se queda montada y oculta (`gw-studio-view` en `Workspace.jsx`), así que vuelves a la misma sección, documento y altura.
+  Si había texto sin guardar, se pregunta antes de salir, como siempre; al descartarlo, la vista se abre de nuevo limpia.

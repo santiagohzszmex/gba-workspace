@@ -1,6 +1,6 @@
 import { tr } from './i18n.mjs';
-import React, { useRef } from 'react';
-import { BookOpen, Layers, Archive, Settings } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { BookOpen, Layers, Archive, Plus, Settings } from 'lucide-react';
 import { brandIcon64 } from './brandAssets';
 import { BRAND } from './brand.mjs';
 import { productionTag } from './productionKinds.mjs';
@@ -23,9 +23,47 @@ export function workspaceSpaces({ name, units = [], personalProfiles = [], accou
   return [...personal, ...studios];
 }
 
-// «Ajustes del espacio»: el engrane pequeño al final de la fila de secciones de cada espacio.
+// Fila que se desliza cuando no cabe (pestañas o secciones). Lo elegido siempre queda a la vista y la rueda
+// del mouse también la mueve. Los botones fijos («+» y el engrane) van fuera de ella.
+function useSlidingRow(current) {
+  const row = useRef(null);
+  useEffect(() => {
+    const element = row.current;
+    if (!element) return undefined;
+    const onWheel = event => {
+      if (element.scrollWidth <= element.clientWidth || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      const before = element.scrollLeft;
+      element.scrollLeft += event.deltaY;
+      if (element.scrollLeft !== before) event.preventDefault();
+    };
+    element.addEventListener('wheel', onWheel, { passive: false });
+    return () => element.removeEventListener('wheel', onWheel);
+  }, []);
+  useEffect(() => {
+    const element = row.current, chosen = element?.querySelector('[aria-selected=true], [aria-current=page]');
+    if (!chosen) return;
+    const box = element.getBoundingClientRect(), item = chosen.getBoundingClientRect(), edge = 24;
+    if (item.left < box.left) element.scrollLeft -= box.left - item.left + edge;
+    else if (item.right > box.right - edge) element.scrollLeft += item.right - box.right + edge;
+  }, [current]);
+  return row;
+}
+
+// Fila de secciones, igual en todos los espacios: las secciones se deslizan y el engrane se queda fijo a la derecha.
+export function SectionBar({ label, sections, current, onSelect, onSettings, children }) {
+  const row = useSlidingRow(current);
+  return <div className="gw-sections-bar">
+    <nav className="gw-section-nav" aria-label={label} ref={row}>
+      {sections.map(([id, text]) => <button type="button" key={id} aria-current={current === id ? 'page' : undefined} onClick={() => onSelect(id)}>{text}</button>)}
+    </nav>
+    {children}
+    {onSettings && <SpaceSettingsButton onClick={onSettings} />}
+  </div>;
+}
+
+// «Ajustes del espacio»: el engrane fijo al final de la fila de secciones de cada espacio.
 export function SpaceSettingsButton({ onClick }) {
-  return <button type="button" className="gw-space-settings" aria-label={tr('Ajustes del espacio')} title={tr('Ajustes del espacio')} onClick={onClick}><Settings size={17} aria-hidden="true" /></button>;
+  return <button type="button" className="gw-bar-action gw-space-settings" aria-label={tr('Ajustes del espacio')} title={tr('Ajustes del espacio')} onClick={onClick}><Settings size={17} aria-hidden="true" /></button>;
 }
 
 export function spaceToAdd(profile) {
@@ -74,8 +112,10 @@ export function WorkspaceNavigation({ screen, onScreenChange, context, name, loa
     onAccount={id => onAccount?.(id)} onSignOut={onSignOut} security={security} onSecurity={onSecurity} />;
 }
 
-export function EditionTabs({ projects, selectedId, onSelect, busy, closed = false, label = closed ? tr("Cerradas") : tr("Producciones"), listLabel = closed ? tr("Producciones cerradas") : tr("Producciones en trabajo") }) {
+// Producciones de un estudio o de un artista: las pestañas se deslizan y el «+» se queda fijo a la derecha.
+export function EditionTabs({ projects, selectedId, onSelect, busy, onAdd, adding = false, addDisabled = false, closed = false, label = closed ? tr("Cerradas") : tr("Producciones"), listLabel = closed ? tr("Producciones cerradas") : tr("Producciones en trabajo") }) {
   const buttons = useRef([]);
+  const row = useSlidingRow(`${selectedId}:${projects.length}`);
   const selectedIndex = Math.max(0, projects.findIndex(project => project.id === selectedId));
 
   function move(event, index) {
@@ -90,9 +130,9 @@ export function EditionTabs({ projects, selectedId, onSelect, busy, closed = fal
     onSelect(projects[next].id);
   }
 
-  return <div className="gw-edition-strip">
+  return <div className="gw-production-bar"><div className="gw-edition-strip">
     <span className="gw-edition-label">{label}</span>
-    <div className="gw-edition-tabs" role="tablist" aria-label={listLabel}>
+    <div className="gw-edition-tabs" role="tablist" aria-label={listLabel} ref={row}>
       {projects.map((project, index) => <button
         type="button" role="tab" key={project.id} id={`workspace-edition-${project.id}`}
         aria-selected={project.id === selectedId} aria-controls="workspace-edition-panel"
@@ -101,12 +141,12 @@ export function EditionTabs({ projects, selectedId, onSelect, busy, closed = fal
         onKeyDown={event => move(event, index)} onClick={() => onSelect(project.id)}
       >{project.title}{productionTag(project) && <small>{productionTag(project)}</small>}{project.status === 'archived' && <small>{tr("Archivada")}</small>}</button>)}
     </div>
+  </div>
+  {onAdd && <button type="button" className="gw-bar-action gw-production-add" aria-label={tr('Nueva producción')} title={tr('Nueva producción')} aria-expanded={adding} disabled={addDisabled} onClick={onAdd}><Plus size={18} aria-hidden="true" /></button>}
   </div>;
 }
 
 export function EditionNavigation({ section, onSelect, canAssign, canReview, canWork, canTeam = false, onSettings }) {
-  return <nav className="gw-section-nav" aria-label={tr("Trabajo de la producción")}>
-    {visibleSections({ canWork, canAssign, canReview, canTeam }).map(id => <button type="button" key={id} aria-current={section === id ? 'page' : undefined} onClick={() => onSelect(id)}>{tr(EDITION_SECTIONS[id])}</button>)}
-    {onSettings && <SpaceSettingsButton onClick={onSettings} />}
-  </nav>;
+  const sections = visibleSections({ canWork, canAssign, canReview, canTeam }).map(id => [id, tr(EDITION_SECTIONS[id])]);
+  return <SectionBar label={tr("Trabajo de la producción")} sections={sections} current={section} onSelect={onSelect} onSettings={onSettings} />;
 }

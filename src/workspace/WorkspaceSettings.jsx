@@ -1,5 +1,6 @@
 import { tr } from './i18n.mjs';
 import React, { useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { BRAND } from './brand.mjs';
 import ProductionsAdmin from './ProductionsAdmin';
 import LicensePanel from './LicensePanel';
@@ -9,7 +10,7 @@ import WorkspaceInstall from './WorkspaceInstall';
 import ConnectorSessions from './ConnectorSessions';
 import { Activity, rpc } from './ui';
 
-export default function WorkspaceSettings({ accountProfile, personalProfiles = [], onAddPersonalProfile, profileSaving, context, data, permissions, command, busy, loading, unitId, projectId, onUnitChange, onProjectChange, previewMode, onNotice, actorId, peopleCommand, removedEditions = [], onRemoveEdition, onRestoreEdition }) {
+export default function WorkspaceSettings({ onBack, backLabel, accountProfile, personalProfiles = [], onAddPersonalProfile, profileSaving, context, data, permissions, command, busy, loading, unitId, projectId, onUnitChange, onProjectChange, previewMode, onNotice, actorId, peopleCommand, removedEditions = [], onRemoveEdition, onRestoreEdition }) {
   const [section, setSection] = useState('general');
   const sections = { general: tr("General"), connections: tr("Conexiones") };
   if (permissions['unit.members.read']) sections.team = 'Integrantes y permisos';
@@ -30,7 +31,9 @@ export default function WorkspaceSettings({ accountProfile, personalProfiles = [
     } catch (error) { onNotice(error.message); }
   }
 
-  return <section className="gw-settings">
+  return <>
+    {onBack && <div className="gw-sections-bar"><button type="button" className="gw-back" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" /><span>{backLabel || tr('Volver')}</span></button></div>}
+    <section className="gw-settings">
     {currentSection!=='team' && <div className="gw-page-heading"><p className="gw-eyebrow">{tr('Ajustes del espacio')}</p><h1>{context?.units?.find(unit => unit.id === unitId)?.name || tr('Tu estudio')}</h1><p>{tr("Integrantes, producciones, actividad y conexiones del estudio.")}</p></div>}
     <div className="gw-settings-layout">
       <nav className="gw-settings-nav" aria-label={`Configuración de ${BRAND.name}`}>{Object.entries(sections).map(([id, label]) => <button type="button" key={id} aria-current={currentSection === id ? 'page' : undefined} onClick={() => setSection(id)}>{label}</button>)}</nav>
@@ -47,5 +50,6 @@ export default function WorkspaceSettings({ accountProfile, personalProfiles = [
         </>}
       </div>
     </div>
-  </section>;
+    </section>
+  </>;
 }

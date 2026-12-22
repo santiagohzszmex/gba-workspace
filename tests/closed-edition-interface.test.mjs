@@ -16,6 +16,7 @@ try{
  const render=(c,p)=>renderToStaticMarkup(React.createElement(c,p));
  const html=render(ClosedEdition,{project:projects[2],data,actorId:'me',permissions,workApi:async()=>null});assert.match(html,/Sólo consulta/);assert.match(html,/Administrar edición/);assert.doesNotMatch(html,/Nueva referencia|Crear documento|Guardar cambios/);
  const viewer=render(ClosedEdition,{project:projects[2],data,actorId:'me',permissions:{},workApi:async()=>null});assert.doesNotMatch(viewer,/Administrar edición/);
+ const withGear=render(ClosedEdition,{project:projects[2],data,actorId:'me',permissions,workApi:async()=>null,onSettings:()=>{}});assert.match(withGear,/gw-sections-bar/);assert.match(withGear,/gw-space-settings/);
  const active=render(EditionTabs,{projects:editionsForScreen(projects,'editions'),selectedId:'active'});assert.doesNotMatch(active,/Ciclo terminado|Archivo/);
  const closed=render(EditionTabs,{projects:editionsForScreen(projects,'closed'),selectedId:'closed',closed:true});assert.match(closed,/Ciclo terminado/);assert.doesNotMatch(closed,/En trabajo|Planeada/);
  const nav=render(WorkspaceNavigation,{screen:'closed',closedCount:2,context:{units:[{id:'u',name:'GIMG'}]},unitId:'u',onScreenChange:()=>{}});assert.match(nav,/Cerradas/);assert.match(nav,/aria-current="page"/);
