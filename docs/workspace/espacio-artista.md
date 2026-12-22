@@ -189,7 +189,7 @@ Para encenderlo, en este orden y cada paso con el sí de Santiago:
 Pendiente: los colaboradores siguen siendo de ejemplo (invitar a otra cuenta de verdad viene después); los mensajes de la
 función del servidor sólo están en español.
 
-## Decisiones (22 de diciembre, en la demo; sin publicar)
+## Decisiones (22 de diciembre, publicado en web)
 
 Qué elegiste en una obra y por qué, para retomarla sin reconstruir todo de memoria. Santiago la pidió para la demo después
 del radar del 21 de diciembre.
@@ -202,7 +202,7 @@ del radar del 21 de diciembre.
 - Se guarda en `decisions` dentro del mismo espacio (`artistModel.mjs`, `ArtistDecisions.jsx`): sin migración. Las dos de
   ejemplo sólo llegan a la demo; una cuenta real no recibe nada. Sin IA.
 
-## Parte de arriba igual en todos los espacios (22 de diciembre, en la demo; sin publicar)
+## Parte de arriba igual en todos los espacios (22 de diciembre, publicado en web)
 
 Pedido por Santiago: el «+» y el engrane fijos y siempre a la vista, y un solo estilo al cambiar de espacio.
 

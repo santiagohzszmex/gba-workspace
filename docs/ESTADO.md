@@ -2,18 +2,30 @@
 
 Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publicación.
 
-**Última actualización: 15 de diciembre de 2026 (Grana 2.0 · Carmín en web y escritorio).**
+**Última actualización: 22 de diciembre de 2026 (web: «Decisiones», parte de arriba común y «Volver» en los ajustes).**
 
 | Pieza | Versión publicada | Dónde | Notas |
 |---|---|---|---|
-| App de escritorio · macOS (actualizador) | **2.0.0** Carmín (nativa 2.0.0), publicada el 15 dic · [release](https://github.com/santiagohzszmex/GBA-VISTA-seeitdifferently/releases/tag/workspace-v2.0.0-beta.1) | `latest-darwin.json` en la release `workspace-updates` | Antes: 1.8.1.1 (21 nov). Canales anteriores en `release-candidates/labradorita-49627020433/previous/` para volver atrás |
-| App de escritorio · Windows (actualizador) | **2.0.0** Carmín (nativa 2.0.0), publicada el 15 dic | `latest-windows.json` | Antes: 1.8.1.1 (21 nov). Prueba de actualización en Windows de CI ([run 49629853953](https://github.com/santiagohzszmex/gba-workspace/actions/runs/49629853953)): 1.6.6.3 → 2.0.0 conservando datos |
+| App de escritorio · macOS (actualizador) | **2.0.0.1** Carmín (nativa 2.0.1), publicada el 21 dic · [release](https://github.com/santiagohzszmex/GBA-VISTA-seeitdifferently/releases/tag/workspace-v2.0.0.1-beta.1) | `latest-darwin.json` en la release `workspace-updates` | Antes: 2.0.0 (15 dic). Canales anteriores en `release-candidates/labradorita-49694943941/previous/` para volver atrás |
+| App de escritorio · Windows (actualizador) | **2.0.0.1** Carmín (nativa 2.0.1), publicada el 21 dic | `latest-windows.json` | Antes: 2.0.0 (15 dic). Prueba de actualización en Windows de CI ([run 49696825152](https://github.com/santiagohzszmex/gba-workspace/actions/runs/49696825152)): 1.6.6.3 → 2.0.1 conservando datos |
 | Canal compartido (instalaciones antiguas) | 1.6.6.3 puente | `latest.json` (17 oct) | Lleva a las Mac antiguas a Lapislázuli |
 | Página pública de descargas | 1.5.0 base | `gba.software/workspace` (`public/gba/workspace/releases.json`) | Intencionalmente fija; los scripts de publicación exigen que no cambie |
-| Web | **Grana 2.0 · Carmín** (`main` `ec30a22`, 16 dic: ajustes por espacio, «+» de producción y espacio de artista en la cuenta; antes `6172eb7` barra común y `be335ec` idioma) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue `dpl_3r5frS3ptD3kboVXoU2924gwf89a`; para volver atrás, `dpl_B7dYKgR36aSWwTrfEUNHpK1mABtY` (`8e2ac0a`) |
+| Web | **Grana 2.0 · Carmín** (`main` `64f2c37`, 22 dic: «Decisiones», parte de arriba común y «Volver» en los ajustes; antes `7b3e6b0`) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue [`98hir5KQ…`](https://vercel.com/santiagos-projects-1733013f/gba-workspace/98hir5KQBdpjTobpTa9BQsAVGikX); para volver atrás, el despliegue de `7b3e6b0` en el historial de Vercel |
 | Pasarela de archivos (Worker `workspace-originals`) | 1.7.5 · versión `20d761b4` | `workspace-originals.gba-vista.workers.dev` | 11 nov: acepta `workspace.gba.software` (mismo código que `b49b83d0`). Antes: 1.7.0 (`937db032`, 17 oct) |
 | Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
+
+## «Decisiones», parte de arriba común y «Volver» (22 de diciembre)
+
+**Web (autorizada por Santiago):** `main` = `64f2c37`. Sin migración.
+- **«Decisiones»** en el espacio de artista: razón opcional al elegir una versión o cambiar el concepto.
+- **Parte de arriba igual** en estudios, artista y Mi espacio, con «+» y engrane fijos también en el celular.
+- **«Volver»** en los ajustes del estudio: regresa a la misma sección, documento y altura.
+
+Verificación: `test:workspace` (37 comandos), `test:desktop`, `web:build` (también desde una copia limpia del commit) y
+`workspace:build` pasando. `workspace.gba.software` sirve `index-wYZzOt2w.js` con los tres cambios; Vercel en «success».
+**No verificado:** con una cuenta real, en un teléfono, ni el registro de la app instalable (`notification-worker.js` responde
+200 y no cambió, pero el navegador integrado de Claude no lo registró). Escritorio sigue en 2.0.0.1, sin estos cambios.
 
 ## Botón «Ajustes del estudio», GBA ID sugeridos y Grana 2.0.0.1 Carmín de escritorio (16–21 de diciembre)
 
