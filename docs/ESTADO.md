@@ -15,7 +15,7 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 | Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
 
-## Botón «Ajustes del estudio» y Grana 2.0.0.1 Carmín de escritorio (16 de diciembre)
+## Botón «Ajustes del estudio», GBA ID sugeridos y Grana 2.0.0.1 Carmín de escritorio (16–21 de diciembre)
 
 **Web (autorizada por Santiago):** `main` = `6353078`. Si el estudio no tiene producciones a la vista, desaparecía el
 engrane y no había forma de llegar a «Acceso a la beta»; ahora esa pantalla trae el botón «Ajustes del estudio».
@@ -31,7 +31,15 @@ Pruebas completas y `web:build` pasando; comprobado que `workspace.gba.software`
    y canal aislado de Windows.
 4. Prueba en Windows ([49696825152](https://github.com/santiagohzszmex/gba-workspace/actions/runs/49696825152)):
    «PASS: 1.6.6.3 → 2.0.1 por el actualizador firmado de Windows; reinició y conservó los datos locales.»
-5. **Pendiente:** `--promote` (espera el sí de Santiago). Los canales siguen en 2.0.0.
+5. `--promote` (21 dic, autorizado por Santiago): `latest-darwin.json` y `latest-windows.json` en 2.0.1 (2.0.0.1),
+   comprobado en la URL pública; `latest.json` sigue en el puente 1.6.6.3 y la página de descargas en 1.5.0. Para volver
+   atrás: subir `release-candidates/labradorita-49694943941/previous/latest-*.json` a `workspace-updates`.
+
+**GBA ID sugeridos en «Acceso a la beta» (21 dic, autorizado por Santiago):** al escribir parte del nombre («bray») salen
+hasta 8 GBA ID por GBA ID o nombre público, con aviso si ya entran a Grana o Ultramar. Migración
+`gba_app_access_suggest` (`20261216120000`, sólo una función de lectura) **aplicada**; verificado en producción:
+`security definer`, anon no puede llamarla, una cuenta sin `platform.manage` recibe «No tienes permiso». PGlite 1384,
+interfaz 24; `test:workspace` y `web:build` pasando. Web en `main` con `d9f6c95` y este registro.
 
 ## Espacio de artista en la cuenta y ajustes por espacio (16 de diciembre)
 
