@@ -31,7 +31,12 @@
       "icons/grana/icon.ico",
       "icons/grana/icon.icns"
     ],
-    "createUpdaterArtifacts": false
+    "createUpdaterArtifacts": false,
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/grana/icon.ico"
+      }
+    }
   },
   "plugins": {
     "updater": {

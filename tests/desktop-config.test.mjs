@@ -27,3 +27,10 @@ for(const role of ['anon','service_role']) {
 }
 assert.equal(spawnSync(process.execPath,['scripts/workspace-client-config.mjs'],{env:{...env,VITE_SUPABASE_ANON_KEY:'sb_secret_forbidden'},encoding:'utf8'}).status,1);
 console.log('PASS: desktop CSP, minimal capabilities, web/desktop license separation and rejection of service keys.');
+{
+  // El ícono de Grana va en la app (Mac y Windows) y también en el archivo del instalador de Windows.
+  const { readFileSync, existsSync } = await import('node:fs');
+  const { bundle } = JSON.parse(readFileSync('src-tauri/tauri.conf.json', 'utf8')), icons = [...bundle.icon, bundle.windows?.nsis?.installerIcon];
+  for (const icon of icons) if (!/^icons\/grana\/icon\.(png|ico|icns)$/.test(icon || '') || !existsSync(`src-tauri/${icon}`)) throw Error(`Ícono de escritorio inesperado: ${icon}`);
+  console.log('PASS: la app y el instalador de Windows llevan el ícono de Grana.');
+}
