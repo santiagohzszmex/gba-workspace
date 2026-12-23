@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Check, Lightbulb, Pause, Pencil, Play, Plus } from 'lucide-react';
 import { calendarDay } from './calendarModel.mjs';
 import { IDEA_KINDS, accentColor, addComment, ideaTitle, projectDecisions, relativeTime } from './artistModel.mjs';
-import { contrast, currentVersion, homeIdeas, momentAt, nextTasks, releaseRoad, songParts, talkOf, tileTones, versionTitle, waitingReply, workOpening, workTheme } from './artistDay.mjs';
+import { coverColors, currentVersion, homeIdeas, momentAt, nextTasks, releaseRoad, songParts, talkOf, tileTones, versionTitle, waitingReply, workOpening, workTheme } from './artistDay.mjs';
 import { useItemAudioUrl, useStoredFileUrl } from './artistMedia';
 import { isIndependentAudio } from './IndependentAudioPlayer';
 import { clock, useVoicePlayer } from './ArtistIdeas';
@@ -22,9 +22,9 @@ const quoted = text => `«${text}»`;
 
 // La portada es el atajo a la identidad de la obra, que vive en Configuración.
 function Cover({ project, onEdit }) {
-  const url = useStoredFileUrl(project.coverId), colors = (project.palette || []).length ? project.palette : [accentColor(project.accent)];
-  return <button type="button" className="ga-cover" aria-label={tr('Editar identidad')} title={tr('Editar identidad')} onClick={onEdit} style={url ? undefined : { background: colors.length > 1 ? `linear-gradient(${colors[0]} 0 62%, ${colors[1]} 62% 100%)` : colors[0] }}>
-    {url ? <img src={url} alt={tr('Portada de {title}', { title: project.title })} /> : <span style={{ color: contrast(colors[1] || colors[0], '#ffffff') >= 3 ? '#fff' : '#1d1a19' }}>{project.title}</span>}
+  const url = useStoredFileUrl(project.coverId), { top, bottom, on } = coverColors(project);
+  return <button type="button" className="ga-cover" aria-label={tr('Editar identidad')} title={tr('Editar identidad')} onClick={onEdit} style={url ? undefined : { background: `linear-gradient(${top} 0 62%, ${bottom} 62% 100%)` }}>
+    {url ? <img src={url} alt={tr('Portada de {title}', { title: project.title })} /> : <span style={{ color: on }}>{project.title}</span>}
     <i aria-hidden="true"><Pencil size={16} /></i>
   </button>;
 }
@@ -56,7 +56,8 @@ function WorkOpen({ space, project, today, busy, onNote, onOpenTask, onEdit, onC
 }
 
 // Camino al estreno: un punto por día; los encendidos ya tienen algo.
-function RoadCard({ form, tint, project, road, today, onOpenTask, onSection }) {
+// `guest`: lo mira quien colabora; no se le pide planear la obra.
+export function RoadCard({ form, tint, project, road, today, guest = false, onOpenTask, onSection }) {
   const [picked, setPicked] = useState(null);
   const { days, release, marks, gap, columns, byWeek } = road;
   const heading = days === 1 ? tr('1 día para el estreno') : tr('{n} días para el estreno', { n: days });
@@ -76,8 +77,8 @@ function RoadCard({ form, tint, project, road, today, onOpenTask, onSection }) {
   if (form === 'm') return <Tile {...tile} list={<>{grid}{near.length > 0 && <ul className="ga-marks">{near.map(row)}</ul>}</>} />;
   return <><h2>{heading}</h2><p className="gh-say">{byWeek ? tr('Cada punto es una semana. Los encendidos ya tienen algo.') : tr('Cada punto es un día. Los encendidos ya tienen algo.')}</p>
     <div className="ga-road">{grid}<div><ul className="ga-marks">{shown.map(row)}</ul>
-      {marks.length > shown.length && <button type="button" className="gh-link" onClick={() => onSection('calendar')}>{tr('Ver todo en el calendario')}</button>}
-      {gap && <p className="ga-gap">{tr('Del {from} al {to} no hay nada planeado.', { from: dayMonth(gap.from), to: dayMonth(gap.to) })} {gap.last && ['Sencillo', 'EP', 'Álbum'].includes(project.format) && tr('Es cuando se anuncia un disco.')} <button type="button" className="gh-link" onClick={() => onSection('work')}>{tr('Planear {month}', { month: monthName(gap.month) })}</button></p>}</div></div></>;
+      {marks.length > shown.length && !guest && <button type="button" className="gh-link" onClick={() => onSection('calendar')}>{tr('Ver todo en el calendario')}</button>}
+      {gap && !guest && <p className="ga-gap">{tr('Del {from} al {to} no hay nada planeado.', { from: dayMonth(gap.from), to: dayMonth(gap.to) })} {gap.last && ['Sencillo', 'EP', 'Álbum'].includes(project.format) && tr('Es cuando se anuncia un disco.')} <button type="button" className="gh-link" onClick={() => onSection('work')}>{tr('Planear {month}', { month: monthName(gap.month) })}</button></p>}</div></div></>;
 }
 
 const BARS = 82;

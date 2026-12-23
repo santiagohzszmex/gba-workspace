@@ -30,6 +30,12 @@ export const PALETTES = [
   { name: 'Papel', colors: ['#faf6ee', '#2c2c2a', '#b08d57', '#8c8577', '#c1440e'] },
 ];
 
+// Una obra nueva nace con color: la primera paleta que no estén usando las demás. Grafito y Papel sólo si las eliges.
+export function freshPalette(projects = []) {
+  const ready = PALETTES.slice(0, 9), used = projects.map(project => (project.palette || []).join());
+  return [...(ready.find(item => !used.includes(item.colors.join())) || ready[projects.length % ready.length]).colors];
+}
+
 export const IDEA_KINDS = { text: 'Nota', photo: 'Foto', voice: 'Nota de voz', link: 'Enlace', file: 'Archivo' };
 
 export const COLLABORATOR_ROLES = ['Producción', 'Fotografía', 'Diseño', 'Mezcla', 'Dirección', 'Música', 'Voz', 'Montaje', 'Otra'];
@@ -117,7 +123,7 @@ export function newIdea({ text = '', link = '', file = null, kind, projectId = '
 export function calendarRows(space, projectId) {
   const tasks = space.tasks.filter(task => task.projectId === projectId);
   const project = space.projects.find(item => item.id === projectId);
-  const who = task => task.personId && (space.collaborators || []).find(person => person.id === task.personId && person.status !== 'declined')?.name;
+  const who = task => task.personId && (space.collaborators || []).find(person => person.id === task.personId && !['declined', 'left'].includes(person.status))?.name;
   const rows = tasks.map(task => ({ ...task, subject: who(task) || '', project_id: projectId, responsible_id: 'artist', state: task.done ? 'published' : 'in_progress',
     due_at: task.due || null, due_has_time: false, done_at: task.done ? task.updatedAt : null }));
   const events = rows.filter(task => task.due_at && !task.done).map(task => ({ id: task.id, project_id: projectId, deliverable_id: task.id, title: task.title, starts_at: `${task.due_at}T18:00:00.000Z`, kind: 'deadline' }));
@@ -382,4 +388,4 @@ export function addComment(list, { by = '', text, at = null, now }) {
   return [...(list || []), { id: crypto.randomUUID(), by, text: body, at: Number.isFinite(at) ? Math.max(0, Math.round(at)) : null, createdAt: now }];
 }
 export const removeComment = (list, id) => (list || []).filter(item => item.id !== id);
-export const canComment = (space, personId) => !personId || ['edit', 'comment'].includes((space.collaborators || space.people).find(person => person.id === personId && person.status !== 'invited' && person.status !== 'declined')?.access);
+export const canComment = (space, personId) => !personId || ['edit', 'comment'].includes((space.collaborators || space.people).find(person => person.id === personId && person.status === 'active')?.access);

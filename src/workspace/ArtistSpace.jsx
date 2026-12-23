@@ -19,26 +19,30 @@ import { dateFromDay } from './personalModel.mjs';
 import { demoPersonalSpaceApi, personalDemoSeed } from './personalSpaceApi';
 import { workspaceArtistChoices } from './onboardingModel.mjs';
 import { workColor } from './artistDay.mjs';
-import { blankArtistSpace, calendarRows, closedProjects, looseIdeas, newIdea, openProjects, carryMoments, conceptChanged, newDecision, seedArtistSpace, versionNumber, upgradeArtistSpace } from './artistModel.mjs';
+import { freshPalette, blankArtistSpace, calendarRows, closedProjects, looseIdeas, newIdea, openProjects, carryMoments, conceptChanged, newDecision, seedArtistSpace, versionNumber, upgradeArtistSpace } from './artistModel.mjs';
+import { documentsFromOutside, mergeArtistSpace, same } from './artistMerge.mjs';
+import { isLinked } from './artistTeam.mjs';
 import { downloadItem } from './artistMedia';
 import { useArtistStore } from './artistStore';
 import { EMPTY_DOCUMENT, documentMarkdown } from './documentModel';
 import './artistSpace.css';
 import { useAccountSecurity } from './AccountSecurity.jsx';
 import { LANG, locale, tr } from './i18n.mjs';
+import { BRAND } from './brand.mjs';
 
 const SECTIONS = [['home', 'Inicio'], ['work', 'Mi trabajo'], ['library', 'Biblioteca'], ['pieces', 'Piezas'], ['people', 'Colaboradores'], ['calendar', 'Calendario']]; // Se traducen al mostrarse.
 const todayIso = () => dateFromDay(calendarDay(new Date()));
 const now = () => new Date().toISOString();
+const changedElsewhere = error => error.code === '40001' || /otra ventana|otra pestaña/.test(error.message || '');
 const leaving = new Map(); // Guardados pendientes de un espacio que se acaba de cerrar.
 
 // Espacio de un artista independiente. En la demo se guarda en este navegador (IndexedDB) y trae ejemplos; dentro de la
 // app (`renderBar`) usa la barra común y se guarda en la cuenta (el almacén lo da `ArtistStoreContext`), y empieza vacío.
-export default function ArtistSpace({ artist, name = '', onBack, renderBar = null, samples = !renderBar }) {
+// `target`: a dónde ir al llegar desde un aviso ({ projectId, itemId, kind }).
+export default function ArtistSpace({ artist, name = '', onBack, renderBar = null, samples = !renderBar, target = null }) {
   const store = useArtistStore();
   const embedded = Boolean(renderBar);
-  // Compartir de verdad necesita la base de datos; por ahora sólo la demo enseña el trabajo en equipo completo.
-  const team = store.kind === 'demo';
+  const live = store.kind === 'account'; // Invitaciones de verdad. En la demo nada se envía y «Ver como» deja actuar por la otra persona.
   const choices = workspaceArtistChoices(artist);
   const legacyKey = `artist-space-1:${choices?.discipline || 'music'}`;
   const storageKey = store.kind === 'account' ? 'artist:main' : `${legacyKey}:shared`;
@@ -66,6 +70,8 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   const [creating, setCreating] = useState(false);
   const latest = useRef(space);
   const revision = useRef(0);
+  const base = useRef(space); // Lo último que coincidía con lo guardado: con esto se junta lo que hizo alguien más.
+  const [stamps, setStamps] = useState({}); // Documentos que cambiaron desde fuera: su editor se vuelve a leer.
   const queue = useRef(Promise.resolve(true));
   const timer = useRef(null);
   const studentApi = useMemo(() => {
@@ -98,7 +104,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
         try { saved.revision = (await store.save(storageKey, saved)).revision; } catch { saved = (await store.read(storageKey)) || saved; }
       }
       if (saved) {
-        latest.current = saved; revision.current = saved.revision; setSpace(saved);
+        latest.current = saved; base.current = saved; revision.current = saved.revision; setSpace(saved);
         if (!saved.projects.some(project => project.id === projectId)) setProjectId(openProjects(saved)[0]?.id || saved.projects[0]?.id || '');
       }
     } catch (error) { setNotice(store.kind === 'demo' ? tr('Este navegador no deja guardar la demo. Puedes explorarla, pero los cambios no se conservan.') : error.message || tr('No pudimos abrir tu espacio. Intenta de nuevo.')); }
@@ -118,20 +124,52 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   function flush(message, attachment) {
     clearTimeout(timer.current); timer.current = null;
     const run = queue.current.then(async () => {
-      const saved = await store.save(storageKey, { ...latest.current, revision: revision.current }, attachment);
-      revision.current = saved.revision;
+      for (let tries = 0; ; tries += 1) {
+        const sent = latest.current;
+        try {
+          const saved = await store.save(storageKey, { ...sent, revision: revision.current }, attachment);
+          revision.current = saved.revision; base.current = sent;
+          break;
+        } catch (error) {
+          // Otra ventana o un colaborador guardó antes: se junta con lo tuyo y se vuelve a intentar.
+          if (!changedElsewhere(error) || tries >= 4) throw error;
+          await pull();
+        }
+      }
       // Un aviso nuevo se lleva el «Deshacer» del anterior; quien quita algo pone el suyo después de guardar.
       if (message) { setNotice(message); setUndo(null); }
       return true;
     }).catch(error => {
-      // Otra ventana guardó antes: se trae lo último para no pisarlo.
-      if (/otra ventana|otra pestaña/.test(error.message || '')) load();
       setNotice(error.name === 'QuotaExceededError' ? tr('Este navegador se quedó sin espacio. No se guardó el cambio.') : error.message || tr('No pudimos guardar el cambio.'));
       return false;
     });
     queue.current = run;
     return run;
   }
+  // Trae lo último guardado y le pone encima lo que aquí todavía no se guarda.
+  async function pull() {
+    const theirs = await store.read(storageKey);
+    if (!theirs?.profile || theirs.revision === revision.current) return;
+    const mine = latest.current, merged = mergeArtistSpace(base.current, mine, theirs);
+    const outside = documentsFromOutside(mine, merged);
+    base.current = theirs; revision.current = theirs.revision; latest.current = merged; setSpace(merged);
+    if (outside.length) setStamps(current => ({ ...current, ...Object.fromEntries(outside.map(id => [id, (current[id] || 0) + 1])) }));
+  }
+  // Lo que hacen los demás llega solo: al volver a la ventana y, si la obra se comparte, cada pocos segundos.
+  const sharing = live && space.collaborators.some(person => person.shared && ['invited', 'active'].includes(person.status));
+  async function sync() {
+    if (document.hidden || timer.current) return;
+    if (!same(latest.current, base.current)) { await flush(); return; } // Algo no alcanzó a guardarse (sin conexión): se intenta otra vez.
+    queue.current = queue.current.then(async () => { if (await store.revision(storageKey) !== revision.current) await pull(); return true; }).catch(() => true);
+  }
+  const syncing = useRef(sync); syncing.current = sync;
+  useEffect(() => {
+    if (!live || !ready) return undefined;
+    const run = () => void syncing.current();
+    const every = sharing ? setInterval(run, 8000) : null;
+    window.addEventListener('focus', run); document.addEventListener('visibilitychange', run);
+    return () => { clearInterval(every); window.removeEventListener('focus', run); document.removeEventListener('visibilitychange', run); };
+  }, [live, ready, sharing, storageKey]);
   async function commit(update, message, attachment, { quiet = false } = {}) {
     const before = latest.current;
     const next = typeof update === 'function' ? update(before) : update;
@@ -185,8 +223,8 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   const toggleTask = task => commit(patch('tasks', task.id, { done: !task.done, updatedAt: now() }), task.done ? tr('Pendiente reabierto.') : tr('Pendiente terminado.'));
   async function saveTaskComments(task, comments, removed) {
     const before = task.comments || [];
-    if (await commit(patch('tasks', task.id, { comments }), removed ? tr('Mensaje quitado.') : '', undefined, { quiet: !removed }) && removed)
-      setUndo(() => () => commit(patch('tasks', task.id, { comments: before }), tr('Mensaje restaurado.')));
+    const saved = await commit(patch('tasks', task.id, { comments }), removed ? tr('Mensaje quitado.') : '', undefined, { quiet: !removed });
+    if (saved && removed) setUndo(() => () => commit(patch('tasks', task.id, { comments: before }), tr('Mensaje restaurado.')));
   }
   async function deleteTask(task) {
     setTaskId('');
@@ -252,11 +290,36 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   async function answerInvite(person, status) {
     await commit(patch('collaborators', person.id, { status }), status === 'active' ? tr('{name} ya está en la obra.', { name: person.name }) : tr('{name} no aceptó la invitación.', { name: person.name }));
   }
+  // Invitar. En la cuenta, el servidor busca el GBA ID, avisa a la persona y la anota en la obra.
+  async function invitePerson(person, { listOnly = false, again = false } = {}) {
+    if (!live || listOnly) {
+      if (again) return commit(patch('collaborators', person.id, { status: 'invited' }), tr('Invitación lista para {name}.', { name: person.name }));
+      return commit(current => ({ ...current, collaborators: [...current.collaborators, { ...person, id: crypto.randomUUID(), projectId: project.id }] }), listOnly ? tr('{name} ya está en tu lista.', { name: person.name }) : tr('Invitación lista para {name}.', { name: person.name }));
+    }
+    setBusy(true);
+    try {
+      if (!await flush()) return false;
+      const sent = await store.invite(storageKey, { projectId: project.id, gbaId: person.gbaId, role: person.role, access: person.access || 'view', personId: person.id || null });
+      if (sent.error) return sent;
+      await (queue.current = queue.current.then(pull).then(() => true).catch(() => true));
+      setNotice(sent.can_enter ? tr('Invitación enviada a {name}.', { name: sent.person.name }) : tr('Invitación enviada. {name} la verá cuando tenga acceso a {app}.', { name: sent.person.name, app: BRAND.name })); setUndo(null);
+      return true;
+    } catch (error) { return { error: error.message || tr('No pudimos enviar la invitación. Intenta de nuevo.') }; } finally { setBusy(false); }
+  }
+  // Llegar desde un aviso: a la obra, y en ella a lo que cambió.
+  useEffect(() => {
+    if (!ready || !target?.projectId) return;
+    const item = latest.current.projects.find(row => row.id === target.projectId);
+    if (!item) return;
+    go(item.closedAt ? 'closed' : 'productions', item.id, ['task', 'done', 'message'].includes(target.kind) ? 'work' : ['version', 'comment'].includes(target.kind) ? 'library' : 'people');
+    if (['task', 'done', 'message'].includes(target.kind)) setTaskId(target.itemId);
+    void syncing.current();
+  }, [target, ready]);
   async function createProject(event) {
     event.preventDefault();
     const title = new FormData(event.currentTarget).get('title').trim();
     if (!title) return;
-    const item = { id: crypto.randomUUID(), title, format: 'Otra', accent: 'tinta', palette: [], concept: '', resumeNote: '', createdAt: now() };
+    const item = { id: crypto.randomUUID(), title, format: 'Otra', accent: 'tinta', palette: freshPalette(latest.current.projects), concept: '', resumeNote: '', createdAt: now() };
     if (await commit(current => ({ ...current, projects: [...current.projects, item] }), tr('Producción creada.'))) { setCreating(false); go('productions', item.id); }
   }
   async function download(item) { try { await downloadItem(item, store); } catch (error) { setNotice(error.message); } }
@@ -326,7 +389,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
           <input id="ar-new-production" name="title" maxLength={100} autoFocus required placeholder={tr('Próximo sencillo')} />
           <button type="button" className="ar-secondary" onClick={() => setCreating(false)}>{tr('Cancelar')}</button><button type="submit" className="ar-primary" disabled={busy}>{tr('Crear')}</button></form>}
         <SectionBar label={tr('Secciones de la producción')} sections={SECTIONS.map(([id, label]) => [id, tr(label)])} current={section} onSelect={openSection} onSettings={() => setDialog('settings')} />
-        <main className="ar-main" data-home={section === 'home' || undefined} id="workspace-edition-panel" role="tabpanel" aria-labelledby={`workspace-edition-${project.id}`}>
+        <main className="ar-main" data-home={['home', 'people'].includes(section) || undefined} id="workspace-edition-panel" role="tabpanel" aria-labelledby={`workspace-edition-${project.id}`}>
           {screen === 'closed' && <p className="ar-closed-banner">{tr('Producción cerrada')} {project.closedAt && tr('el {date}', { date: new Date(project.closedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) })}. {tr('Todo su material sigue aquí.')}
             <button type="button" className="ar-text-button" onClick={() => commit(patch('projects', project.id, { closedAt: null }), tr('«{title}» volvió a Producciones.', { title: project.title })).then(() => go('productions', project.id))}>{tr('Reabrir')}</button></p>}
           {section === 'home' && <ArtistProductionHome space={space} project={project} busy={busy}
@@ -336,9 +399,9 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
             onToggleTask={toggleTask} onSection={openSection} onOpenTask={task => { setSection('work'); setTaskId(task.id); }}
             onOpenDocument={item => { setSection('library'); setDocId(item.id); }} onNewDocument={newDocument}
             onCapture={() => document.querySelector('.ar-idea-button')?.click()} onAssign={assignIdea} onComments={saveComments} onOpenIdeas={filter => { setIdeasFilter(filter || 'all'); go('ideas'); }} />}
-          {section === 'work' && <WorkView key={project.id} space={space} project={project} team={team} taskId={taskId} busy={busy} onAdd={addTask} onSave={saveTask} onDelete={deleteTask} onToggle={toggleTask}
+          {section === 'work' && <WorkView key={project.id} space={space} project={project} live={live} taskId={taskId} busy={busy} onAdd={addTask} onSave={saveTask} onDelete={deleteTask} onToggle={toggleTask}
             onComments={saveTaskComments} onInvite={() => { openSection('people'); setInviting(true); }} />}
-          {section === 'library' && <LibraryView space={space} project={project} busy={busy} docId={docId} onOpenDocument={item => setDocId(item.id)} onNewDocument={newDocument}
+          {section === 'library' && <LibraryView space={space} project={project} busy={busy} docId={docId} stamps={stamps} onOpenDocument={item => setDocId(item.id)} onNewDocument={newDocument}
               onDeleteDocument={deleteDocument} onDocumentChange={changeDocument}
               onDownload={download}
               onChooseVersion={chooseVersion} asking={asking?.kind === 'version' && asking.projectId === project.id ? asking : null} onDecision={saveDecision} onSkipDecision={() => setAsking(null)}
@@ -352,14 +415,14 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
               onAddVersion={addVersion} />}
           {section === 'pieces' && <PiecesView space={space} project={project} busy={busy} onCreate={createPiece} onFinish={finishPieceNow} onReopen={reopenPieceNow} onRemove={removePiece}
             onOpenUltramar={() => setNotice(tr('En la demo, Ultramar no se abre: así se verá cuando esté conectado.'))} />}
-          {section === 'people' && viewAs && <ArtistSharedWork key={viewAs} space={space} personId={viewAs} busy={busy} onBack={() => setViewAs('')} onAnswer={status => answerInvite(space.collaborators.find(person => person.id === viewAs), status)}
+          {section === 'people' && viewAs && <ArtistSharedWork key={viewAs} space={space} personId={viewAs} mode={live ? 'preview' : 'demo'} busy={busy} onDownload={download} onBack={() => setViewAs('')} onAnswer={status => answerInvite(space.collaborators.find(person => person.id === viewAs), status)}
             onToggle={toggleTask} onTaskComments={saveTaskComments} onVersionComments={saveComments} onDocumentChange={changeDocument} onAddVersion={file => addVersion('', file, viewAs)} />}
-          {section === 'people' && !viewAs && <PeopleView key={project.id} space={space} project={project} team={team} inviting={inviting} busy={busy} onOpenTask={task => { setSection('work'); setTaskId(task.id); }} onViewAs={person => { setViewAs(person.id); window.scrollTo?.({ top: 0 }); }}
+          {section === 'people' && !viewAs && <PeopleView key={project.id} space={space} project={project} live={live} inviting={inviting} busy={busy} onOpenTask={task => { setSection('work'); setTaskId(task.id); }} onViewAs={person => { setViewAs(person.id); window.scrollTo?.({ top: 0 }); }}
             onSave={(person, options) => commit(patch('collaborators', person.id, person), options?.quiet ? '' : tr('Cambio guardado.'), undefined, options)}
-            onInvite={person => commit(current => ({ ...current, collaborators: [...current.collaborators, { ...person, id: crypto.randomUUID(), projectId: project.id }] }), team ? tr('Invitación lista para {name}.', { name: person.name }) : tr('{name} ya está en la lista.', { name: person.name }))}
+            onInvite={invitePerson}
             onRemove={async person => {
               const at = latest.current.collaborators.findIndex(item => item.id === person.id);
-              if (await commit(current => ({ ...current, collaborators: current.collaborators.filter(item => item.id !== person.id) }), !team ? tr('{name} ya no está en la lista.', { name: person.name }) : person.status === 'invited' ? tr('Invitación cancelada.') : tr('{name} ya no tiene acceso.', { name: person.name })))
+              if (await commit(current => ({ ...current, collaborators: current.collaborators.filter(item => item.id !== person.id) }), !isLinked(person, live) ? tr('{name} ya no está en la lista.', { name: person.name }) : person.status === 'invited' ? tr('Invitación cancelada.') : tr('{name} ya no tiene acceso.', { name: person.name })))
                 setUndo(() => () => commit(current => ({ ...current, collaborators: [...current.collaborators.slice(0, at), person, ...current.collaborators.slice(at)] }), tr('Acceso restaurado.')));
             }} />}
           {section === 'calendar' && <EditionCalendar key={project.id} actorId="artist" project={project} data={calendarRows(space, project.id)} permissions={{}} personal

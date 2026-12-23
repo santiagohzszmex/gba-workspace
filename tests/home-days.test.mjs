@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { calendarDay } from '../src/workspace/calendarModel.mjs';
 import { dateChoices, dayHours, dayOpening, dayRange, daySlots, documentTail, freeGaps, gradesView, isAutoTitle, isExam, needsDetail, slotLanes, weekAhead } from '../src/workspace/personalDay.mjs';
-import { contrast, currentVersion, homeIdeas, releaseRoad, songParts, talkOf, mainColors, tileTones, waitingReply, workColor, workOpening, workTheme } from '../src/workspace/artistDay.mjs';
+import { contrast, coverColors, currentVersion, guestOpening, homeIdeas, releaseRoad, songParts, talkOf, mainColors, tileTones, waitingReply, workColor, workOpening, workTheme } from '../src/workspace/artistDay.mjs';
 import { lastTouched, overlay } from '../src/workspace/modalMotion.mjs';
-import { PALETTES, cleanPalette } from '../src/workspace/artistModel.mjs';
+import { PALETTES, cleanPalette, freshPalette } from '../src/workspace/artistModel.mjs';
 import { PERSONAL_ORIGINAL, PERSONAL_PARTS, personalLook, STUDIO_ORIGINAL, STUDIO_PARTS, studioLook, validColors } from '../src/workspace/personalLook.mjs';
 import { SUBJECT_COLORS } from '../src/workspace/personalModel.mjs';
 import { stageOf, studioOpening, studioPeople, studioPieces, studioRelease, toRemind, waitingSince } from '../src/workspace/studioDay.mjs';
@@ -132,6 +132,17 @@ for (const { name, colors } of PALETTES) {
   ok(cleanPalette(colors.join(' ')) && new Set(colors).size === colors.length, `${name}: colores válidos y sin repetir`);
   ok(tones.every(({ tone, on }) => contrast(tone, on) >= 4.5) && new Set(tones.map(({ tone }) => tone)).size === 6, `${name}: seis tarjetas distintas que se leen`);
 }
+// El botón de una obra clara conserva su color: ni el naranja ni el dorado se vuelven café.
+for (const [name, lit] of [['Bugambilia', '#b81756'], ['Agave', '#1f6b52']]) ok(workTheme({ palette: PALETTES.find(item => item.name === name).colors }).lit === lit, `${name} usa su color vivo`);
+for (const { colors } of PALETTES) { const cover = coverColors({ palette: colors }), theme = workTheme({ palette: colors }); ok(contrast(cover.bottom, cover.on) >= 3 && (theme.dark || contrast(cover.top, theme.ground) >= 1.5), 'la portada sin foto se distingue del fondo y se lee'); }
+ok(coverColors({ palette: [], accent: 'carmin' }).top === '#9b1b34' && coverColors({ palette: ['#ffffff', '#123456'] }).top === '#ffffff');
+// Una obra nueva nace con color y distinta de las demás.
+{ const works = []; for (let i = 0; i < 9; i++) works.push({ palette: freshPalette(works) }); ok(new Set(works.map(item => item.palette.join())).size === 9 && freshPalette(works).length >= 4); const own = freshPalette([]); own.push('x'); ok(!PALETTES[0].colors.includes('x'), 'cambiar la de una obra no toca las listas'); }
+// Lo primero que lee quien colabora.
+{ const today = calendarDay('2026-12-23'), mine = (due, done = false) => ({ id: due || 'x', personId: 'a', title: 'Fotos', due, done }), open = (tasks, releaseOn) => guestOpening({ today, work: { me: { id: 'a' }, project: { releaseOn }, tasks } });
+  ok(open([mine('2026-12-22')]).kind === 'late' && open([mine('2026-12-23')]).kind === 'today' && open([mine('2026-12-24')]).kind === 'later' && open([mine('')]).kind === 'someday');
+  ok(open([mine('2026-12-22', true)]).kind === 'done' && open([]).kind === 'free' && open([{ ...mine('2026-12-22'), personId: 'b' }]).kind === 'free', 'lo de otra persona no es suyo');
+  ok(open([mine('2026-12-28'), mine('2026-12-24')]).next.due === '2026-12-24' && open([], '2026-12-31').days === 8 && open([]).days === null); }
 ok(new Set(PALETTES.map(({ colors }) => workTheme({ palette: colors }).dark)).size === 2, 'hay paletas de inicio claro y oscuro');
 eq(mainColors([]).length, 0, 'sin imagen no inventa colores');
 

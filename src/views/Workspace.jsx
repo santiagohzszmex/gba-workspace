@@ -28,9 +28,10 @@ import { NewProduction } from '../workspace/ProductionsAdmin';
 import { Settings } from 'lucide-react';
 import '../workspace/artistSpace.css';
 import { ArtistStoreContext, demoArtistStore } from '../workspace/artistStore';
-import { accountArtistStore } from '../workspace/artistSpaceApi';
+import { accountArtistStore, sharedWorksApi } from '../workspace/artistSpaceApi';
 // El espacio de artista se carga aparte (es grande y su demo incluye un estudio de ejemplo que usa esta misma vista).
 const ArtistSpace = React.lazy(() => import('../workspace/ArtistSpace'));
+const SharedWorks = React.lazy(() => import('../workspace/SharedWorks'));
 import ProductionHome from '../workspace/ProductionHome';
 import { UnitContext } from '../workspace/UnitContext';
 import TeamWelcome from '../workspace/TeamWelcome';
@@ -103,6 +104,21 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
   // El espacio de artista trae su propio <main>; aquí el contenedor queda como <div> para no anidar dos.
   const Main = artistActive ? 'div' : 'main';
   const artistStore = useMemo(() => previewMode ? demoArtistStore : accountArtistStore(supabase), [previewMode]);
+  // Obras que otros artistas comparten contigo: se revisa al entrar, al volver a la ventana y cada minuto.
+  const sharedApi = useMemo(() => previewMode ? null : sharedWorksApi(supabase), [previewMode]);
+  const [sharedWorks, setSharedWorks] = useState([]);
+  const [sharedTarget, setSharedTarget] = useState(null), [artistTarget, setArtistTarget] = useState(null);
+  const loadShared = useRef(() => {});
+  useEffect(() => {
+    setSharedWorks([]);
+    if (!sharedApi || !user?.id) return undefined;
+    let active = true;
+    loadShared.current = async () => { try { const list = await sharedApi.list(); if (active) setSharedWorks(Array.isArray(list) ? list : []); } catch { /* se intenta otra vez después */ } };
+    const run = () => { if (!document.hidden) void loadShared.current(); };
+    run(); const every = setInterval(run, 60000);
+    window.addEventListener('focus', run);
+    return () => { active = false; clearInterval(every); window.removeEventListener('focus', run); };
+  }, [sharedApi, user?.id]);
   // Espacio personal: tareas, documentos y calendario propios de cada GBA ID, con o sin equipo.
   const personalApi = useMemo(() => previewMode
     ? demoPersonalSpaceApi(globalThis.localStorage, 'gba-workspace-personal-demo-5', () => personalDemoSeed(dateFromDay(calendarDay(new Date()))))
@@ -498,6 +514,12 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
     navigate(()=>void (async()=>{
       const target=await resolveTarget();if(!target)return;
       const eventType=item?.event_type||target.event_type;
+      if(target.share_id){
+        const place={share:target.share_id,projectId:target.artist_project_id,itemId:target.artist_item_id,kind:String(eventType).slice(7)};
+        if(target.artist_owner){setArtistTarget(place);setPersonalProfile('freelance');setScreen('personal');}
+        else{await loadShared.current();setSharedTarget(place);setScreen('shared');}
+        return;
+      }
       if(target.delivery_id){const destination=target.project_id||projectId;if(destination!==projectId)changeProject(destination);setScreen(isClosedEdition(data.projects.find(p=>p.id===destination))?'closed':'editions');setNotificationTarget(target);setSection('work');return;}
       if(!target.project_id){if(screen!=='settings')rememberPlace();setScreen('settings');return;}
       if(target.project_id!==projectId)changeProject(target.project_id);
@@ -566,11 +588,12 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
   const sections = visibleSections({ canWork, canAssign, canReview, canTeam });
   const visibleSection = section === 'auto' || section === 'assignments' && !canAssign || section === 'reviews' && !canReview ? 'home' : section;
   const accountName = previewMode ? previewAccountName || actor.name : user?.nombre_publico || user?.nombre || 'GBA ID';
-  const accountSpaces = workspaceSpaces({ name: accountName, units: context?.units || [], personalProfiles, accountArtist, teamOnly: previewMode && teamOnlyPreview });
+  const accountSpaces = workspaceSpaces({ name: accountName, units: context?.units || [], personalProfiles, accountArtist, teamOnly: previewMode && teamOnlyPreview, sharedWorks });
   function openSpaceFromAccount(id) {
     setDialog('');
     const space = accountSpaces.find(item => item.id === id);
-    if (space?.kind === 'studio') { if (space.unitId !== unitId) selectUnit(space.unitId); selectScreen('editions'); }
+    if (space?.kind === 'shared') selectScreen('shared');
+    else if (space?.kind === 'studio') { if (space.unitId !== unitId) selectUnit(space.unitId); selectScreen('editions'); }
     else if (space?.profile && personalProfiles.length > 1) selectPersonalProfile(space.profile);
     else selectScreen('personal');
   }
@@ -589,7 +612,7 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
     loading: loading || busy, onRefresh: () => navigate(() => void load()), teamOnlyPreview: previewMode && teamOnlyPreview, blocked: Boolean(pendingNavigation),
     personalProfiles, activePersonalProfile, onPersonalProfile: selectPersonalProfile, unitId, onUnit: selectUnit, accountArtist, onAddPersonalProfile, profileSaving,
     onSignOut: previewMode ? undefined : logout, security, onSecurity, onAccount: () => { setAccountFocus(''); setDialog('account'); },
-    closedCount: editionsForScreen(data.projects,'closed').length,
+    closedCount: editionsForScreen(data.projects,'closed').length, sharedWorks,
     notifications: <Notifications key={userId} actorId={userId} previewMode={previewMode} previewItems={previewMode ? demoNotifications(demoState.current,actor) : []} onOpen={openNotification} blocked={loading || busy || Boolean(pendingNavigation)}/> };
   const artistName = previewMode ? previewAccountName || actor.name : user?.nombre_publico || user?.nombre || '';
   const displayedProject=visibleProjects.some(p=>p.id===projectId)?project:null;
@@ -599,7 +622,9 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
     <Main className="gw-main" aria-hidden={Boolean(pendingNavigation) || undefined}>
       {retryProfile && <div className="gw-alert" role="status">No pudimos sincronizar el perfil de {BRAND.name} con tu GBA ID. <button type="button" onClick={retryProfile}>Reintentar</button></div>}
       {artistActive ? <ArtistStoreContext.Provider value={artistStore}><React.Suspense fallback={<><WorkspaceNavigation {...navigation} /><p className="gw-loading" role="status">{tr('Abriendo tu espacio creativo…')}</p></>}>
-        <ArtistSpace key={userId} artist={accountArtist} name={artistName} samples={previewMode} renderBar={(artistNav, extra) => <WorkspaceNavigation {...navigation} artistNav={artistNav} loading={extra.refreshing} onRefresh={extra.onRefresh} />} />
+        <ArtistSpace key={userId} artist={accountArtist} name={artistName} samples={previewMode} target={artistTarget} renderBar={(artistNav, extra) => <WorkspaceNavigation {...navigation} artistNav={artistNav} loading={extra.refreshing} onRefresh={extra.onRefresh} />} />
+      </React.Suspense></ArtistStoreContext.Provider> : screen === 'shared' && sharedApi ? <ArtistStoreContext.Provider value={artistStore}><React.Suspense fallback={<p className="gw-loading" role="status">{tr('Abriendo la obra…')}</p>}>
+        <SharedWorks key={userId} api={sharedApi} works={sharedWorks} target={sharedTarget} onChanged={() => void loadShared.current()} />
       </React.Suspense></ArtistStoreContext.Provider> : screen === 'personal' ? <PersonalSpace key={`${userId}:${personalSpaceKind}`} api={personalApi} clock={previewMode ? previewClock : undefined} previewMode={previewMode} name={previewMode ? previewAccountName || actor.name : user?.nombre_publico || user?.nombre || ''} hasTeam={Boolean(context?.units?.length)} profile={activePersonalProfile} artist={accountArtist} launch={personalProfile ? null : launch} onTeam={() => selectScreen('editions')} /> : screen === 'keynotes' && context?.keynotes_access ? <KeynotesWorkspace previewMode={previewMode} /> : <>{screen === 'settings' && <WorkspaceSettings onBack={leaveSettings} backLabel={['editions','closed'].includes(studioScreen) && displayedProject ? tr('Volver a {title}', { title: displayedProject.title }) : tr('Volver')} accountProfile={accountProfile} personalProfiles={personalProfiles} onAddPersonalProfile={onAddPersonalProfile} profileSaving={profileSaving} context={context} data={data} permissions={permissions} command={command} busy={disabled || previewMode} loading={loading} unitId={unitId} projectId={projectId} onUnitChange={selectUnit} onProjectChange={selectProject} previewMode={previewMode} onNotice={setNotice} actorId={userId} peopleCommand={peopleCommand} removedEditions={removedEditions} onColors={setPainting} onRemoveEdition={(...args)=>changeEditionRemoval('project.remove',...args)} onRestoreEdition={item=>changeEditionRemoval('project.restore',item)} />}
         {['editions','closed'].includes(studioScreen) && <div key={studioView} className="gw-studio-view" hidden={screen === 'settings'}>
         {visibleProjects.length > 0 && context?.units?.length > 0 && <EditionTabs projects={visibleProjects} selectedId={projectId} onSelect={selectProject} busy={busy} closed={studioScreen==='closed'}

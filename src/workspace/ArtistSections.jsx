@@ -5,14 +5,16 @@ import { WhyForm } from './ArtistDecisions';
 import IdentityForm from './ArtistIdentity';
 import { growFrom, lastTouched, resizeFrom, shrinkTo } from './modalMotion.mjs';
 import { AccountSecurityPanel } from './AccountSecurity.jsx';
-import { Archive, ArrowLeft, Check, Eye, Download, ExternalLink, FileText, ImagePlus, Layers, Paperclip, Plus, RotateCcw, Trash2, UserPlus, X } from 'lucide-react';
+import { Archive, ArrowLeft, Check, Eye, Download, ExternalLink, FileText, ImagePlus, Layers, Lock, Paperclip, Plus, RotateCcw, Trash2, UserPlus, X } from 'lucide-react';
 import { ARTIST_DISCIPLINES } from './onboardingModel.mjs';
 import { ACCESS, COLLABORATOR_ROLES, contributions, initials, relativeTime } from './artistModel.mjs';
-import { firstName, personName, taskPerson } from './artistTeam.mjs';
+import { firstName, isAway, isLinked, personName, taskPerson } from './artistTeam.mjs';
 import { isIndependentAudio } from './IndependentAudioPlayer';
 import { AccountAvatar, SpaceAvatar } from './SpacesBar';
 import PersonalDocument from './PersonalDocument';
-import { dueDate as deadlineDate, tr } from './i18n.mjs';
+import { WorkCover, useWorkColors } from './ArtistSharedWork';
+import { HomeOpen } from './HomeKit.jsx';
+import { dueDate as deadlineDate, locale, tr } from './i18n.mjs';
 
 const fileSize = bytes => bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} kB`;
 
@@ -42,7 +44,7 @@ function VersionRow({ space, version, number, chosen, busy, asking, onDecision, 
   </li>;
 }
 
-export function LibraryView({ space, project, busy, docId, onOpenDocument, onNewDocument, onDocumentChange, onDeleteDocument, onAddVersion, onChooseVersion, onVersionNote, onMoments, onComments, onDownload, asking, onDecision, onSkipDecision }) {
+export function LibraryView({ space, project, busy, docId, stamps = {}, onOpenDocument, onNewDocument, onDocumentChange, onDeleteDocument, onAddVersion, onChooseVersion, onVersionNote, onMoments, onComments, onDownload, asking, onDecision, onSkipDecision }) {
   const picker = useRef(null);
   const documents = space.documents.filter(doc => doc.projectId === project.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const selected = documents.find(doc => doc.id === docId) || documents[0];
@@ -57,7 +59,7 @@ export function LibraryView({ space, project, busy, docId, onOpenDocument, onNew
       </div>
       <div className="ar-desk-editor">
         {selected ? <>
-          <PersonalDocument key={selected.id} document={{ title: selected.title, content: selected.content }} onChange={changes => onDocumentChange(selected, changes)} />
+          <PersonalDocument key={`${selected.id}:${stamps[selected.id] || 0}`} document={{ title: selected.title, content: selected.content }} onChange={changes => onDocumentChange(selected, changes)} />
           <button type="button" className="ar-text-button ar-danger" onClick={() => onDeleteDocument(selected)}><Trash2 size={14} aria-hidden="true" />{tr('Quitar documento')}</button>
         </> : <button type="button" className="ar-blank-page" onClick={onNewDocument}><strong>{tr('Empieza a escribir')}</strong><span>{tr('Concepto, letras, guion o acuerdos.')}</span></button>}
       </div>
@@ -73,77 +75,82 @@ export function LibraryView({ space, project, busy, docId, onOpenDocument, onNew
   </div>;
 }
 
-function InviteForm({ people, team, busy, onInvite, onCancel }) {
-  const [who, setWho] = useState('');
+// `live`: invitaciones de verdad, por GBA ID. Si no existe ese GBA ID, la persona puede quedarse sólo en tu lista.
+function InviteForm({ people, live, person = null, busy, onInvite, onCancel }) {
+  const [who, setWho] = useState(person ? person.gbaId || person.name : '');
   const [error, setError] = useState('');
-  const [role, setRole] = useState('Producción');
-  const [access, setAccess] = useState('comment');
-  async function submit(event) {
-    event.preventDefault();
+  const [unknown, setUnknown] = useState(false);
+  const [role, setRole] = useState(person?.role || 'Producción');
+  const [access, setAccess] = useState(person?.access || 'comment');
+  async function send(listOnly) {
     const value = who.trim();
     if (!value) return;
-    const handle = value.startsWith('@') ? value.toLocaleLowerCase('es-MX') : '';
-    const name = handle ? value.slice(1).replace(/[._-]+/g, ' ').replace(/\b\p{L}/gu, letter => letter.toLocaleUpperCase('es-MX')) : value;
-    if (people.some(person => handle ? person.gbaId === handle : person.name.toLocaleLowerCase('es-MX') === value.toLocaleLowerCase('es-MX'))) { setError(tr('{name} ya está en esta obra.', { name })); return; }
-    if (await onInvite({ name, gbaId: handle, role, access, note: '', contact: '', status: 'invited' })) onCancel();
+    const handle = value.startsWith('@') || live && !listOnly ? `@${value.replace(/^@+/, '').toLocaleLowerCase('es-MX')}` : '';
+    const name = value.startsWith('@') ? value.slice(1).replace(/[._-]+/g, ' ').replace(/\b\p{L}/gu, letter => letter.toLocaleUpperCase('es-MX')) : value;
+    if (people.some(item => item.id !== person?.id && isLinked(item, live) && !isAway(item) && (handle ? item.gbaId === handle : item.name.toLocaleLowerCase('es-MX') === value.toLocaleLowerCase('es-MX')))) { setError(tr('{name} ya está en esta obra.', { name })); return; }
+    const result = await onInvite({ ...(person && { id: person.id }), name, gbaId: handle, role, access, note: person?.note || '', contact: '', status: listOnly ? 'active' : 'invited' }, { listOnly });
+    if (result?.error) { setError(tr(result.error)); setUnknown(!person && /No encontramos ese GBA ID/.test(result.error)); } else if (result) onCancel();
   }
-  return <form className="ar-invite" onSubmit={submit}>
-    <input value={who} autoFocus maxLength={80} aria-label={tr('GBA ID o nombre')} placeholder={tr('@usuario del GBA ID o su nombre')} onChange={event => { setWho(event.target.value); setError(''); }} />
+  return <form className="ar-invite" onSubmit={event => { event.preventDefault(); send(false); }}>
+    <input value={who} autoFocus maxLength={80} autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label={live ? tr('GBA ID de quien invitas') : tr('GBA ID o nombre')} placeholder={live ? tr('@su GBA ID') : tr('@usuario del GBA ID o su nombre')} onChange={event => { setWho(event.target.value); setError(''); setUnknown(false); }} />
     <select value={role} aria-label={tr('Papel en esta obra')} onChange={event => setRole(event.target.value)}>{COLLABORATOR_ROLES.map(item => <option key={item} value={item}>{tr(item)}</option>)}</select>
-    {team && <select value={access} aria-label={tr('Qué puede hacer')} onChange={event => setAccess(event.target.value)}>{Object.entries(ACCESS).map(([id, item]) => <option key={id} value={id}>{tr(item.label)}</option>)}</select>}
-    <button type="submit" className="ar-primary" disabled={busy || !who.trim()}>{team ? tr('Invitar') : tr('Agregar')}</button>
+    <select value={access} aria-label={tr('Qué puede hacer')} onChange={event => setAccess(event.target.value)}>{Object.entries(ACCESS).map(([id, item]) => <option key={id} value={id}>{tr(item.label)}</option>)}</select>
+    <button type="submit" className="ar-primary" disabled={busy || !who.trim()}>{tr('Invitar')}</button>
     <button type="button" className="ar-icon-button" aria-label={tr('Cancelar')} onClick={onCancel}><X size={16} aria-hidden="true" /></button>
-    {error && <p className="ar-invite-error" role="alert">{error}</p>}
+    {!person && <p className="sw-access-hint">{tr(ACCESS[access].text)}</p>}
+    {error && <p className="ar-invite-error" role="alert">{error} {unknown && <button type="button" className="ar-text-button" disabled={busy} onClick={() => send(true)}>{tr('Anotar sólo en mi lista')}</button>}</p>}
   </form>;
 }
 
-function PersonRow({ space, person, team, busy, onSave, onRemove, onOpenTask, onViewAs }) {
+function PersonCard({ space, tint, person, people, live, busy, onSave, onInvite, onRemove, onOpenTask, onViewAs }) {
   const [note, setNote] = useState(person.note || '');
+  const [error, setError] = useState('');
   useEffect(() => setNote(person.note || ''), [person.note]);
   const done = contributions(space, person.id);
-  const declined = person.status === 'declined', invited = team && person.status === 'invited';
+  const [inviting, setInviting] = useState(false);
+  const linked = isLinked(person, live), declined = isAway(person), invited = linked && person.status === 'invited';
   const pending = space.tasks.filter(task => !task.done && taskPerson(space, task)?.id === person.id).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
-  return <li className="ar-person" data-invited={invited || declined || undefined}>
-    <span className="ar-person-avatar" aria-hidden="true">{initials(person.name)}</span>
-    <div className="ar-person-body">
-      <div className="ar-person-name"><strong>{person.name}</strong>{person.gbaId && <small>{person.gbaId}</small>}
-        {(invited || declined) && <span className="ar-person-status">{declined ? tr('No aceptó la invitación') : tr('Invitación enviada')}</span>}</div>
-      <div className="ar-person-role">
-        <select value={person.role} aria-label={tr('Papel de {name}', { name: person.name })} disabled={busy} onChange={event => onSave({ ...person, role: event.target.value })}>{COLLABORATOR_ROLES.map(item => <option key={item} value={item}>{tr(item)}</option>)}</select>
-        <input value={note} maxLength={200} aria-label={tr('Qué hace {name}', { name: person.name })} placeholder={tr('¿Qué hace en esta obra?')} onChange={event => setNote(event.target.value)}
-          onBlur={() => note.trim() !== (person.note || '') && onSave({ ...person, note: note.trim() }, { quiet: true })} onKeyDown={event => event.key === 'Enter' && event.currentTarget.blur()} />
+  const status = !linked ? tr('Sólo en tu lista') : person.status === 'left' ? tr('Salió de la obra') : declined ? tr('No aceptó la invitación') : invited ? tr('Invitación enviada') : '';
+  return <li className="sw-person" data-away={invited || declined || undefined} style={{ '--tone': tint.tone, '--on': tint.on }}>
+    <div className="sw-person-top"><span className="sw-face" aria-hidden="true">{initials(person.name)}</span><div><strong>{person.name}</strong><small>{[tr(person.role), person.gbaId].filter(Boolean).join(' · ')}</small>{status && <div><span className="sw-status">{status}</span></div>}</div></div>
+    <div className="sw-person-body">
+      <input className="sw-note" value={note} maxLength={200} aria-label={tr('Qué hace {name}', { name: person.name })} placeholder={tr('¿Qué hace en esta obra?')} onChange={event => setNote(event.target.value)}
+        onBlur={() => note.trim() !== (person.note || '') && onSave({ ...person, note: note.trim() }, { quiet: true })} onKeyDown={event => event.key === 'Enter' && event.currentTarget.blur()} />
+      {pending.length > 0 && <div><h3>{tr('Lo que le toca')}</h3><ul className="sw-lines" aria-label={tr('Lo que le toca a {name}', { name: person.name })}>{pending.slice(0, 4).map(task => <li key={task.id}><button type="button" className="gh-plain" onClick={() => onOpenTask(task)}>{task.title}</button>{task.due && <small>{deadlineDate(task.due)}</small>}</li>)}{pending.length > 4 && <li><small>{tr('y {n} más', { n: pending.length - 4 })}</small></li>}</ul></div>}
+      {done.length > 0 ? <div><h3>{tr('Lo que ha hecho')}</h3><ul className="sw-lines">{done.slice(0, 3).map(item => <li key={item.id}><Check size={14} aria-hidden="true" />{item.text}<small>{relativeTime(item.at)}</small></li>)}</ul></div>
+        : (invited || !pending.length) && !declined && <p className="gh-say">{invited ? tr('Verá la obra cuando acepte con su GBA ID.') : tr('Todavía no tiene pendientes en esta obra.')}</p>}
+      <div className="sw-pair"><select value={person.role} aria-label={tr('Papel de {name}', { name: person.name })} disabled={busy} onChange={event => onSave({ ...person, role: event.target.value })}>{COLLABORATOR_ROLES.map(item => <option key={item} value={item}>{tr(item)}</option>)}</select>
+        {linked && !declined && <select value={person.access || 'view'} aria-label={tr('Acceso de {name}', { name: person.name })} disabled={busy} onChange={event => onSave({ ...person, access: event.target.value })}>{Object.entries(ACCESS).map(([id, item]) => <option key={id} value={id}>{tr(item.label)}</option>)}</select>}</div>
+      {linked && !declined && <p className="gh-say">{tr((ACCESS[person.access] || ACCESS.view).text)}</p>}
+      {error && <p className="ar-invite-error" role="alert">{error}</p>}
+      {inviting && <InviteForm people={people} live={live} person={person} busy={busy} onInvite={onInvite} onCancel={() => setInviting(false)} />}
+      <div className="sw-person-acts">
+        {linked && !declined && <button type="button" className="gh-link" onClick={() => onViewAs(person)}><Eye size={16} aria-hidden="true" />{tr('Ver como {name}', { name: firstName(person.name) })}</button>}
+        {declined && <button type="button" className="gh-link" disabled={busy} onClick={async () => { const result = await onInvite({ ...person, status: 'invited' }, { again: true }); setError(result?.error ? tr(result.error) : ''); }}>{tr('Invitar otra vez')}</button>}
+        {!linked && !inviting && <button type="button" className="gh-link" onClick={() => setInviting(true)}><UserPlus size={16} aria-hidden="true" />{tr('Invitar con su GBA ID')}</button>}
+        <button type="button" className="gh-link" data-quiet onClick={() => onRemove(person)}>{invited ? tr('Cancelar invitación') : linked && !declined ? tr('Quitar acceso') : tr('Quitar')}</button>
       </div>
-      {pending.length > 0 && <ul className="ar-person-todo" aria-label={tr('Lo que le toca a {name}', { name: person.name })}>{pending.slice(0, 4).map(task => <li key={task.id}><button type="button" onClick={() => onOpenTask(task)}>{task.title}</button>{task.due && <small>{deadlineDate(task.due)}</small>}</li>)}{pending.length > 4 && <li><small>{tr('y {n} más', { n: pending.length - 4 })}</small></li>}</ul>}
-      {done.length > 0 ? <ul className="ar-person-done">{done.slice(0, 3).map(item => <li key={item.id}><Check size={12} aria-hidden="true" />{item.text}<small>{relativeTime(item.at)}</small></li>)}</ul>
-        : (invited || !pending.length) && !declined && <p className="ar-person-quiet">{invited ? tr('Verá la obra cuando acepte con su GBA ID.') : tr('Todavía no tiene pendientes en esta obra.')}</p>}
-    </div>
-    <div className="ar-person-side">
-      {team && <select className="ar-access" data-access={person.access} value={person.access || 'view'} aria-label={tr('Acceso de {name}', { name: person.name })} disabled={busy} onChange={event => onSave({ ...person, access: event.target.value })}>
-        {Object.entries(ACCESS).map(([id, item]) => <option key={id} value={id}>{tr(item.label)}</option>)}
-      </select>}
-      {team && !declined && <button type="button" className="ar-text-button" onClick={() => onViewAs(person)}><Eye size={14} aria-hidden="true" />{tr('Ver como {name}', { name: firstName(person.name) })}</button>}
-      {declined && <button type="button" className="ar-text-button" disabled={busy} onClick={() => onSave({ ...person, status: 'invited' })}>{tr('Invitar otra vez')}</button>}
-      <button type="button" className="ar-text-button ar-danger" onClick={() => onRemove(person)}>{invited ? tr('Cancelar invitación') : team && !declined ? tr('Quitar acceso') : tr('Quitar')}</button>
     </div>
   </li>;
 }
 
 // Colaboradores de una obra: quién es, qué hace, qué ha aportado y qué puede hacer. Sólo ven esta obra, nunca el resto del espacio.
-// `team`: la obra se comparte de verdad. Sin él, la lista es sólo del artista y no se promete ninguna invitación.
-export function PeopleView({ space, project, team = true, inviting: startInviting = false, busy, onSave, onInvite, onRemove, onOpenTask, onViewAs }) {
+// `live`: cuenta real, con invitaciones por GBA ID. Sin él es la demo: nada se envía y se puede contestar «como» la otra persona.
+export function PeopleView({ space, project, live = false, inviting: startInviting = false, busy, onSave, onInvite, onRemove, onOpenTask, onViewAs }) {
   const [inviting, setInviting] = useState(startInviting);
+  const { tones, look } = useWorkColors(project);
   const people = space.collaborators.filter(person => person.projectId === project.id)
-    .sort((a, b) => Number(a.status === 'invited') - Number(b.status === 'invited'));
-  return <section className="ar-card ar-people">
-    <div className="ar-card-head"><div><h2>{tr('Colaboradores')}</h2><p className="ar-muted">{tr('Quiénes trabajan contigo en «{title}» y qué pueden hacer.', { title: project.title })}</p></div>
-      {!inviting && <button type="button" className="ar-secondary" onClick={() => setInviting(true)}><UserPlus size={15} aria-hidden="true" />{team ? tr('Invitar') : tr('Agregar')}</button>}</div>
-    {inviting && <InviteForm people={people} team={team} busy={busy} onInvite={onInvite} onCancel={() => setInviting(false)} />}
-    {people.length ? <ul className="ar-people-list">{people.map(person => <PersonRow key={person.id} space={space} person={person} team={team} busy={busy} onSave={onSave} onRemove={onRemove} onOpenTask={onOpenTask} onViewAs={onViewAs} />)}</ul>
-      : !inviting && <button type="button" className="ar-blank-page" onClick={() => setInviting(true)}><strong>{team ? tr('Invita a quien trabaja contigo') : tr('Agrega a quien trabaja contigo')}</strong><span>{tr('Quien produce, fotografía, diseña o toca contigo.')}</span></button>}
-    {team && <div className="ar-access-guide" aria-label={tr('Qué puede hacer cada acceso')}>
-      {Object.entries(ACCESS).map(([id, item]) => <p key={id} data-access={id}><strong>{tr(item.label)}</strong>{tr(item.text)}</p>)}
-    </div>}
-    <p className="ar-muted ar-footnote">{team ? tr('Cada colaborador entra con su GBA ID y sólo ve esta obra, nunca el resto de tu espacio. En esta demo las invitaciones no se envían.') : tr('Por ahora esta lista es sólo para ti: te ayuda a repartir los pendientes. Todavía no se envían invitaciones y nadie más ve la obra.')}</p>
+    .sort((a, b) => Number(isAway(a)) - Number(isAway(b)) || Number(a.status === 'invited') - Number(b.status === 'invited'));
+  const here = people.filter(person => person.status === 'active'), waiting = people.filter(person => person.status === 'invited');
+  const names = list => new Intl.ListFormat(locale(), { type: 'conjunction' }).format(list.map(person => firstName(person.name)));
+  const title = !here.length ? tr('Por ahora {name} la haces tú.', { name: project.title }) : here.length > 3 ? tr('{n} personas hacen {name} contigo.', { n: here.length, name: project.title }) : tr(here.length === 1 ? '{who} hace {name} contigo.' : '{who} hacen {name} contigo.', { who: names(here), name: project.title });
+  const sub = waiting.length ? tr(waiting.length === 1 ? 'Falta que {who} acepte tu invitación.' : 'Falta que {who} acepten tu invitación.', { who: names(waiting) }) : here.length ? tr('Cada quien ve sólo esta obra, nunca el resto de tu espacio.') : tr('Invita a quien produce, fotografía, diseña o toca contigo.');
+  return <section className="gh ga sw" aria-label={tr('Colaboradores')} {...look}>
+    <HomeOpen when={tr('Colaboradores')} title={title} sub={sub} aside={!people.length ? <WorkCover project={project} /> : <div className="sw-faces" aria-hidden="true">{[...here, ...waiting].slice(0, 5).map((person, index) => <span key={person.id} className="sw-face" data-invited={person.status === 'invited' || undefined} style={{ '--tone': tones[index % tones.length].tone, '--on': tones[index % tones.length].on }}>{initials(person.name)}</span>)}</div>}>
+      {inviting ? <InviteForm people={people} live={live} busy={busy} onInvite={onInvite} onCancel={() => setInviting(false)} /> : <div className="gh-acts"><button type="button" className="gh-btn" onClick={() => setInviting(true)}><UserPlus size={18} aria-hidden="true" />{people.length ? tr('Invitar') : tr('Invitar a alguien')}</button></div>}
+    </HomeOpen>
+    {people.length > 0 && <ul className="sw-crew">{people.map((person, index) => <PersonCard key={person.id} space={space} tint={tones[index % tones.length]} person={person} people={people} live={live} busy={busy} onSave={onSave} onInvite={onInvite} onRemove={onRemove} onOpenTask={onOpenTask} onViewAs={onViewAs} />)}</ul>}
+    <footer className="sw-foot"><p><Lock size={14} aria-hidden="true" />{live ? tr('Cada colaborador entra con su GBA ID y sólo ve esta obra, nunca el resto de tu espacio. Tiene que aceptar para entrar, y puedes quitarle el acceso cuando quieras.') : tr('Cada colaborador entra con su GBA ID y sólo ve esta obra, nunca el resto de tu espacio. En esta demo las invitaciones no se envían.')}</p></footer>
   </section>;
 }
 

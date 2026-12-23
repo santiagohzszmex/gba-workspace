@@ -68,11 +68,21 @@ try{
  ok(/data-waiting="true"[^>]*aria-label="2 mensajes\. Espera tu respuesta: Sesión de fotos/.test(view)||/Espera tu respuesta: Sesión de fotos/.test(view));ok(/Invitar a alguien…/.test(view));ok(!/ar-task-open/.test(view),'nada abierto de entrada');
  view=html(WorkView,{taskId:photos.id});ok(/Escríbele a Ana/.test(view)&&/Con Ana, en el centro, de noche/.test(view)&&/dos calles que quedan perfectas/.test(view),'llegar desde Inicio abre ese pendiente');
  view=html(WorkView,{project:other});ok(!/Ver pendientes de/.test(view),'sin equipo no hay filtros');
- view=html(WorkView,{team:false,taskId:photos.id});ok(!/Escríbele/.test(view)&&/Detalles de Sesión de fotos/.test(view),'en la cuenta todavía no se ofrece conversar');
+ // Cuenta real: con quien sólo está en tu lista no hay conversación ni promesas; con quien invitaste, sí.
+ const quiet={...space,tasks:space.tasks.map(({comments,...t})=>t)},linked={...quiet,collaborators:quiet.collaborators.map(p=>p.id===ana.id?{...p,shared:true}:p)};
+ ok(!/Escríbele/.test(html(WorkView,{live:true,space:quiet,taskId:photos.id})),'sólo en tu lista: no hay con quién conversar');ok(/Escríbele a Ana/.test(html(WorkView,{live:true,space:linked,taskId:photos.id})),'con la obra compartida, sí');
  view=html(PeopleView,{});ok(/Ver como Ana/.test(view)&&/Lo que le toca a Ana Ruiz/.test(view)&&/Invitación enviada/.test(view));
- view=html(PeopleView,{team:false});for(const word of ['Ver como','Invitación enviada','Puede comentar','Quitar acceso','Cada colaborador entra'])ok(!view.includes(word),`la cuenta real no promete «${word}»`);ok(/nadie más ve la obra/.test(view));
+ view=html(PeopleView,{live:true,space:quiet});for(const word of ['Ver como','Invitación enviada','Quitar acceso','demo'])ok(!view.includes(word),`a quien sólo está en tu lista no se le promete «${word}»`);ok(/Sólo en tu lista/.test(view)&&/Invitar con su GBA ID/.test(view)&&/Tiene que aceptar para entrar/.test(view));
+ view=html(PeopleView,{live:true,space:{...linked,collaborators:linked.collaborators.filter(p=>p.id===ana.id)}});ok(/Ver como Ana/.test(view)&&/Quitar acceso/.test(view)&&!/Sólo en tu lista/.test(view));
+ view=html(PeopleView,{live:true,space:{...linked,collaborators:linked.collaborators.map(p=>({...p,shared:true,status:p.id===ana.id?'left':'declined'}))}});ok(/Salió de la obra/.test(view)&&/No aceptó la invitación/.test(view)&&/Invitar otra vez/.test(view)&&!/Ver como/.test(view)&&!/Quitar acceso/.test(view));
  view=html(Shared,{personId:ana.id});ok(/Lo que te toca[\s\S]*Sesión de fotos[\s\S]*Lo demás de la obra[\s\S]*Cerrar la mezcla/.test(view)&&!/Subir versión/.test(view)&&!view.includes(work.resumeNote));
  ok(/Subir versión/.test(html(Shared,{personId:diego.id})),'quien edita sube versiones');
  view=html(Shared,{personId:mar.id});ok(/Lune te invita a «Ciudad de madrugada»/.test(view)&&/Aceptar/.test(view)&&!/Lo que te toca/.test(view)&&!view.includes(work.concept));
+ // Lo que ve quien colabora de verdad: su parte, que puede salirse y, en una obra cerrada, sólo mirar.
+ const part=sharedWork(space,diego.id),guest=p=>html(Shared,{mode:'guest',shared:part,space:undefined,...p});view=guest();
+ ok(/Subir versión/.test(view)&&/Salir de la obra/.test(view)&&/El resto del espacio de Lune es privado/.test(view)&&!/Así ve|Volver a tu vista/.test(view));
+ view=guest({shared:{...part,project:{...part.project,closedAt:'2026-12-23'}}});ok(/Lune cerró esta obra/.test(view)&&!/Subir versión/.test(view)&&!/Marcar como listo/.test(view));
+ view=html(Shared,{mode:'preview',personId:diego.id});ok(/Aquí sólo la miras/.test(view)&&!/Subir versión/.test(view)&&!/Marcar como listo/.test(view),'en la cuenta, «Ver como» no actúa por nadie');
+ view=html(Shared,{mode:'preview',personId:mar.id});ok(!/>Aceptar</.test(view)&&/Falta que acepte/.test(view));
 }finally{await fs.rm(folder,{recursive:true,force:true});}
 console.log(`PASS: ${checks} comprobaciones del equipo de una obra de artista.`);

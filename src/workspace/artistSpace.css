@@ -75,7 +75,7 @@
 .gw .ar-all-done { display: flex; align-items: center; gap: 6px; margin-top: 14px; }
 
 /* Listas. */
-.ar-task-list, .ar-doc-list, .ar-idea-list, .ar-people-list, .ar-versions, .ar-settings-list { list-style: none; margin: 0; padding: 0; }
+.ar-task-list, .ar-doc-list, .ar-idea-list, .ar-versions, .ar-settings-list { list-style: none; margin: 0; padding: 0; }
 .ar-task-list li { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #efeff2; }
 .ar-task-list li:last-child, .ar-doc-list li:last-child { border-bottom: 0; }
 .ar-task-list li[data-done] .ar-row-button span { color: #8b8b93; text-decoration: line-through; }
@@ -118,7 +118,6 @@
 .gw .ar-versions small { font-size: 12px; }
 .ar-version-number { flex: 0 0 auto; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; background: var(--ar-soft); font-size: 12px; font-weight: 650; color: #55555f; }
 .ar-versions li[data-current] .ar-version-number { background: var(--artist-accent); color: #fff; }
-.ar-people { max-width: 760px; }
 .gw .ar-footnote { font-size: 12px; }
 .ar-document { display: flex; flex-direction: column; gap: 10px; }
 .ar-document > .ar-danger { align-self: flex-start; }
@@ -408,38 +407,7 @@
 .ar-invite { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; border-radius: 12px; background: #f6f6f8; animation: ar-rise .2s both; }
 .gw .ar-card .ar-invite input:not([type=checkbox]):not([type=radio]):not([type=file]) { flex: 1 1 220px; height: 38px; font-size: 14px; }
 .gw .ar-card .ar-invite select { height: 38px; }
-.ar-person { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 14px 4px; border-bottom: 1px solid #efeff2; }
-.ar-person:last-child { border-bottom: 0; }
-.ar-person-avatar { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--artist-accent); color: #fff; font-size: 14px; font-weight: 700; }
-.ar-person[data-invited] .ar-person-avatar { background: #fff; color: #8a8a93; border: 1.5px dashed #c4c4cc; }
-.ar-person-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.ar-person-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
-.ar-person-name strong { font-size: 15px; color: var(--ar-ink); }
-.ar-person-name small { font-size: 12px; color: #8a8a93; }
-.ar-person-status { padding: 1px 8px; border-radius: 99px; background: #fff4dc; color: #8a5a00; font-size: 11px; font-weight: 650; }
-.ar-person-role { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.gw .ar-card .ar-person-role select { padding: 3px 8px; border-radius: 99px; background: #f3f3f6; border-color: transparent; font-size: 12px; font-weight: 650; }
-.gw .ar-card .ar-person-role input:not([type=checkbox]):not([type=radio]):not([type=file]) { flex: 1; min-width: 160px; padding: 3px 6px; border: 0; border-radius: 6px; background: transparent; font-size: 13px; color: #44444d; }
-.gw .ar-card .ar-person-role input:not([type=checkbox]):not([type=radio]):not([type=file]):hover, .gw .ar-card .ar-person-role input:not([type=checkbox]):not([type=radio]):not([type=file]):focus { background: #f7f7f9; }
-.ar-person-done { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
-.ar-person-done li { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #44444d; }
-.ar-person-done svg { color: #13856e; }
-.ar-person-done small { font-size: 12px; color: #9a9aa2; }
-.gw .ar-person-quiet { margin: 0; font-size: 13px; color: #9a9aa2; }
-.ar-person-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-.gw .ar-card select.ar-access { padding: 5px 10px; border-radius: 99px; font-size: 12px; font-weight: 650; }
-.gw .ar-card select.ar-access[data-access=edit] { background: #e7f5ef; border-color: #bfe3d3; color: #0f6b56; }
-.gw .ar-card select.ar-access[data-access=comment] { background: #eaf0fd; border-color: #c9d8f8; color: #2d55b5; }
-.gw .ar-card select.ar-access[data-access=view] { background: #f3f3f6; border-color: #e1e1e6; color: #55555e; }
-.ar-access-guide { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
-.gw .ar-access-guide p { margin: 0; padding: 10px 12px; border-radius: 10px; background: #f7f7f9; font-size: 12px; color: #5f5f68; display: flex; flex-direction: column; gap: 2px; }
-.ar-access-guide p strong { font-size: 12px; color: var(--ar-ink); }
-.ar-access-guide p[data-access=edit] strong { color: #0f6b56; }
-.ar-access-guide p[data-access=comment] strong { color: #2d55b5; }
 @media (max-width: 720px) {
-  .ar-access-guide { grid-template-columns: 1fr; }
-  .ar-person { grid-template-columns: auto minmax(0, 1fr); }
-  .ar-person-side { grid-column: 2; flex-direction: row; align-items: center; }
   .ar-version { grid-template-columns: auto minmax(0, 1fr); }
   .ar-version-actions { grid-column: 2; }
   .ar-idea-board { columns: 1; }
@@ -449,12 +417,6 @@
 .gw .ar-card .ar-task-row:hover label.ar-date-chip:not([data-empty]) { background: #e8e8ed; }
 .gw .ar-card label.ar-idea-work { flex-direction: row; margin: 0; }
 .ar-library > .ar-versions-card { grid-column: 1 / -1; }
-.gw .ar-card.ar-people { width: 100%; max-width: 900px; }
-.gw .ar-card .ar-person-role select { width: auto; flex: 0 0 auto; }
-.gw .ar-person-done li { margin: 0; }
-.gw .ar-card select.ar-access { width: auto; }
-.gw .ar-card select.ar-access[data-access=comment] { background: #d8f0f2; border-color: #b5e2e6; color: #0f6d78; }
-.ar-access-guide p[data-access=comment] strong { color: #0f6d78; }
 .gw .ar-card.ar-work { width: 100%; }
 .ar-main.ar-ideas { padding-top: 28px; }
 .ar-idea-foot small { white-space: nowrap; }
@@ -472,7 +434,6 @@
   .gw .ar-card .ar-task-row input.ar-task-title:not([type=checkbox]):not([type=radio]):not([type=file]) { flex: 1 1 calc(100% - 40px); }
   .ar-task-row .ar-date-chip { margin-left: 34px; }
   .ar-task-row .ar-star-button { margin-left: auto; }
-  .ar-person-done li { flex-wrap: wrap; }
 }
 
 /* Voz, la herramienta más visible del panel «Idea». */

@@ -27,7 +27,7 @@ export const templatesFor = project => ORDER[FAMILY[project?.format] || 'other']
 // Créditos de la obra: quienes aceptaron colaborar, juntos por función y en el orden de las funciones. Una invitación
 // sin aceptar todavía no aparece en una pieza.
 export function pieceCredits(space, projectId) {
-  const people = space.collaborators.filter(person => person.projectId === projectId && person.status !== 'invited');
+  const people = space.collaborators.filter(person => person.projectId === projectId && !['invited', 'declined'].includes(person.status));
   return COLLABORATOR_ROLES.map(role => ({ role, names: people.filter(person => (person.role || 'Otra') === role).map(person => person.name) }))
     .filter(row => row.names.length);
 }

@@ -67,11 +67,11 @@ export function VersionComments({ version, author, me = '', canWrite = true, pla
   const [text, setText] = useState('');
   const [timed, setTimed] = useState(true);
   const stamp = player && time > 0 && timed ? Math.round(time) : null;
-  function send(event) {
+  async function send(event) {
     event.preventDefault();
     if (!text.trim()) return;
-    onComments(version, addComment(list, { by: me, text, at: stamp, now: new Date().toISOString() }));
     setText('');
+    if (await onComments(version, addComment(list, { by: me, text, at: stamp, now: new Date().toISOString() })) === false) setText(now => now || text);
   }
   if (!canWrite && !list.length) return null;
   return <div className="ar-comments">

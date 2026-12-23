@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CalendarDays, Check, MessageCircle, Plus, Send, Star, Trash2, UserPlus } from 'lucide-react';
 import { addComment, initials, removeComment } from './artistModel.mjs';
-import { completeMention, firstName, mentionOptions, personInLine, personName, taskPerson, tasksFor, waitsForReply, workPeople } from './artistTeam.mjs';
+import { completeMention, firstName, isLinked, mentionOptions, personInLine, personName, taskPerson, tasksFor, waitsForReply, workPeople } from './artistTeam.mjs';
 import { CommentList } from './ArtistMoments';
 import { artistTaskLine } from './personalModel.mjs';
 import { calendarDay } from './calendarModel.mjs';
@@ -21,11 +21,12 @@ export function TaskTalk({ task, space, me = '', canWrite = true, busy, autoFocu
   const other = task.personId && task.personId !== me ? task.personId : me ? '' : null;
   const name = other === null ? '' : firstName(personName(space, other, me));
   const label = name ? tr('Escríbele a {name}', { name }) : tr('Escribe un mensaje');
-  function send(event) {
+  async function send(event) {
     event.preventDefault();
     if (!text.trim() || busy) return;
-    onComments(task, addComment(list, { by: me, text, now: new Date().toISOString() }));
     setText('');
+    // Si no salió, lo escrito regresa a la caja.
+    if (await onComments(task, addComment(list, { by: me, text, now: new Date().toISOString() })) === false) setText(now => now || text);
   }
   return <div className="ar-talk">
     {list.length > 0 && <CommentList list={list} me={me} author={id => personName(space, id, me)} onRemove={canWrite ? comment => onComments(task, removeComment(list, comment.id), comment) : undefined} />}
@@ -46,7 +47,7 @@ export function TalkButton({ task, me = '', quiet = false, open, controls, onCli
 
 // Un pendiente se edita en su propia fila: el nombre se cambia ahí mismo, la persona y la fecha se eligen en su chip, la
 // estrella lo manda a Inicio y la papelera lo quita (con «Deshacer»). El globo abre los detalles y la conversación.
-function TaskRow({ space, task, people, team, busy, startOpen, onSave, onDelete, onToggle, onComments, onInvite }) {
+function TaskRow({ space, task, people, live, busy, startOpen, onSave, onDelete, onToggle, onComments, onInvite }) {
   const [title, setTitle] = useState(task.title);
   const [notes, setNotes] = useState(task.notes || '');
   const [open, setOpen] = useState(startOpen);
@@ -58,7 +59,7 @@ function TaskRow({ space, task, people, team, busy, startOpen, onSave, onDelete,
   const commitTitle = () => { const next = title.trim(); if (!next) setTitle(task.title); else if (next !== task.title) onSave({ ...task, title: next }, { quiet: true }); };
   const commitNotes = () => { if (notes.trim() !== (task.notes || '')) onSave({ ...task, notes: notes.trim() }, { quiet: true }); };
   // Con una persona elegida o en una obra con equipo hay conversación; si trabajas en solitario, sólo los detalles.
-  const talks = team && (people.length > 0 || (task.comments || []).length > 0);
+  const talks = people.some(item => isLinked(item, live)) || (task.comments || []).length > 0;
   return <li ref={row} className="ar-task" data-open={open || undefined}>
     <div className="ar-task-row" data-done={task.done || undefined} data-important={task.important || undefined}>
       <button type="button" className="ar-check-button" aria-pressed={task.done} aria-label={task.done ? tr('Reabrir: {title}', { title: task.title }) : tr('Marcar como listo: {title}', { title: task.title })} disabled={busy} onClick={() => onToggle(task)}>{task.done && <Check size={13} aria-hidden="true" />}</button>
@@ -89,7 +90,7 @@ function TaskRow({ space, task, people, team, busy, startOpen, onSave, onDelete,
   </li>;
 }
 
-export function WorkView({ space, project, team = true, taskId = '', busy, onAdd, onSave, onDelete, onToggle, onComments, onInvite }) {
+export function WorkView({ space, project, live = false, taskId = '', busy, onAdd, onSave, onDelete, onToggle, onComments, onInvite }) {
   const [line, setLine] = useState('');
   const [who, setWho] = useState('all');
   const [showDone, setShowDone] = useState(false);
@@ -112,7 +113,10 @@ export function WorkView({ space, project, team = true, taskId = '', busy, onAdd
     if (!parsed.title) return;
     if (await onAdd({ title: parsed.title, due: parsed.due, important, personId: named.personId })) { setLine(''); setWho('all'); }
   }
-  const row = task => <TaskRow key={task.id} space={space} task={task} people={people} team={team} busy={busy} startOpen={task.id === taskId} onSave={onSave} onDelete={onDelete} onToggle={onToggle} onComments={onComments} onInvite={onInvite} />;
+  // Llegar a un pendiente ya terminado (desde un aviso) también lo enseña.
+  const targetDone = done.some(task => task.id === taskId);
+  useEffect(() => { if (targetDone) setShowDone(true); }, [targetDone, taskId]);
+  const row = task => <TaskRow key={task.id} space={space} task={task} people={people} live={live} busy={busy} startOpen={task.id === taskId} onSave={onSave} onDelete={onDelete} onToggle={onToggle} onComments={onComments} onInvite={onInvite} />;
   const filters = [['all', tr('Todos')], ['', tr('Tuyos')], ...busyPeople.map(person => [person.id, firstName(person.name)])];
   return <section className="ar-card ar-work">
     <div className="ar-quick-wrap">

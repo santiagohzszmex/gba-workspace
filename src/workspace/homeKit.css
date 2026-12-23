@@ -2,13 +2,14 @@
 .gh { --ground: #f6f5f4; --panel: #fff; --ink: #2a2726; --mute: #6b6664; --line: #dfddda; --soft: #f1efec; --lit: var(--g-brand, #4a3fbf); --onlit: #fff; --edge: #e4e1dd; --rim: #cfcbc7; --late: #a8480f;
   margin: 0 calc(-1 * var(--gw-bleed-r, 0px)) -24px calc(-1 * var(--gw-bleed-l, 0px)); padding: clamp(24px, 3.4vw, 44px) var(--gw-edge-r, 24px) 72px var(--gw-edge-l, 24px);
   min-height: calc(100vh - 112px); box-sizing: border-box; background: var(--ground); color: var(--ink); font-size: 15px; line-height: 1.5; }
+/* Un documento abierto dentro de una obra (.sw-sheet) conserva los estilos de su editor. */
 /* El inicio llega de orilla a orilla: el margen lo pone .gh. */
 .gw .gw-main > .gw-personal-space[data-home] { max-width: none; padding: 0; }
 .gh > * { max-width: 1240px; margin-left: auto; margin-right: auto; }
 .gh * { min-width: 0; }
-.gw .gh :is(p, ul, ol, h1, h2, h3) { margin: 0; padding: 0; }
-.gw .gh :is(ul, ol) { list-style: none; }
-.gw .gh button { font: inherit; }
+.gw .gh :is(p, ul, ol, h1, h2, h3):where(:not(.sw-sheet *)) { margin: 0; padding: 0; }
+.gw .gh :is(ul, ol):where(:not(.sw-sheet *)) { list-style: none; }
+.gw .gh button:where(:not(.sw-sheet *)) { font: inherit; }
 .gw.gw-editions .gh :is(button, [tabindex]):focus-visible { outline: 2px solid var(--lit); outline-offset: 2px; }
 
 /* La frase de arriba */

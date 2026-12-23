@@ -32,11 +32,19 @@ export function workTheme({ palette = [], accent } = {}) {
     return { dark: true, ground, panel, lit, onlit: contrast(lit, '#ffffff') > 4.5 ? '#ffffff' : mix(ground, '#000000', 0.25), ink: mix('#fdf6ef', panel, 0.03), mute: readable(mix(panel, '#ffffff', 0.55), grounds, '#ffffff', 5),
       line: mix(panel, '#ffffff', 0.17), soft: mix(panel, '#ffffff', 0.12), edge: mix(panel, '#ffffff', 0.13), rim: mix(panel, '#ffffff', 0.36) };
   }
-  const strong = byLight.filter(color => color !== pale).sort((a, b) => chroma(b) - chroma(a))[0] || byLight[0];
+  // El que sigue vivo cuando ya se lee sobre blanco: un amarillo oscurecido se vuelve café; un magenta o un azul, no.
+  const alive = color => { const dark = readable(color, ['#ffffff'], '#000000', 4.8); return chroma(dark) - rgb(color).reduce((sum, part, i) => sum + Math.abs(part - rgb(dark)[i]), 0) / 4; };
+  const strong = byLight.filter(color => color !== pale).sort((a, b) => alive(b) - alive(a))[0] || byLight[0];
   const ground = !pale ? mix('#ffffff', strong, 0.09) : chroma(pale) > 60 ? mix(pale, '#ffffff', 0.82) : pale;
   const lit = readable(strong, ['#ffffff', ground, mix(ground, strong, 0.08)], '#000000', 4.8), soft = mix(ground, lit, 0.05), grounds = ['#ffffff', ground, soft];
   return { dark: false, ground, panel: '#ffffff', lit, onlit: '#ffffff', ink: readable(mix(strong, '#000000', 0.5), grounds, '#000000', 11), mute: readable(mix(strong, '#8a8a8a', 0.5), grounds, '#000000', 5),
     line: mix(ground, lit, 0.15), soft, edge: mix(ground, lit, 0.13), rim: mix(ground, lit, 0.38) };
+}
+
+// Los dos colores de una portada sin foto. Si el primero es casi blanco se perdería en el fondo claro: empieza por el siguiente.
+export function coverColors({ palette = [], accent } = {}) {
+  const colors = palette.length ? palette : [accentColor(accent)], from = colors.length > 2 && light(colors[0]) > 0.6 ? 1 : 0;
+  return { top: colors[from], bottom: colors[from + 1] || colors[from], on: contrast(colors[from + 1] || colors[from], '#ffffff') >= 3 ? '#fff' : '#1d1a19' };
 }
 
 // El color con que se reconoce la obra en puntos, botones y ventanas claras: el más vivo de su paleta.
@@ -73,6 +81,13 @@ export function tileTones(project, theme = workTheme(project), count = 6) {
   while (tones.length < count) tones.push(tones[tones.length % 2] || theme.lit);
   // En los tonos medios ni el blanco ni el negro alcanzan: el color se oscurece un poco hasta que el blanco se lea.
   return tones.map(tone => contrast(tone, '#1d1a19') >= 4.5 && contrast(tone, '#1d1a19') > contrast(tone, '#ffffff') ? { tone, on: '#1d1a19' } : { tone: readable(tone, ['#ffffff'], '#000000', 4.5), on: '#ffffff' });
+}
+
+// Lo primero que lee quien colabora: qué le toca y para cuándo. `work` es su parte de la obra (ver sharedWork).
+export function guestOpening({ work, today }) {
+  const mine = work.tasks.filter(task => task.personId === work.me.id), open = nextTasks(mine), next = open[0] || null, day = next ? dueDay(next) : null;
+  const days = work.project.releaseOn ? calendarDay(work.project.releaseOn) - today : null;
+  return { next, day, days, more: Math.max(0, open.length - 1), kind: next ? day == null ? 'someday' : day < today ? 'late' : day === today ? 'today' : 'later' : mine.length ? 'done' : 'free' };
 }
 
 // ── Camino al estreno ──

@@ -15,12 +15,15 @@ export function WorkspaceBrand() {
 // Barra de la app: la barra común de todos los espacios (SpacesBar), sin logo. A la izquierda, tus espacios
 // (Mi espacio, tu espacio de artista y cada estudio) y cómo agregar uno; al centro, lo que tiene el estudio;
 // a la derecha, avisos, actualizar y tu cuenta (Configuración y Cerrar sesión).
-export function workspaceSpaces({ name, units = [], personalProfiles = [], accountArtist, teamOnly = false }) {
+export function workspaceSpaces({ name, units = [], personalProfiles = [], accountArtist, teamOnly = false, sharedWorks = [] }) {
   const personal = teamOnly ? [] : (personalProfiles.length ? personalProfiles : ['']).map(profile => profile === 'freelance'
     ? { id: 'personal:freelance', kind: 'artist', profile, name: accountArtist?.alias || name || tr('Tu espacio creativo'), avatarName: accountArtist?.alias || name || '', category: tr('Artista') }
     : { id: `personal:${profile}`, kind: 'personal', profile, name: tr('Mi espacio'), avatarName: name || '', category: profile ? tr(PROFILES[profile].label) : tr('Personal') });
   const studios = units.map(unit => ({ id: `unit:${unit.id}`, kind: 'studio', unitId: unit.id, name: unit.name, category: tr('Estudio') }));
-  return [...personal, ...studios];
+  // Obras de otros artistas en las que colaboras: sólo aparece si alguien comparte una contigo.
+  const invited = sharedWorks.filter(item => item.status === 'invited').length;
+  const shared = teamOnly || !sharedWorks.length ? [] : [{ id: 'shared', kind: 'shared', name: tr('Compartidas contigo'), category: invited ? tr(invited === 1 ? '1 invitación nueva' : '{n} invitaciones nuevas', { n: invited }) : tr('Obras de otros artistas') }];
+  return [...personal, ...studios, ...shared];
 }
 
 // Fila que se desliza cuando no cabe (pestañas o secciones). Lo elegido siempre queda a la vista y la rueda
@@ -74,11 +77,11 @@ export function spaceToAdd(profile) {
 
 export function WorkspaceNavigation({ screen, onScreenChange, context, name, loading, onRefresh, blocked, notifications, closedCount = 0, teamOnlyPreview = false,
   personalProfiles = [], activePersonalProfile, onPersonalProfile, unitId, onUnit, accountArtist, onAddPersonalProfile, profileSaving = false, onSignOut,
-  onAccount, security = null, onSecurity, artistNav = null }) {
+  onAccount, security = null, onSecurity, artistNav = null, sharedWorks = [] }) {
   const units = context?.units || [];
-  const spaces = workspaceSpaces({ name, units, personalProfiles, accountArtist, teamOnly: teamOnlyPreview });
+  const spaces = workspaceSpaces({ name, units, personalProfiles, accountArtist, teamOnly: teamOnlyPreview, sharedWorks });
   const inStudio = ['editions', 'closed', 'keynotes'].includes(screen);
-  const fromScreen = screen === 'personal' ? `personal:${personalProfiles.includes(activePersonalProfile) ? activePersonalProfile : personalProfiles[0] || ''}`
+  const fromScreen = screen === 'shared' ? 'shared' : screen === 'personal' ? `personal:${personalProfiles.includes(activePersonalProfile) ? activePersonalProfile : personalProfiles[0] || ''}`
     : inStudio ? `unit:${unitId || units[0]?.id}` : null;
   // En Configuración la barra se queda en el último espacio que abriste.
   const last = useRef(fromScreen);
@@ -89,7 +92,8 @@ export function WorkspaceNavigation({ screen, onScreenChange, context, name, loa
   function openSpace(id) {
     const space = spaces.find(item => item.id === id);
     if (!space) return;
-    if (space.kind === 'studio') {
+    if (space.kind === 'shared') onScreenChange('shared');
+    else if (space.kind === 'studio') {
       if (space.unitId !== unitId) onUnit?.(space.unitId);
       if (!inStudio) onScreenChange('editions');
     } else if (personalProfiles.length > 1 && space.profile) onPersonalProfile(space.profile);

@@ -1,9 +1,12 @@
 // Equipo de una obra: a quién le toca cada pendiente, la conversación de cada uno y qué parte de la obra ve cada quien.
 // Sin DOM: lo usan la pantalla y las pruebas. En todo el modelo, '' es el dueño del espacio (el artista).
-import { ACCESS } from './artistModel.mjs';
 import { tr } from './i18n.mjs';
 
-export const workPeople = (space, projectId) => (space.collaborators || []).filter(person => person.projectId === projectId && person.status !== 'declined');
+// Ya no está en la obra: no aceptó o se salió.
+export const isAway = person => ['declined', 'left'].includes(person?.status);
+// En una cuenta real hay personas anotadas sólo en tu lista (sin invitación); en la demo, todas cuentan como invitadas.
+export const isLinked = (person, live) => !live || Boolean(person?.shared);
+export const workPeople = (space, projectId) => (space.collaborators || []).filter(person => person.projectId === projectId && !isAway(person));
 // A quién le toca. Si esa persona ya no está en la obra, el pendiente vuelve a ser tuyo.
 export const taskPerson = (space, task) => task?.personId ? workPeople(space, task.projectId).find(person => person.id === task.personId) || null : null;
 export const firstName = name => String(name || '').trim().split(/\s+/)[0] || '';
@@ -78,4 +81,3 @@ export function sharedWork(space, personId) {
     tasks: mine(space.tasks).map(item => pick(item, ['id', 'projectId', 'personId', 'title', 'due', 'notes', 'done', 'comments', 'updatedAt'])),
     versions: mine(space.versions), documents: mine(space.documents) };
 }
-export const accessLabel = access => ACCESS[access]?.label || ACCESS.view.label;

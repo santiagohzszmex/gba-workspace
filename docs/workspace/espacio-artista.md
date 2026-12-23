@@ -239,4 +239,18 @@ Sustituye al inicio con «Dónde te quedaste» y «Lo importante» descrito arri
   deshace, regresa a ella. Reglas en `artistTeam.mjs`; pantallas en `ArtistTasks.jsx` y `ArtistSharedWork.jsx`.
 - La vista del colaborador sale completa de `sharedWork`. La función del servidor que comparta obras debe devolver lo mismo y nada más.
 - Los ejemplos de equipo llegan una sola vez a la demo guardada (`teamwork`), nunca a cuentas reales.
-- Pendiente: base de datos para invitar y compartir entre cuentas, y avisos.
+
+## Compartir una obra entre cuentas (23 de diciembre de 2026, sin publicar)
+
+- La obra sigue viviendo en el espacio de su artista. `workspace_private.artist_shares` manda sobre quién entra; el JSON (`collaborators`, con `shared: true`)
+  sólo lo refleja, así que escribir «active» en el JSON no abre nada. El servidor devuelve lo mismo que `sharedWork` (hay una prueba que los compara).
+- Quien colabora nunca guarda el espacio: pide acciones (`workspace_artist_shared_act`) y el servidor firma con su persona. Pantalla: `SharedWorks.jsx`.
+- Quitar a alguien de la lista corta el acceso en ese momento. Volver a ponerlo antes de 10 minutos lo restaura; después hay que invitar otra vez.
+- El artista guarda con revisión. Si alguien guardó antes, `flush` trae lo último, mezcla con `artistMerge.mjs` y reintenta. Se revisa cada 8 segundos si la obra se comparte.
+- Una versión que sube quien colabora ocupa espacio de su propia cuenta (`artist:shared`).
+- Quien no tiene acceso a Grana puede recibir la invitación, pero la verá hasta que entre. Topes: 40 invitaciones al día, 5 por persona y obra, 30 colaboradores.
+- Pendiente: aviso con la app cerrada (hoy sólo llegan a la campana).
+
+**Estilo de lo compartido (23 de diciembre):** quien colabora ve la obra como su artista: paleta en toda la pantalla, portada, «Te toca…» con
+su fecha, quiénes la hacen, de qué trata, camino al estreno, la versión de hoy y los documentos como hojas. La invitación es un cartel con la
+portada en grande. Todo sale de `useWorkColors`; no pongas fondos blancos ni grises fijos ahí, salvo en las hojas (`.sw-sheet`).
