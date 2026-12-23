@@ -1,5 +1,26 @@
 // Textos del inicio de los tres espacios: [español, inglés, portugués].
 export const home = [
+  // Documentos
+  ['Tus documentos', 'Your documents', 'Seus documentos'], ['Todos los documentos', 'All documents', 'Todos os documentos'], ['Hoja nueva', 'New page', 'Página nova'], ['Se guarda al escribir', 'Saves as you write', 'Salva ao escrever'],
+  ['Empieza a escribir…', 'Start writing…', 'Comece a escrever…'], ['Sin materia', 'No subject', 'Sem matéria'], ['Eliminar documento', 'Delete document', 'Excluir documento'], ['Tarea: {title}', 'Task: {title}', 'Tarefa: {title}'],
+  ['Apuntes de {name}', '{name} notes', 'Anotações de {name}'], ['Apuntes de {name}, {day}', '{name} notes, {day}', 'Anotações de {name}, {day}'], ['Para la clase de hoy', 'For today’s class', 'Para a aula de hoje'], ['Sigue los de hoy', 'Continue today’s', 'Continue as de hoje'],
+  // Configuración de una obra
+  ['Colores', 'Colors', 'Cores'], ['Pintan el inicio de la obra: uno se vuelve el fondo y los demás van a las tarjetas, en este orden.', 'They paint the project’s home: one becomes the background and the rest go to the cards, in this order.', 'Pintam o início da obra: uma vira o fundo e as outras vão para os cartões, nesta ordem.'],
+  ['Así se verá el inicio de la obra', 'How the project’s home will look', 'Como ficará o início da obra'], ['Colores de la obra', 'Project colors', 'Cores da obra'],
+  ['Color {n}. Cambiarlo', 'Color {n}. Change it', 'Cor {n}. Alterar'], ['Agregar un color', 'Add a color', 'Adicionar uma cor'], ['Elegir color', 'Choose a color', 'Escolher cor'],
+  ['Opción {n}', 'Option {n}', 'Opção {n}'], ['Otro color', 'Another color', 'Outra cor'], ['Mover antes', 'Move earlier', 'Mover para antes'], ['Mover después', 'Move later', 'Mover para depois'],
+  ['Usar los colores de la portada', 'Use the cover’s colors', 'Usar as cores da capa'], ['No pudimos leer los colores de la portada. Elígelos aquí.', 'We couldn’t read the cover’s colors. Choose them here.', 'Não conseguimos ler as cores da capa. Escolha aqui.'],
+  ['Pintan todo tu espacio. Tus materias conservan su color para que las reconozcas.', 'They color your whole space. Your subjects keep their color so you can recognize them.', 'Pintam todo o seu espaço. Suas matérias mantêm a cor para você reconhecê-las.'],
+  ['Colores guardados.', 'Colors saved.', 'Cores salvas.'], ['¿Salir sin guardar los colores?', 'Leave without saving the colors?', 'Sair sem salvar as cores?'],
+  ['Colores de la producción', 'Production colors', 'Cores da produção'], ['Así se verá el inicio de la producción', 'How the production’s home will look', 'Como ficará o início da produção'],
+  ['Colores guardados. Los ve todo el equipo de {name}.', 'Colors saved. Everyone on {name} sees them.', 'Cores salvas. Toda a equipe de {name} vê.'], ['No pudimos guardar los colores. Vuelve a intentarlo.', 'We couldn’t save the colors. Try again.', 'Não conseguimos salvar as cores. Tente de novo.'],
+  ['Los ve todo el equipo de esta producción. En las pestañas de trabajo sólo cambian los botones y el fondo, para que el arte se vea como es.', 'Everyone on this production sees them. In the work tabs only the buttons and background change, so the art looks as it should.', 'Toda a equipe desta produção vê. Nas abas de trabalho só mudam os botões e o fundo, para que a arte apareça como é.'],
+  ['Así se verá tu espacio', 'How your space will look', 'Como ficará o seu espaço'], ['Colores de tu espacio', 'Your space’s colors', 'Cores do seu espaço'], ['Original', 'Original', 'Original'],
+  ['Paletas listas', 'Ready-made palettes', 'Paletas prontas'], ['O arma la tuya', 'Or build your own', 'Ou monte a sua'], ['La tuya', 'Yours', 'A sua'],
+  ['Cempasúchil', 'Marigold', 'Cravo-de-defunto'], ['Bugambilia', 'Bougainvillea', 'Buganvília'], ['Mar de noche', 'Night sea', 'Mar à noite'], ['Agave', 'Agave', 'Agave'], ['Jacaranda', 'Jacaranda', 'Jacarandá'],
+  ['Talavera', 'Talavera', 'Talavera'], ['Neón', 'Neon', 'Neon'], ['Barro', 'Clay', 'Barro'], ['Nieve de limón', 'Lime sorbet', 'Sorvete de limão'], ['Grafito', 'Graphite', 'Grafite'], ['Papel', 'Paper', 'Papel'],
+  ['Salir sin guardar', 'Leave without saving', 'Sair sem salvar'], ['Seguir editando', 'Keep editing', 'Continuar editando'],
+  ['Portada y datos', 'Cover and details', 'Capa e dados'], ['¿Salir sin guardar los cambios de la obra?', 'Leave without saving the project’s changes?', 'Sair sem salvar as alterações da obra?'],
   // Tiempo
   ['{n} min', '{n} min', '{n} min'], ['1 hora', '1 hour', '1 hora'], ['{n} horas', '{n} hours', '{n} horas'],
   ['para hoy', 'for today', 'para hoje'], ['para mañana', 'for tomorrow', 'para amanhã'], ['para el {day}', 'for {day}', 'para {day}'],
@@ -238,4 +259,21 @@ export const home = [
   ['Referencias e instrucciones de la producción y las entregas ya aceptadas.', 'References and instructions for the production, and accepted deliveries.', 'Referências e instruções da produção e as entregas já aceitas.'],
   ['Quién participa, en qué área y cómo va cada entrega.', 'Who takes part, in which area, and how each delivery is going.', 'Quem participa, em qual área e como vai cada entrega.'],
   ['Fechas límite y eventos de la producción en un solo lugar.', 'Deadlines and production events in one place.', 'Prazos e eventos da produção em um só lugar.'],
+  // Calendario de Mi espacio.
+  ['En {n} días', 'In {n} days', 'Em {n} dias'],
+  ['Hace {n} días', '{n} days ago', 'Há {n} dias'],
+  ['1 pendiente', '1 to do', '1 pendente'],
+  ['{n} pendientes', '{n} to do', '{n} pendentes'],
+  ['{n} más', '{n} more', 'mais {n}'],
+  ['Tus clases', 'Your classes', 'Suas aulas'],
+  ['Agenda del día', 'Day agenda', 'Agenda do dia'],
+  ['Este mes llevas {listas} de {n} listas', '{listas} of {n} done this month', 'Este mês você tem {listas} de {n} prontas'],
+  ['Un mes sin fechas todavía', 'No dates this month yet', 'Um mês ainda sem datas'],
+  ['Las rayitas son tus clases de ese día.', 'The small bars are your classes that day.', 'As barrinhas são suas aulas desse dia.'],
+  ['Nada que entregar este día.', 'Nothing due this day.', 'Nada para entregar neste dia.'],
+  ['Día libre. Nada que entregar.', 'Free day. Nothing due.', 'Dia livre. Nada para entregar.'],
+  ['Agregar algo a este día', 'Add something to this day', 'Adicionar algo a este dia'],
+  ['Agregar una tarea para el {dia}', 'Add a task for {dia}', 'Adicionar uma tarefa para {dia}'],
+  ['Marcar «{title}» como lista', 'Mark “{title}” as done', 'Marcar “{title}” como pronta'],
+  ['Marcar «{title}» como pendiente', 'Mark “{title}” as to do', 'Marcar “{title}” como pendente'],
 ];

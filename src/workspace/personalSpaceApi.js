@@ -1,6 +1,7 @@
 // Workspace · Espacio personal: guardar y leer tareas y documentos propios.
 // Dos versiones con la misma forma: la real (Supabase, protegida por RLS) y la de demostración (este navegador).
 import { EMPTY_DOCUMENT } from './documentModel';
+import { validColors } from './personalLook.mjs';
 import { uploadAccountFile } from './mediaUpload.js';
 
 const TASK_FIELDS = 'id,title,subject,notes,due_on,priority,done_at,grade,document_id,revision,created_at,updated_at';
@@ -17,6 +18,7 @@ export class PersonalConflict extends Error {
 const friendly = error => {
   const text = String(error?.message || error || '');
   if (/límite de/i.test(text)) return new Error(text.replace(/^.*?(Llegaste)/, '$1'));
+  if (/palette/i.test(text)) return new Error('No pudimos guardar tus colores. Vuelve a intentarlo.');
   if (/Revisa el inicio/i.test(text)) return new Error('No pudimos guardar tu inicio. Vuelve a intentarlo.');
   if (/Revisa el horario/i.test(text)) return new Error('Revisa el horario: cada clase necesita día, hora de inicio y hora de fin.');
   if (/duplicate|unique|23505/i.test(text)) return new Error('Ya tienes una materia o área con ese nombre.');
@@ -53,7 +55,17 @@ export function personalSpaceApi(client, space = 'personal', storage = globalThi
     try { const local = JSON.parse(storage?.getItem(deskKey) || 'null'); return Array.isArray(local) && outline(local) === outline(home) ? local : home; } catch { return home; }
   }
   const writeHome = async home => (await run(client.from('workspace_personal_preferences').upsert({ home: home ?? null, space_kind: space }, { onConflict: 'owner_id,space_kind' }).select('home').single()))?.home ?? null;
+  // La columna de los colores necesita la migración 20261223200000. Si la base todavía no la tiene, el espacio abre igual.
+  const preferencesRow = async () => {
+    const read = fields => inSpace(client.from('workspace_personal_preferences').select(fields)).maybeSingle();
+    const full = await read('home,palette');
+    return full.error && /palette/i.test(full.error.message || '') ? run(read('home')) : run(full);
+  };
   return {
+    // Los colores del espacio ([] = los originales). No toca el acomodo del inicio.
+    async savePalette(palette) {
+      return validColors((await run(client.from('workspace_personal_preferences').upsert({ palette: validColors(palette), space_kind: space }, { onConflict: 'owner_id,space_kind' }).select('palette').single()))?.palette);
+    },
     async photos() {
       const { data, error } = await client.from('workspace_artist_files').select('id,url').eq('space_key', PHOTO_KEY);
       return error ? {} : Object.fromEntries((data || []).map(row => [row.id, row.url]));
@@ -64,10 +76,10 @@ export function personalSpaceApi(client, space = 'personal', storage = globalThi
         run(inSpace(client.from('workspace_personal_tasks').select(TASK_FIELDS)).order('created_at', { ascending: false })),
         run(inSpace(client.from('workspace_personal_documents').select(DOC_FIELDS)).order('updated_at', { ascending: false })),
         run(inSpace(client.from('workspace_personal_subjects').select(SUBJECT_FIELDS)).order('name')),
-        run(inSpace(client.from('workspace_personal_preferences').select('home')).maybeSingle())
+        preferencesRow()
       ]);
       // home: el inicio con widgets de la cuenta (null = el original).
-      return { tasks: (tasks || []).map(numericGrade), documents: documents || [], subjects: subjects || [], home: placed(preferences?.home) };
+      return { tasks: (tasks || []).map(numericGrade), documents: documents || [], subjects: subjects || [], home: placed(preferences?.home), palette: validColors(preferences?.palette) };
     },
     // Una fila por cuenta y espacio. La base pone el dueño.
     async saveHome(home) {
@@ -122,7 +134,8 @@ export function demoPersonalSpaceApi(storage, key, seed = () => ({ tasks: [], do
   return {
     async photos() { return { ...pictures }; },
     async addPhoto(task, file) { pictures[task.id] = URL.createObjectURL(file); return pictures[task.id]; },
-    async load() { state = read(); return { tasks: state.tasks.map(t => ({ ...t })), documents: state.documents.map(strip), subjects: state.subjects.map(s => ({ ...s })), home: Array.isArray(state.home) ? state.home.map(w => ({ ...w })) : null }; },
+    async load() { state = read(); return { tasks: state.tasks.map(t => ({ ...t })), documents: state.documents.map(strip), subjects: state.subjects.map(s => ({ ...s })), home: Array.isArray(state.home) ? state.home.map(w => ({ ...w })) : null, palette: validColors(state.palette) }; },
+    async savePalette(palette) { state = { ...state, palette: validColors(palette) }; save(); return state.palette; },
     async saveHome(home) { state = { ...state, home: home ?? null }; save(); return state.home; },
     async createSubject(values) {
       const subject = { id: id(), name: '', kind: 'materia', color: 'carmin', teacher: '', room: '', grade_scale: 10, schedule: [], ...pick(values, SUBJECT_EDITABLE), revision: 1, created_at: now(), updated_at: now() };
@@ -161,7 +174,7 @@ export function personalDemoSeed(todayIso) {
   const day = offset => new Date(base.getTime() + offset * 86400000).toISOString().slice(0, 10);
   const at = new Date().toISOString(), before = new Date(Date.now() - 3 * 86400000).toISOString();
   const doc = (id, title, subject, text) => ({ id, owner_id: 'demo', title, subject, revision: 1, created_at: at, updated_at: at,
-    content: { type: 'doc', content: [{ type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: title }] }, { type: 'paragraph', content: [{ type: 'text', text }] }] } });
+    content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] } });
   const task = (id, title, subject, offset, priority = 'normal', extra = {}) => ({ id, owner_id: 'demo', title, subject, notes: '', due_on: offset == null ? null : day(offset), priority, done_at: null, grade: null, document_id: null, revision: 1, created_at: before, updated_at: before, ...extra });
   const subject = (id, name, color, teacher, room, schedule, kind = 'materia') => ({ id, owner_id: 'demo', name, kind, color, grade_scale: 10, teacher, room, revision: 1, created_at: at, updated_at: at,
     schedule: schedule.map(([d, start, end]) => ({ day: d, start, end })) });

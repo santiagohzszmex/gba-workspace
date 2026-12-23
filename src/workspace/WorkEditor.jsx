@@ -58,9 +58,12 @@ export default function WorkEditor({ task, data, actorId, api, command, onDirtyC
   useEffect(() => { if (!dirty) return; const warn = event => { event.preventDefault(); event.returnValue = ''; }; window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn); }, [dirty]);
 
   useEffect(() => {
-    if (!dirty || !ready.current || !editable || recovery || staleDraft || working || busy || error) return;
-    const timer = setTimeout(() => { void save(false, true); }, 5000);
-    return () => clearTimeout(timer);
+    if (!dirty || !ready.current || !editable || recovery || staleDraft || working || busy) return;
+    // Si falló (sin conexión, por ejemplo), se vuelve a intentar solo, con más calma.
+    const timer = setTimeout(() => { void save(false, true); }, error ? 10000 : 1500);
+    const leave = () => { if (document.hidden) void save(false, true); };
+    document.addEventListener('visibilitychange', leave);
+    return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', leave); };
   }, [payload, dirty, editable, recovery, staleDraft, working, busy, error]);
   useEffect(() => {
     if (!dirty || !editable || !ready.current) return;

@@ -28,7 +28,8 @@
 .gw-production-row[data-editing]{background:#faf8fc}
 .gw-production-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 16px}
 .gw-production-summary strong{font-size:14px;color:#323139}
-.gw .gw-production-summary>button{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;font-size:12.5px}
+.gw-production-acts{display:flex;flex-wrap:wrap;gap:6px;flex-shrink:0}
+.gw .gw-production-summary>button,.gw .gw-production-acts button{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;font-size:12.5px}
 .gw-production-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:5px;font-size:12px;color:#626273}
 .gw-production-kind{display:inline-flex;align-items:center;gap:4px;font-weight:600;color:#4a4458}
 .gw-production-kind[data-kind=video]{color:#5b3f86}

@@ -2,7 +2,7 @@
 
 Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publicación.
 
-**Última actualización: 22 de diciembre de 2026 (web: inicio según el día en los tres espacios).**
+**Última actualización: 22 de diciembre de 2026 (base de datos: el acomodo de Mi espacio se guarda en la cuenta).**
 
 | Pieza | Versión publicada | Dónde | Notas |
 |---|---|---|---|
@@ -12,8 +12,37 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 | Página pública de descargas | 1.5.0 base | `gba.software/workspace` (`public/gba/workspace/releases.json`) | Intencionalmente fija; los scripts de publicación exigen que no cambie |
 | Web | **Grana 2.0 · Carmín** (`main` `04bd7f5`, 22 dic: inicio según el día en los tres espacios; antes `64f2c37`) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue [`8dNJYagt…`](https://vercel.com/santiagos-projects-1733013f/gba-workspace/8dNJYagtfKEG93jWx2CjXPsdEu4L); para volver atrás, [`98hir5KQ…`](https://vercel.com/santiagos-projects-1733013f/gba-workspace/98hir5KQBdpjTobpTa9BQsAVGikX) (`64f2c37`) |
 | Pasarela de archivos (Worker `workspace-originals`) | 1.7.5 · versión `20d761b4` | `workspace-originals.gba-vista.workers.dev` | 11 nov: acepta `workspace.gba.software` (mismo código que `b49b83d0`). Antes: 1.7.0 (`937db032`, 17 oct) |
-| Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
+| Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic; acomodo de Mi espacio `workspace_personal_desk`, 22 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
+
+## Pendiente de publicar (23 de diciembre)
+
+Autorización pendiente de Santiago. Orden: primero la migración, luego la web.
+
+- **Migración `20261223180000_workspace_notifications_read_all` SIN aplicar.** «Marcar todas como leídas» nunca funcionó: la
+  función usaba «n» como variable y como tabla y Postgres la rechazaba (`column reference "n" is ambiguous`). En producción
+  no hay ningún aviso marcado en lote. Marcar uno por uno no cambia. Para volver atrás, la función anterior queda en
+  `workspace_private.read_notification_before_read_all`.
+- **Migración `20261223200000_workspace_personal_palette` SIN aplicar.** Agrega la columna `palette` a las preferencias de Mi espacio
+  (hasta 6 colores). Sin ella la web abre igual, pero los colores elegidos no se guardan. Para volver atrás, la web deja de leerla.
+- **Migración `20261223210000_workspace_production_palette` SIN aplicar.** Agrega `palette` a las producciones y la función
+  `workspace_production_palette`. Sólo cambia los colores quien puede editar la producción; todo su equipo los ve; una producción
+  cerrada no cambia. Sin ella la web abre igual y al guardar avisa que no se pudo. Para detenerla, se revoca la función.
+- **Colores de cada producción (estudio):** botón en el Inicio de la producción y en Configuración › Administrar producciones. El
+  Inicio se pinta completo; en las pestañas de trabajo sólo cambian los botones y el fondo, para revisar el arte con sus colores.
+- **Colores de Mi espacio:** en el engrane, con las mismas paletas que las obras; pintan todas las pestañas y se guardan con el
+  botón «Guardar» (al salir sin guardar, pregunta). Las materias
+  conservan su color y la hoja de los documentos sigue blanca.
+- **Permisos de Dirección de producción:** el botón quedaba apagado hasta reemplazar a mano «[escribe el motivo]», y los permisos
+  de toda la unidad bloqueaban el guardado. Ahora el mandato se escribe solo, el motivo es opcional, al reabrir se ven los
+  permisos vigentes y la selección nueva sustituye a la anterior.
+- **Guardado automático:** entregas y documentos del equipo guardan a 1.5 s (antes 5 s) y al salir de la app; las referencias
+  conservan un borrador en el equipo por 30 días, porque cada guardado avisa a todos.
+- **Un solo aviso para toda la app** (`SaveNotice.jsx` y `saveNotice.css`): abajo y al centro en estudio, estudiante y artista. Lo que
+  salió bien se va en unos segundos; un problema se queda más y trae su botón para cerrarlo. No hacer otro.
+- **Ajustes del estudio:** el encabezado del espacio ya no desaparece en «Integrantes y permisos»; mismo tamaño de título y letra en
+  todas las secciones.
+- Avisos sin «GIMG» fijo; tarjetas con color, identidad de la obra, Documentos y Calendario de Mi espacio.
 
 ## Inicio según el día en los tres espacios (22 de diciembre)
 
@@ -24,8 +53,13 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 - En computadora las tarjetas se mueven y se estiran; en el celular el inicio es fijo.
 - **Corregido:** en el espacio de artista ya no se pierde un cambio hecho justo antes de cambiar de espacio.
 
-**Migración `20261222180000_workspace_personal_desk` SIN aplicar.** La web funciona sin ella: en Mi espacio el lugar exacto de
-las tarjetas se guarda en el dispositivo y el orden, en la cuenta. Con ella, todo va a la cuenta.
+**Migración `20261222180000_workspace_personal_desk` aplicada el 22 de diciembre** (autorizada por Santiago; versión
+`20261223005906` en Supabase, hora UTC). El lugar y el tamaño exactos de las tarjetas de Mi espacio se guardan en la cuenta.
+Verificado con consultas de lectura: el disparador usa `personal_home_guard()`, su código es idéntico al del repo, nadie puede
+llamarla directamente, RLS sigue activo y las preferencias guardadas no cambiaron. Un acomodo hecho antes sube a la cuenta la
+siguiente vez que se mueva o estire una tarjeta. **No verificado** con una cuenta real en dos aparatos. Escritorio 2.0.0.1 no
+conoce los lugares: si alguien personaliza su inicio desde ahí, el acomodo se pierde. Para volver atrás, apuntar el disparador a
+`workspace_private.personal_space_guard()` (la instrucción está en la migración).
 
 Verificación: `test:workspace` (39 comandos), `test:desktop`, `web:build` (también desde una copia limpia del commit) y
 `workspace:build` pasando. `workspace.gba.software` sirve `index-uChxwkFA.js` con los textos nuevos; Vercel en «success».

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import SaveNotice from './SaveNotice';
 import { tr } from './i18n.mjs';
 import { appAccessAdmin } from './appAccess';
 
@@ -84,7 +85,7 @@ export default function AppAccessPanel({ previewMode = false, api = appAccessAdm
       <label>{tr('Motivo (opcional)')}<input maxLength={200} placeholder={tr('Por ejemplo, amigos de Julio')} value={reason} onChange={event => setReason(event.target.value)} /></label>
       <button type="submit" disabled={busy || !handle.trim() || !Object.values(apps).some(Boolean)}>{tr('Dar acceso')}</button>
     </form>
-    {notice && <p role="status">{notice}</p>}
+    <SaveNotice message={notice} onDismiss={() => setNotice('')} />
     {rows.length ? <ul className="gw-app-access-list">{rows.map(row => <li key={`${row.user_id}:${row.app}`}>
       <strong>@{row.handle}</strong> <span>{APPS[row.app]}</span> <small>{dateText(row.granted_at)}{row.reason ? ` · ${row.reason}` : ''}</small>
       <button type="button" disabled={busy} onClick={() => void revoke(row)}>{tr('Quitar')}</button>

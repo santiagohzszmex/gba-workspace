@@ -26,6 +26,9 @@ const COLUMN = `(100% + ${DESK.gap}px) / ${DESK.cols}`;
 const place = item => ({ left: span(item.x, COLUMN), top: item.y * (DESK.row + DESK.gap), width: `calc(${item.w} * (${COLUMN}) - ${DESK.gap}px)`, height: item.h * (DESK.row + DESK.gap) - DESK.gap });
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
+// La pestaña para cambiar el tamaño: un arco por fuera, paralelo a la esquina redonda (14 px) de la tarjeta.
+const GRIP = 'M37 7V16A21 21 0 0 1 16 37H7';
+
 function DeskWidget({ item, rule, editing, live, children, onStart, onKey, onRemove }) {
   const body = useRef(null);
   // Mientras se personaliza, lo de adentro no se toca: todo el widget sirve para arrastrar.
@@ -44,14 +47,14 @@ function DeskWidget({ item, rule, editing, live, children, onStart, onKey, onRem
     <div className="gw-desk-body" ref={body}>{children}</div>
     {editing && <>
       <button type="button" className="gw-desk-remove" aria-label={tr('Quitar «{name}» del inicio', { name: label })} title={tr('Quitar')} onPointerDown={event => event.stopPropagation()} onClick={() => onRemove(item.id)}><Minus size={14} aria-hidden="true" /></button>
-      {['e', 's', 'se'].map(mode => <span key={mode} className="gw-desk-handle" data-edge={mode} aria-hidden="true" onPointerDown={event => { event.stopPropagation(); onStart(event, item, mode); }} />)}
+      {['e', 's', 'se'].map(mode => <span key={mode} className="gw-desk-handle" data-edge={mode} aria-hidden="true" onPointerDown={event => { event.stopPropagation(); onStart(event, item, mode); }}>{mode === 'se' && <svg viewBox="0 0 48 48"><path d={GRIP} /><path d={GRIP} /></svg>}</span>)}
     </>}
   </div>;
 }
 
 // layout: lo que se ve; `rules`: los widgets que existen; `available`: los que tienen sentido ahora.
 // `natural`: es el acomodo original, sin personalizar; cada fila toma el alto de su contenido.
-export default function DeskBoard({ layout, rules, available, render, onChange, onReset, natural = false }) {
+export default function DeskBoard({ layout, rules, available, render, onChange, onReset, tools, natural = false }) {
   const [editing, setEditing] = useState(false);
   const [live, setLive] = useState(null);
   const [past, setPast] = useState([]);
@@ -135,7 +138,7 @@ export default function DeskBoard({ layout, rules, available, render, onChange, 
   return <div className="gw-desk" data-editing={editing || undefined}>
     <div className="gw-desk-bar">
       {editing ? <>
-        <p>{tr('Arrastra cada widget a donde quieras y estíralo desde la orilla.')}</p>
+        <p>{tr('Arrastra cada widget a donde quieras. Para hacerlo chico o grande, jala la pestaña de su esquina.')}</p>
         <span className="gw-desk-tools">
           <button type="button" disabled={!past.length} onClick={undo}><Undo2 size={15} aria-hidden="true" />{tr('Deshacer')}</button>
           <button type="button" onClick={() => save(tidyDesk(visible))}><Rows3 size={15} aria-hidden="true" />{tr('Acomodar')}</button>
@@ -144,7 +147,7 @@ export default function DeskBoard({ layout, rules, available, render, onChange, 
         </span>
         {missing.length > 0 && <div className="gw-desk-add" role="group" aria-label={tr('Agregar al inicio')}><span>{tr('Agregar')}</span>
           {missing.map(id => <button type="button" key={id} title={rules[id].text ? tr(rules[id].text) : undefined} onClick={() => save(addToDesk(visible, id, rules))}><Plus size={14} aria-hidden="true" />{tr(rules[id].label)}</button>)}</div>}
-      </> : <button type="button" className="gw-desk-customize gw-ph-customize" onClick={() => setEditing(true)}><LayoutGrid size={15} aria-hidden="true" />{tr('Personalizar inicio')}</button>}
+      </> : <>{tools}<button type="button" className="gw-desk-customize gw-ph-customize" onClick={() => setEditing(true)}><LayoutGrid size={15} aria-hidden="true" />{tr('Personalizar inicio')}</button></>}
     </div>
     <p className="gw-sr-only" role="status">{editing ? spoken || tr('Con el teclado: flechas para mover, Mayús y flechas para cambiar el tamaño, Supr para quitar.') : ''}</p>
     {!shown.length && !editing && <p className="gw-desk-empty">{tr('Tu inicio está vacío.')} <button type="button" onClick={() => setEditing(true)}>{tr('Agrega widgets')}</button></p>}

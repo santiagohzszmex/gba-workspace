@@ -83,7 +83,7 @@ export function purgeLabel(asset, now = Date.now()) {
 }
 
 // Ajuste de Blender: MP4 H.264 + AAC, a la mayor resolución de 720p que respete la proporción de la escena.
-export const BLENDER_SCRIPT = `# Workspace · Copia de revisión 720p (GIMG)
+export const BLENDER_SCRIPT = `# Workspace · Copia de revisión 720p
 # En Blender: pestaña Scripting > Abrir este archivo > botón Ejecutar (▶).
 # Cambia sólo la salida de ESTA escena: MP4 (H.264 + AAC) y tamaño de hasta 1280 × 720.
 # Tu escena conserva su resolución base; sólo baja el porcentaje de render.

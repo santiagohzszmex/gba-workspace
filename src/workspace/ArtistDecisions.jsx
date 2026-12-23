@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Pencil, Signpost, X } from 'lucide-react';
 import { WHY_LIMIT, projectDecisions } from './artistModel.mjs';
 import { locale, tr } from './i18n.mjs';
+import { Tile, Tint } from './HomeKit.jsx';
 
 const dayText = at => new Date(at).toLocaleDateString(locale(), { day: 'numeric', month: 'long' });
 const SHOWN = 3;
@@ -34,7 +35,7 @@ function DecisionRow({ decision, busy, onEdit, onRemove, onOpenVersion }) {
       onSave={async why => { if (await onEdit(decision, why)) setEditing(false); }} /> : <>
       <div className="ar-decision-text">
         <strong>{decision.why}</strong>
-        <small>{version ? tr('Seguiste con v{n} · {name}', { n: decision.number, name: decision.name }) : tr('Cambiaste el concepto')} · {dayText(decision.at)}</small>
+        <small>{outcome(decision)} · {dayText(decision.at)}</small>
         {!version && decision.before && <small className="ar-decision-before">{tr('Antes: {text}', { text: decision.before })}</small>}
       </div>
       <div className="ar-decision-actions">
@@ -45,14 +46,21 @@ function DecisionRow({ decision, busy, onEdit, onRemove, onOpenVersion }) {
   </li>;
 }
 
+const outcome = decision => decision.kind === 'version' ? tr('Seguiste con v{n} · {name}', { n: decision.number, name: decision.name }) : tr('Cambiaste el concepto');
+// En chico: la última decisión y su porqué.
+export function DecisionTile({ tint, decision, onOpenVersion }) {
+  const why = <span>{decision.why}</span>;
+  return <Tile {...tint} title={tr('Decisiones')} foot={outcome(decision)}>{decision.kind === 'version' ? <button type="button" className="ga-said" onClick={onOpenVersion}>{why}</button> : <div className="ga-said">{why}</div>}</Tile>;
+}
+
 // Decisiones de la obra: qué elegiste y por qué. La tarjeta sólo aparece cuando ya hay alguna.
-export function DecisionsCard({ space, project, busy, onEdit, onRemove, onOpenVersion }) {
+export function DecisionsCard({ tint, space, project, busy, onEdit, onRemove, onOpenVersion }) {
   const [all, setAll] = useState(false);
   const decisions = projectDecisions(space, project.id);
   if (!decisions.length) return null;
-  return <article className="ar-card ar-decisions">
+  return <Tint {...tint}><article className="ar-card ar-decisions">
     <p className="ar-card-label"><Signpost size={14} aria-hidden="true" />{tr('Decisiones')}</p>
     <ul className="ar-decision-list">{(all ? decisions : decisions.slice(0, SHOWN)).map(decision => <DecisionRow key={decision.id} decision={decision} busy={busy} onEdit={onEdit} onRemove={onRemove} onOpenVersion={onOpenVersion} />)}</ul>
     {decisions.length > SHOWN && <div className="ar-card-foot"><button type="button" className="ar-text-button" aria-expanded={all} onClick={() => setAll(value => !value)}>{all ? tr('Ver menos') : tr('Ver las {n}', { n: decisions.length })}</button></div>}
-  </article>;
+  </article></Tint>;
 }

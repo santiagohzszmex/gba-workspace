@@ -1,7 +1,7 @@
 import { locale, tr } from './i18n.mjs';
 export const PLATFORM_ROLES = { gba_platform_owner: 'Administración técnica de GBA' };
 export const GIMG_ROLES = {
-  gimg_direction: 'Dirección de GIMG',
+  gimg_direction: 'Dirección',
   gimg_production_lead: 'Responsable de Producción', gimg_workspace_coordinator: 'Coordinación de Workspace',
   gimg_project_director: 'Dirección de producción delegada', gimg_area_lead: 'Responsable de área',
   gimg_contributor: 'Colaborador', gimg_quality_manager: 'Gestión de archivos y QA', gimg_viewer: 'Consulta'

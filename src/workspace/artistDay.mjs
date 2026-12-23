@@ -38,6 +38,42 @@ export function workTheme({ palette = [], accent } = {}) {
     line: mix(ground, lit, 0.15), soft, edge: mix(ground, lit, 0.13), rim: mix(ground, lit, 0.38) };
 }
 
+// El color con que se reconoce la obra en puntos, botones y ventanas claras: el más vivo de su paleta.
+export function workColor(project) {
+  const colors = (project?.palette || []).filter(color => /^#([\da-f]{3}|[\da-f]{6})$/i.test(color)).sort((a, b) => chroma(b) - chroma(a));
+  return colors.length ? readable(colors[0], ['#ffffff'], '#000000', 4.5) : accentColor(project?.accent);
+}
+
+// Los colores que más se notan en una imagen (pixeles RGBA): cuentan los que ocupan más y los más vivos, sin repetir parecidos.
+export function mainColors(pixels, count = 5) {
+  const boxes = new Map();
+  for (let at = 0; at + 3 < pixels.length; at += 4) {
+    if (pixels[at + 3] < 128) continue;
+    const parts = [pixels[at], pixels[at + 1], pixels[at + 2]], key = parts.map(part => part >> 5).join(), box = boxes.get(key) || { n: 0, sum: [0, 0, 0] };
+    box.n++; parts.forEach((part, i) => { box.sum[i] += part; }); boxes.set(key, box);
+  }
+  const total = [...boxes.values()].reduce((sum, box) => sum + box.n, 0);
+  const found = [...boxes.values()].filter(box => box.n >= total * 0.01).map(box => { const color = hex(box.sum.map(part => part / box.n)); return { color, score: box.n * (1 + chroma(color) / 48) }; }).sort((a, b) => b.score - a.score);
+  const picked = [];
+  for (const { color } of found) if (picked.length < count && picked.every(other => rgb(other).reduce((sum, part, i) => sum + Math.abs(part - rgb(color)[i]), 0) > 90)) picked.push(color);
+  return picked;
+}
+
+// Un color de la obra para cada tarjeta chica o mediana, en el orden de su paleta. `on` es el texto que mejor se lee encima.
+export function tileTones(project, theme = workTheme(project), count = 6) {
+  const own = (project?.palette || []).filter(color => /^#([\da-f]{3}|[\da-f]{6})$/i.test(color)), far = (a, b, least = 60) => rgb(a).reduce((sum, part, i) => sum + Math.abs(part - rgb(b)[i]), 0) > least;
+  const tones = [], base = own.length ? own : [theme.lit];
+  // Primero sus colores tal cual; si faltan, tonos claros y oscuros de esos mismos, los más vivos antes que los grises.
+  const more = [['#ffffff', 0.55], ['#000000', 0.4], ['#ffffff', 0.28], ['#ffffff', 0.78], ['#000000', 0.62], ['#ffffff', 0.42]].flatMap(([toward, amount]) => base.map(color => mix(color, toward, amount)))
+    .sort((a, b) => (chroma(a) < 60) - (chroma(b) < 60));
+  for (const color of [...base, ...more, theme.lit]) {
+    if (tones.length < count && contrast(color, theme.ground) >= 1.2 && far(color, theme.ground) && tones.every(tone => far(tone, color, base.includes(color) ? 24 : 60))) tones.push(color);
+  }
+  while (tones.length < count) tones.push(tones[tones.length % 2] || theme.lit);
+  // En los tonos medios ni el blanco ni el negro alcanzan: el color se oscurece un poco hasta que el blanco se lea.
+  return tones.map(tone => contrast(tone, '#1d1a19') >= 4.5 && contrast(tone, '#1d1a19') > contrast(tone, '#ffffff') ? { tone, on: '#1d1a19' } : { tone: readable(tone, ['#ffffff'], '#000000', 4.5), on: '#ffffff' });
+}
+
 // ── Camino al estreno ──
 const dueDay = task => task.due ? calendarDay(task.due) : null;
 const weekday = day => (calendarDate(day).getUTCDay() + 6) % 7; // 0 = lunes

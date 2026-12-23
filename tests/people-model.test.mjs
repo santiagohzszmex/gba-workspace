@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { expiry, statusOf, live, personCargos, abilities } from '../src/workspace/people/model.js';
+import { expiry, statusOf, live, personCargos, abilities, cargoDelegations, mandateText, offeredKeys } from '../src/workspace/people/model.js';
 const now=Date.parse('2026-10-11T06:00:00Z'),cap='2026-10-12T06:00:00Z';
 assert.equal(expiry('close',{},null,'',now).valid,false);
 assert.equal(expiry('custom',{},null,'',now).valid,false);
@@ -16,4 +16,12 @@ const snapshot={catalog:[],projects:[{id:'edition',name:'Edición'}],areas:[{id:
 assert.equal(personCargos(snapshot,'person')[0].assignments[0].id,'assignment');
 assert.equal(personCargos(snapshot,'person')[0].scopeText,'Investigación · Edición');
 assert.deepEqual(abilities(snapshot,'gimg_project_director').can,['Leer contenido compartido']);
+// Definir permisos: el mandato se escribe solo (el motivo es opcional) y al volver a abrir se ven los que ya tiene.
+const mandate=mandateText({name:'Ana',keys:['task.create'],scope:'Halloween',until:'30 dic',reason:''});
+assert.ok(mandate.length>=20&&!/escribe el motivo/i.test(mandate)&&/autorización de Dirección/.test(mandate));
+assert.match(mandateText({name:'Ana',keys:['task.create'],scope:'Halloween',until:'30 dic',reason:'Cierre de la edición.'}),/Motivo: Cierre de la edición\. La aprobación/);
+const until=new Date(Date.now()+86400000).toISOString(),cargo={user_id:'ana',scope_type:'project',scope_id:'p1',expires_at:until},given={id:'d1',delegate_user_id:'ana',scope_type:'project',scope_id:'p1',expires_at:until,permission_keys:['task.create']};
+assert.deepEqual(cargoDelegations({delegations:[given,{...given,id:'d2',revoked_at:until},{...given,id:'d3',scope_id:'p2'},{...given,id:'d4',expires_at:new Date(Date.now()+3600000).toISOString()}]},cargo).map(d=>d.id),['d1']);
+assert.deepEqual(offeredKeys(['unit.members.invite','task.create'],false),['task.create'],'en una producción no se ofrece lo que bloquearía el guardado');
+assert.equal(offeredKeys(['unit.members.invite','task.create'],true).length,2);
 console.log('PASS: people status, future dates, Mexico City day end, membership caps, explicit pairing and mandate-dependent role summary.');

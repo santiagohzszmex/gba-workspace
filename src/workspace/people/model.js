@@ -37,4 +37,11 @@ export function abilities(snapshot,role){const matrix=snapshot.matrix?.[role] ||
  const can=ABILITY_ORDER.filter(key=>matrix[key] && !['-','D'].includes(matrix[key]) && (role!=='gimg_project_director' || ['project.read','content.read','unit.members.read','audit.read_scoped'].includes(key))).slice(0,5).map(key=>LABELS[key]);
  const cannot=role==='gimg_project_director'?['Operar sin una delegación escrita vigente','Aprobar publicación final','Ver otras producciones']:['publication.approve_final','unit.roles.grant','content.edit_any_scoped','task.assign','asset.delete_physical'].filter(key=>!matrix[key] || ['-','D'].includes(matrix[key])).map(key=>LABELS[key]);return {can,cannot:cannot.slice(0,4)};
 }
+// Los permisos ya definidos para un cargo de Dirección de producción: misma persona, misma producción y misma vigencia.
+export function cargoDelegations(snapshot,grant){return grant?(snapshot.delegations || []).filter(d=>d.delegate_user_id===grant.user_id && d.scope_type===grant.scope_type && d.scope_id===grant.scope_id && !d.revoked_at && d.expires_at && Date.parse(d.expires_at)===Date.parse(grant.expires_at) && Date.parse(d.expires_at)>Date.now()):[];}
+// Invitar o suspender integrantes sólo se delega para toda la unidad; en una producción no se ofrece.
+export const UNIT_ONLY=['unit.members.invite','unit.members.suspend'];
+export const offeredKeys=(keys,unit)=>unit?keys:keys.filter(key=>!UNIT_ONLY.includes(key));
+// El mandato que se guarda en el historial. Se escribe solo; el motivo es opcional.
+export function mandateText({name,keys,scope,until,reason}){return `${name} puede ${keys.map(key=>LABELS[key] || key).join(', ')} en ${scope} hasta el ${until}. Motivo: ${String(reason || '').trim().replace(/\.+$/,'') || 'autorización de Dirección'}. La aprobación final queda fuera y requiere Dirección.`;}
 export function delegationGroups(keys){return [...new Set(keys.map(permissionGroup))].map(title=>({title,keys:keys.filter(k=>permissionGroup(k)===title)}));}

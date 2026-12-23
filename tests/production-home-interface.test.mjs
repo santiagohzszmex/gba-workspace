@@ -66,6 +66,13 @@ try{
  ok(/<h1>Portada va tarde\.<\/h1>/.test(behind)&&/La tiene Leo\. 2 días tarde\./.test(behind)&&/Recordarle a Leo/.test(behind)&&/data-tone="late"/.test(behind));
  ok(!/Recordarle/.test(render(m.ProductionHome,{...props,data:lateData})),'sin forma de enviarlo no se ofrece');
 
+ // Colores de la producción: los ve cualquiera; el botón sólo sale para quien puede cambiarlos.
+ const look={mode:'dark',home:{'--ground':'#081828'},tints:{board:{tone:'#e4572e',on:'#1a0a04'},people:{tone:'#1f7a8c',on:'#ffffff'},release:{tone:'#4fb3bf',on:'#04191c'},upcoming:{tone:'#e8a33d',on:'#2b1d05'}}};
+ const painted=render(m.ProductionHome,{...props,data:{...data,...people},look,onColors:()=>{}});
+ ok(/class="gh gs" data-look="dark" style="--ground:#081828"/.test(painted)&&/#1f7a8c/.test(painted)&&/Colores de la producción/.test(painted));
+ const plain=render(m.ProductionHome,{...props,data:{...data,...people},look});ok(/data-look="dark"/.test(plain)&&!/Colores de la producción/.test(plain));
+ ok(!/data-look|Colores de la producción/.test(page),'sin colores, el inicio queda como siempre');
+
  // Qué va arriba: correcciones, lo mío vencido, revisión, lo mío que vence pronto, sin asignar y lo siguiente.
  const sum=(mine=[],reviews=[],unassigned=[])=>({mine:{total:mine.length,rows:mine},reviews:{total:reviews.length,rows:reviews},unassigned:{total:unassigned.length,rows:unassigned}});
  const late={id:'l',state:'in_progress',due_at:'2026-11-30T18:00:00Z'},soon={id:'s',state:'in_progress',due_at:'2026-12-04T18:00:00Z'},later={id:'n',state:'in_progress',due_at:'2026-12-20T18:00:00Z'},fix={id:'f',state:'changes_requested'},rev={id:'r',state:'review'},free={id:'u',state:'pending'};

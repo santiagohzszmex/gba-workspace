@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import SaveNotice from './SaveNotice';
 import { Archive, Layers, Lightbulb, Plus, Settings } from 'lucide-react';
 import Workspace from '../views/Workspace';
 import PersonalSpace from './PersonalSpace';
@@ -15,7 +16,8 @@ import { calendarDay } from './calendarModel.mjs';
 import { dateFromDay } from './personalModel.mjs';
 import { demoPersonalSpaceApi, personalDemoSeed } from './personalSpaceApi';
 import { workspaceArtistChoices } from './onboardingModel.mjs';
-import { accentColor, blankArtistSpace, calendarRows, closedProjects, looseIdeas, newIdea, openProjects, carryMoments, conceptChanged, newDecision, seedArtistSpace, versionNumber, upgradeArtistSpace } from './artistModel.mjs';
+import { workColor } from './artistDay.mjs';
+import { blankArtistSpace, calendarRows, closedProjects, looseIdeas, newIdea, openProjects, carryMoments, conceptChanged, newDecision, seedArtistSpace, versionNumber, upgradeArtistSpace } from './artistModel.mjs';
 import { downloadItem } from './artistMedia';
 import { useArtistStore } from './artistStore';
 import { EMPTY_DOCUMENT, documentMarkdown } from './documentModel';
@@ -52,12 +54,6 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   const [asking, setAsking] = useState(null); // La decisión recién tomada, mientras se ofrece «¿Por qué?».
   const [notice, setNotice] = useState('');
   const [undo, setUndo] = useState(null);
-  // Los avisos son un globo que se va solo; si quitaste algo, trae «Deshacer» un poco más de tiempo.
-  useEffect(() => {
-    if (!notice) return undefined;
-    const timer = setTimeout(() => { setNotice(''); setUndo(null); }, undo ? 6000 : 2600);
-    return () => clearTimeout(timer);
-  }, [notice, undo]);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const [studioOpened, setStudioOpened] = useState(false);
@@ -69,7 +65,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   const studentApi = useMemo(() => {
     let storage;
     try { storage = window.localStorage; } catch { /* La demo también funciona en memoria. */ }
-    return demoPersonalSpaceApi(storage, 'gba-workspace-personal-demo-4', () => personalDemoSeed(todayIso()));
+    return demoPersonalSpaceApi(storage, 'gba-workspace-personal-demo-5', () => personalDemoSeed(todayIso()));
   }, []);
 
   async function load() {
@@ -272,7 +268,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   }
   const accountEntries = [{ id: 'account', label: tr('Tu GBA ID y seguridad') }, { id: 'spaces', label: tr('Tus espacios') }];
 
-  return <div className="gw gw-editions gw-artist" style={{ '--artist-accent': accentColor(project?.accent) }}>
+  return <div className="gw gw-editions gw-artist" style={{ '--artist-accent': workColor(project) }}>
     {embedded ? renderBar(nav, { refreshing: !ready, onRefresh: () => { setReady(false); load(); } }) : <>
     <SpacesBar spaces={spaces} currentSpace={current} onSpace={switchSpace} nav={nav} notices={notices} refreshing={!ready} security={security} onSecurity={onSecurity}
       account={{ name: name || space.profile.alias || accountName, initialsFrom: name || space.profile.alias, entries: accountEntries }} onRefresh={() => { setReady(false); load(); }}
@@ -287,7 +283,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
     {current === 'artist' && <>
       {screen === 'ideas' && <IdeasView key={ideasFilter} space={space} projects={open} busy={busy} initialFilter={ideasFilter} onSave={saveIdea} onAssign={assignIdea}
         onRemove={removeIdea} onDownload={download} onVoice={recordIdea} />}
-      {dialog === 'settings' && <SpaceSettings space={space} busy={busy} onDismiss={() => setDialog('')}
+      {(dialog === 'settings' || dialog.startsWith('work:')) && <SpaceSettings space={space} project={['productions', 'closed'].includes(screen) ? project : null} focus={dialog.slice(5) && dialog.startsWith('work:') ? dialog.slice(5) : ''} onIdentity={saveIdentity} busy={busy} onDismiss={() => setDialog('')}
         onProfile={(changes, image) => { const imageId = image ? crypto.randomUUID() : undefined; return commit(current => ({ ...current, profile: { ...current.profile, ...changes, ...(imageId && { imageId }) } }), tr('Ajustes guardados.'), image ? { id: imageId, file: image } : undefined); }}
         onClose={item => commit(patch('projects', item.id, { closedAt: now() }), tr('«{title}» pasó a Cerradas.', { title: item.title }))}
         onReopen={item => commit(patch('projects', item.id, { closedAt: null }), tr('«{title}» volvió a Producciones.', { title: item.title }))} />}
@@ -305,7 +301,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
           {section === 'home' && <ArtistProductionHome space={space} project={project} busy={busy}
             asking={asking?.kind === 'concept' && asking.projectId === project.id ? asking : null} onDecision={saveDecision} onSkipDecision={() => setAsking(null)} onEditDecision={editDecision} onRemoveDecision={removeDecision}
             onLayout={next => commit(current => ({ ...current, homeLayout: next }), '', undefined, { quiet: true })}
-            onIdentity={saveIdentity} onNote={note => commit(patch('projects', project.id, { resumeNote: note }), tr('Nota guardada.'))}
+            onEdit={focus => setDialog(`work:${focus || ''}`)} onNote={note => commit(patch('projects', project.id, { resumeNote: note }), tr('Nota guardada.'))}
             onToggleTask={toggleTask} onSection={openSection} onOpenTask={task => { setSection('work'); setTaskId(task.id); }}
             onOpenDocument={item => { setSection('library'); setDocId(item.id); }} onNewDocument={newDocument}
             onCapture={() => document.querySelector('.ar-idea-button')?.click()} onAssign={assignIdea} onComments={saveComments} onOpenIdeas={filter => { setIdeasFilter(filter || 'all'); go('ideas'); }} />}
@@ -358,7 +354,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
               <button type="button" className="ar-secondary" onClick={() => setDialog('settings')}><Settings size={15} aria-hidden="true" />{tr('Ajustes del espacio')}</button></div>}
         </section>}</main>)}
 
-      <div className="ar-toast" role="status" data-show={Boolean(notice) || undefined}>{notice && <>{notice}{undo && <button type="button" onClick={() => { const run = undo; setUndo(null); run(); }}>{tr('Deshacer')}</button>}</>}</div>
+      <SaveNotice message={notice} action={undo ? { label: tr('Deshacer'), run: () => { const run = undo; setUndo(null); run(); } } : undefined} onDismiss={() => { setNotice(''); setUndo(null); }} />
       <IdeaCapture projects={open} currentProjectId={screen === 'productions' ? project?.id : ''} busy={busy} onSave={saveIdea} looseCount={loose.length} onOpenIdeas={() => go('ideas')} />
     </>}
   </div>;

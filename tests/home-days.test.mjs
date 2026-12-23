@@ -2,7 +2,11 @@
 import assert from 'node:assert/strict';
 import { calendarDay } from '../src/workspace/calendarModel.mjs';
 import { dateChoices, dayHours, dayOpening, dayRange, daySlots, documentTail, freeGaps, gradesView, isAutoTitle, isExam, needsDetail, slotLanes, weekAhead } from '../src/workspace/personalDay.mjs';
-import { contrast, currentVersion, homeIdeas, releaseRoad, songParts, talkOf, waitingReply, workOpening, workTheme } from '../src/workspace/artistDay.mjs';
+import { contrast, currentVersion, homeIdeas, releaseRoad, songParts, talkOf, mainColors, tileTones, waitingReply, workColor, workOpening, workTheme } from '../src/workspace/artistDay.mjs';
+import { lastTouched, overlay } from '../src/workspace/modalMotion.mjs';
+import { PALETTES, cleanPalette } from '../src/workspace/artistModel.mjs';
+import { PERSONAL_ORIGINAL, PERSONAL_PARTS, personalLook, STUDIO_ORIGINAL, STUDIO_PARTS, studioLook, validColors } from '../src/workspace/personalLook.mjs';
+import { SUBJECT_COLORS } from '../src/workspace/personalModel.mjs';
 import { stageOf, studioOpening, studioPeople, studioPieces, studioRelease, toRemind, waitingSince } from '../src/workspace/studioDay.mjs';
 
 let checks = 0;
@@ -91,4 +95,60 @@ eq(toRemind({ late: opening.late, data: { ...data, taskPermissions: {} }, actorI
 eq(studioPeople({ data, pieces, actorId: 'yo' }).map(row => [row.name, row.review, row.late, row.total]), [['Ana', 3, 0, 3], ['Eva', 0, 1, 1], ['Leo', 0, 0, 0]], 'quién tiene más y quién está libre');
 const release = studioRelease({ project: { id: 'p', ends_at: ago(-18) }, data, pieces, now }); eq([release.days, release.published, release.total, release.top.task.id], [18, 1, 6, 'Final']);
 eq(studioRelease({ project: { id: 'p' }, data: { events: [{ project_id: 'p', kind: 'editorial', title: 'Salida', starts_at: ago(-9) }] }, pieces, now }).event, 'Salida'); eq(studioRelease({ project: { id: 'p' }, data: {}, pieces, now }), null);
+// ── La ventana sale de lo que tocaste ──
+eq(overlay({ left: 1222, top: 164, width: 34, height: 34 }, { left: 330, top: 24, width: 620, height: 850 }), 'translate(892px, 140px) scale(0.055, 0.04)', 'la ventana empieza justo encima del engrane');
+eq(overlay({ left: 0, top: 0, width: 0, height: 0 }, { left: 0, top: 0, width: 800, height: 400 }), 'translate(0px, 0px) scale(0.01, 0.02)', 'nunca empieza en cero');
+eq(lastTouched(), null, 'sin toques, la ventana abre en su lugar');
+
+// ── Colores de cada producción del estudio ──
+eq([studioLook([]), studioLook(undefined), studioLook(['azul'])], [null, null, null], 'sin colores (o si la base aún no los tiene), la producción queda como siempre');
+eq([STUDIO_ORIGINAL.tones.length, PERSONAL_ORIGINAL.tones.length], [STUDIO_PARTS.length, PERSONAL_PARTS.length]);
+for (const { name, colors } of PALETTES) {
+  const { style, home, tints } = studioLook(colors), action = style['--g-brand'];
+  ok(Math.min(contrast(action, '#ffffff'), contrast(action, style['--g-brand-soft']), contrast(style['--g-brand-hover'], '#ffffff')) >= 4.5, `${name}: los botones de las pestañas de trabajo se leen`);
+  ok(contrast(style['--wash'], '#ffffff') < 1.25, `${name}: el fondo donde se revisa arte es claro`);
+  ok(Object.values(tints).length === 4 && Object.values(tints).every(({ tone, on }) => contrast(tone, on) >= 4.5) && contrast(home['--ink'], home['--ground']) >= 4.5, `${name}: el inicio se lee`);
+}
+
+// ── Colores de la obra: el que la identifica y los que salen de su portada ──
+// Mi espacio usa las mismas paletas: el texto se lee en todas las pestañas y en cada tarjeta del inicio.
+eq([personalLook([]), personalLook(null), personalLook(['azul'])], [null, null, null], 'sin colores elegidos, Mi espacio queda como siempre');
+eq(validColors(['#0B2239', 'azul', '#fff', null, ...Array(9).fill('#1f7a8c')]), ['#0b2239', ...Array(5).fill('#1f7a8c')], 'como los acepta la base: seis, completos y en minúsculas');
+for (const { name, colors } of [...PALETTES, { name: 'Amarillo solo', colors: ['#ffe600'] }, { name: 'Casi negro', colors: ['#111111'] }]) {
+  const { style, tints } = personalLook(colors), on = (ink, ground) => contrast(style[ink], style[ground]);
+  const worst = Math.min(...['--edu-ink', '--edu-muted', '--edu-blue'].flatMap(ink => ['--ground', '--edu-panel', '--edu-soft'].map(ground => on(ink, ground))), on('--edu-on', '--edu-blue'), contrast(style['--paper-lit'], '#ffffff'), ...Object.values(tints).map(tint => contrast(tint.tone, tint.on)));
+  ok(worst >= 4.5, `Mi espacio en ${name}: el texto se lee (${worst.toFixed(2)})`);
+  ok(!Object.keys(style).some(key => key.startsWith('--subject')), `${name}: las materias conservan su color`);
+  eq(Object.keys(tints).sort(), ['classes', 'counts', 'docs', 'grades', 'upcoming'], 'un color para cada tarjeta');
+}
+
+eq(workColor({ palette: ['#2c2c2a', '#c1121f'] }), '#c1121f', 'el color de la obra es el más vivo de su paleta');
+ok(contrast(workColor({ palette: ['#ffd400'] }), '#ffffff') >= 4.5, 'un color claro se oscurece para usarse en botones y puntos');
+eq(workColor({ palette: [], accent: 'carmin' }), '#9b1b34', 'sin paleta sigue el color con nombre de antes');
+const painted = [...Array(700).fill([20, 33, 61, 255]), ...Array(250).fill([242, 108, 167, 255]), ...Array(48).fill([242, 193, 78, 255]), ...Array(2).fill([0, 255, 0, 255]), ...Array(300).fill([255, 0, 0, 0])].flat();
+eq([...mainColors(painted)].sort().join(), '#14213d,#f26ca7,#f2c14e', 'la portada da sus colores, sin manchas sueltas ni lo transparente');
+for (const { name, colors } of PALETTES) {
+  const theme = workTheme({ palette: colors }), tones = tileTones({ palette: colors }, theme);
+  ok(cleanPalette(colors.join(' ')) && new Set(colors).size === colors.length, `${name}: colores válidos y sin repetir`);
+  ok(tones.every(({ tone, on }) => contrast(tone, on) >= 4.5) && new Set(tones.map(({ tone }) => tone)).size === 6, `${name}: seis tarjetas distintas que se leen`);
+}
+ok(new Set(PALETTES.map(({ colors }) => workTheme({ palette: colors }).dark)).size === 2, 'hay paletas de inicio claro y oscuro');
+eq(mainColors([]).length, 0, 'sin imagen no inventa colores');
+
+// ── Tarjetas chicas: cada una con su color, y el texto siempre se lee ──
+for (const palette of [['#4a1528', '#b87514', '#2c2c2a'], ['#f4e9d8', '#1f6b52'], ['#ffffff', '#000000'], ['#ffd400'], ['#808080', '#7f7f7f'], ['#e8d5ff', '#fbe8f0', '#fff'], []]) {
+  const project = { palette, accent: 'tinta' }, theme = workTheme(project), tones = tileTones(project, theme);
+  eq(tones.length, 6, 'un color por tarjeta');
+  ok(tones.every(({ tone, on }) => contrast(tone, on) >= 4.5), `se lee sobre ${palette}`);
+  ok(tones.every(({ tone }) => contrast(tone, theme.ground) >= 1.2), `se distingue del fondo con ${palette}`);
+  ok(new Set(tones.map(({ tone }) => tone)).size >= 3, `hay variedad con ${palette}`);
+}
+const five = ['#264653', '#2a9d8f', '#e9c46a', '#f4a261', '#e76f51'];
+eq(tileTones({ palette: five }).slice(0, 5).map(({ tone }) => tone.toLowerCase()).join(), five.join(), 'los colores del artista van primero, en su orden');
+for (const [id, { ink }] of Object.entries(SUBJECT_COLORS)) ok(contrast(ink, '#ffffff') >= 4.5, `${id} se lee en blanco`);
+ok(contrast('#e2ab3d', '#2b1d05') >= 4.5, 'el oro claro lleva texto oscuro');
+ok(contrast('#ffb685', SUBJECT_COLORS.carmin.ink) >= 4.5, 'lo que va tarde se lee sobre carmín');
+const lighter = hex => '#' + [1, 3, 5].map(at => Math.round(parseInt(hex.slice(at, at + 2), 16) * 0.52 + 255 * 0.48).toString(16).padStart(2, '0')).join('');
+for (const [id, { ink }] of Object.entries(SUBJECT_COLORS)) ok(contrast(lighter(ink), '#2a2726') >= 4.5, `la fecha de ${id} se lee en «Lo que viene»`);
+
 console.log(`PASS: ${checks} comprobaciones del inicio de cada espacio según el día.`);

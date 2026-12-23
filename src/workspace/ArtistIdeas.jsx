@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Download, FileText, Lightbulb, Link2, Mic, Paperclip, Pause, Play, Trash2 } from 'lucide-react';
-import { IDEA_KINDS, accentColor, ideaTitle, ideaWorks, relativeTime } from './artistModel.mjs';
+import { workColor } from './artistDay.mjs';
+import { IDEA_KINDS, ideaTitle, ideaWorks, relativeTime } from './artistModel.mjs';
 import { useItemAudioUrl, useStoredFileUrl } from './artistMedia';
 import { isIndependentAudio } from './IndependentAudioPlayer';
 import { locale, tr } from './i18n.mjs';
@@ -116,7 +117,7 @@ const host = link => { try { return new URL(link).hostname.replace(/^www\./, '')
 // Una idea como tarjeta: la nota se lee, la voz se escucha, la foto se ve y el enlace se abre ahí mismo.
 export function IdeaCard({ idea, projects, compact = false, onAssign, onRemove, onDownload }) {
   const work = projects.find(project => ideaWorks(idea).includes(project.id));
-  const color = work ? accentColor(work.accent) : '#6f6f78';
+  const color = work ? workColor(work) : '#6f6f78';
   const title = ideaTitle(idea);
   const audio = isIndependentAudio(idea.file) || idea.sample;
   const Icon = KIND_ICONS[idea.kind] || Lightbulb;
@@ -168,7 +169,7 @@ export function IdeasView({ space, projects, busy, initialFilter = 'all', onSave
     <div className="ar-chips" role="group" aria-label={tr('Filtrar ideas')}>
       <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>{tr('Todas')}<small>{space.ideas.length}</small></button>
       <button type="button" aria-pressed={filter === 'loose'} onClick={() => setFilter('loose')}>{tr('Sin obra')}{loose.length > 0 && <small>{loose.length}</small>}</button>
-      {projects.map(project => <button type="button" key={project.id} aria-pressed={filter === project.id} style={{ '--work': accentColor(project.accent) }} onClick={() => setFilter(project.id)}><i className="ar-dot" aria-hidden="true" />{project.title}</button>)}
+      {projects.map(project => <button type="button" key={project.id} aria-pressed={filter === project.id} style={{ '--work': workColor(project) }} onClick={() => setFilter(project.id)}><i className="ar-dot" aria-hidden="true" />{project.title}</button>)}
     </div>
     {visible.length ? <div className="ar-idea-board">{visible.map(idea => <IdeaCard key={idea.id} idea={idea} projects={projects} onAssign={onAssign} onRemove={onRemove} onDownload={onDownload} />)}</div>
       : <div className="ar-ideas-empty"><Lightbulb size={26} aria-hidden="true" /><strong>{filter === 'loose' ? tr('Todas tus ideas ya tienen obra.') : tr('Aquí caerán tus ideas.')}</strong>

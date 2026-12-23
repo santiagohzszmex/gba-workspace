@@ -65,7 +65,7 @@ function SupportDocumentsView({ project, data, actorId, supportApi, inboxApi, bu
   },[draft,paletteText,dirty,selected?.id,selected?.can_edit,draftFor,actorId]);
   useEffect(()=>{
     if(!dirty||!selected?.can_edit||draftFor!==selected.id||working||busy||autoSaving||remoteConflict||recovery||requireManualSave||JSON.stringify(latest.current)===failedPayload.current)return;
-    const timer=setTimeout(()=>{void persistDraft(true);},5000);return()=>clearTimeout(timer);
+    const timer=setTimeout(()=>{void persistDraft(true);},1500);const leave=()=>{if(document.hidden)void persistDraft(true);};document.addEventListener('visibilitychange',leave);return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',leave);};
   },[draft,paletteText,dirty,selected?.id,selected?.can_edit,draftFor,working,busy,autoSaving,remoteConflict,recovery,requireManualSave]);
 
   useEffect(() => {

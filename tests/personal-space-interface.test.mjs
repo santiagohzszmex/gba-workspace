@@ -8,7 +8,7 @@ const rejects=async(p,re,m)=>{await assert.rejects(p,re,m);checks++;};
 await fs.mkdir(path.resolve('release-candidates'),{recursive:true});
 const folder=await fs.mkdtemp(path.resolve('release-candidates','workspace-personal-'));
 try{
- await build({stdin:{contents:"export * from './src/workspace/personalModel.mjs';export * from './src/workspace/personalSpaceApi.js';export {calendarDay} from './src/workspace/calendarModel.mjs';export {default as PersonalSpace, QuickAdd} from './src/workspace/PersonalSpace.jsx';export * from './src/workspace/PersonalSubjects.jsx';export {default as EditionCalendar} from './src/workspace/EditionCalendar.jsx';export {default as PersonalHome} from './src/workspace/PersonalHome.jsx';export {WorkspaceNavigation, SpaceSettingsButton} from './src/workspace/WorkspaceNavigation.jsx';",resolveDir:process.cwd(),sourcefile:'personal-entry.jsx',loader:'jsx'},outfile:path.join(folder,'personal.js'),bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty','.png':'dataurl'},define:{'import.meta.env':JSON.stringify({VITE_SUPABASE_URL:'https://fixture.supabase.co',VITE_SUPABASE_ANON_KEY:'fixture-local-only',DEV:false})},logLevel:'error'});
+ await build({stdin:{contents:"export * from './src/workspace/personalModel.mjs';export * from './src/workspace/personalSpaceApi.js';export {default as PersonalCalendar} from './src/workspace/PersonalCalendar.jsx';export {calendarDay} from './src/workspace/calendarModel.mjs';export {default as PersonalSpace, QuickAdd} from './src/workspace/PersonalSpace.jsx';export * from './src/workspace/PersonalSubjects.jsx';export {default as EditionCalendar} from './src/workspace/EditionCalendar.jsx';export {default as PersonalHome} from './src/workspace/PersonalHome.jsx';export {WorkspaceNavigation, SpaceSettingsButton} from './src/workspace/WorkspaceNavigation.jsx';",resolveDir:process.cwd(),sourcefile:'personal-entry.jsx',loader:'jsx'},outfile:path.join(folder,'personal.js'),bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty','.png':'dataurl'},define:{'import.meta.env':JSON.stringify({VITE_SUPABASE_URL:'https://fixture.supabase.co',VITE_SUPABASE_ANON_KEY:'fixture-local-only',DEV:false})},logLevel:'error'});
  const m=await import(pathToFileURL(path.join(folder,'personal.js')));
  const render=(c,p)=>renderToStaticMarkup(React.createElement(c,p));
 
@@ -207,6 +207,18 @@ try{
  eq((await byTable(null).load()).home,null,'sin fila: el inicio original');
  const homeMap=new Map(),demoHome=m.demoPersonalSpaceApi({getItem:k=>homeMap.get(k)??null,setItem:(k,v)=>homeMap.set(k,v)},'k');
  eq((await demoHome.load()).home,null);await demoHome.saveHome([{id:'docs',size:'large'}]);eq((await demoHome.load()).home,[{id:'docs',size:'large'}],'la demostración también lo guarda');
+ // Los colores van en la misma fila que el inicio y no lo tocan.
+ answer={data:{palette:['#0b2239']},error:null};eq(await api.savePalette(['#0B2239','azul']),['#0b2239']);
+ eq(calls.at(-1).ops[0],['upsert',{palette:['#0b2239'],space_kind:'personal'},{onConflict:'owner_id,space_kind'}],'los colores se guardan sin mandar el inicio');
+ answer={data:null,error:{message:'violates check constraint "workspace_personal_preferences_palette"'}};await rejects(api.savePalette([]),/No pudimos guardar tus colores/);
+ eq((await byTable({home:null,palette:['#0b2239']}).load()).palette,['#0b2239'],'load trae los colores de la cuenta');
+ const older={from(table){let fields='';const chain=new Proxy({},{get(_,op){if(op==='then')return (res,rej)=>Promise.resolve(table!=='workspace_personal_preferences'?{data:[],error:null}:/palette/.test(fields)?{data:null,error:{message:'column workspace_personal_preferences.palette does not exist'}}:{data:{home:[{id:'docs',size:'small'}]},error:null}).then(res,rej);return (...args)=>{if(op==='select')fields=args[0];return chain;};}});return chain;}};
+ const old=await m.personalSpaceApi(older).load();eq([old.home,old.palette],[[{id:'docs',size:'small'}],[]],'si la base aún no guarda colores, el espacio abre con los originales');
+ await demoHome.savePalette(['#0b2239']);eq([(await demoHome.load()).palette,(await demoHome.load()).home],[['#0b2239'],[{id:'docs',size:'large'}]],'la demostración también guarda los colores');
+ // Los colores se ven al tocarlos, pero sólo se guardan con «Guardar».
+ const spaceCode=await fs.readFile('src/workspace/PersonalSpace.jsx','utf8'),modalCode=await fs.readFile('src/workspace/ColorsModal.jsx','utf8');
+ ok(/onPreview=\{setTrying\} onSave=\{saveLook\}/.test(spaceCode)&&(spaceCode.match(/savePalette/g)||[]).length===1,'elegir un color no lo guarda');
+ ok(/type="submit"[^>]*>\{saving \? tr\('Guardando…'\) : tr\('Guardar'\)\}/.test(modalCode)&&/¿Salir sin guardar los colores\?/.test(modalCode),'hay botón de guardar y pregunta antes de salir');
  eq(m.homeCounts([{day:today-1},{day:today},{day:today+3},{day:today+9},{day:null},{day:today,done_at:'x'}],today),{late:1,today:1,week:1,someday:1});
  // En el servidor de pruebas no hay ventana ancha: es la versión fija, la del celular.
  const board=render(m.PersonalHome,{layout:[{id:'counts',size:'small'},{id:'docs',size:'small'}],available:['classes','upcoming','docs','counts'],render:Object.fromEntries(['classes','upcoming','grades','docs','counts'].map(id=>[id,form=>`[${id} ${form}]`])),onChange:()=>{},onReset:()=>{}});
@@ -274,6 +286,11 @@ try{
  const personalCal=render(m.EditionCalendar,{actorId:'personal',project:{id:'personal',title:'Mi espacio'},data:calData,permissions:{},onPick:()=>{},personal:true});
  ok(/Abrir tarea/.test(personalCal)&&/>Tarea</.test(personalCal)&&/Biología/.test(personalCal));
  ok(!/Mis asignaciones|Por revisar|Sin responsable visible|Historial del plazo|Abrir trabajo/.test(personalCal),'nada de equipo en el calendario personal');
+ const area={id:'bio',name:'Biología',color:'jade',schedule:[{day:m.weekday?m.weekday(todayReal):1,start:'09:00',end:'10:00'}]};
+ const own=render(m.PersonalCalendar,{tasks:[{id:'c1',title:'Examen de células',subject:'Biología',day:todayReal,due_on:iso},{id:'c2',title:'Leer',subject:'',day:todayReal,due_on:iso,done_at:'2026-01-01T00:00:00Z'}],registered:[area],today:todayReal,onOpen:()=>{},onToggle:()=>{},onAdd:()=>{}});
+ ok(/data-exam=""[^>]*>Examen de células/.test(own)&&/--subject:#1f6b52/.test(own),'cada fecha lleva el color de su materia y los exámenes resaltan');
+ ok(/Tus clases/.test(own)&&/<time>9:00<\/time>/.test(own),'el día elegido muestra las clases de ese día');
+ ok(/Marcar «Examen de células» como lista/.test(own)&&/Agregar algo a este día/.test(own)&&/Este mes llevas 1 de 2 listas/.test(own),'desde el calendario se marca y se agrega');
  const teamCal=render(m.EditionCalendar,{actorId:'personal',project:{id:'personal',title:'Mi espacio'},data:calData,permissions:{},onPick:()=>{}});
  ok(/Mis asignaciones/.test(teamCal)&&/Abrir trabajo/.test(teamCal),'el calendario de producciones no cambia');
 }finally{await fs.rm(folder,{recursive:true,force:true});}
@@ -286,5 +303,10 @@ ok(/profile=\{activePersonalProfile\}/.test(view)&&/screen === 'personal' \? <Pe
 ok(/onPersonal=\{\(\) => selectScreen\('personal'\)\}/.test(view));
 const screenSource=(await fs.readFile('src/workspace/PersonalSpace.jsx','utf8')).replace(/\/\/.*$/gm,'');
 ok(!/GIMG/.test(screenSource),'el espacio personal no depende de ninguna unidad');
-ok(/<PersonalDocument key=\{`\$\{doc\.id\}:\$\{mount\}`\}/.test(screenSource),'el editor se vuelve a montar sólo al recargar por conflicto');
+ok(/<PersonalDocument key=\{mount\}/.test(await fs.readFile('src/workspace/PersonalDocuments.jsx','utf8')),'el editor se vuelve a montar sólo al recargar por conflicto');
+const desk=await fs.readFile('src/workspace/PersonalDocuments.jsx','utf8'), paper=await fs.readFile('src/workspace/PersonalDocument.jsx','utf8');
+ok(/section === 'documents' \? <DocumentsDesk/.test(screenSource)&&!/gw-ps-empty-card/.test(screenSource),'Documentos abre directo en el editor, sin una lista antes');
+ok(/!current\.current && \(docId \|\| !written\(changes\)\)/.test(desk),'una hoja en blanco no se guarda hasta que escribes');
+ok(/key=\{born\.current\[docId\] \|\| docId \|\| page\.key\}/.test(desk),'el editor no se reinicia cuando la hoja nueva se guarda por primera vez');
+ok(/if \(touched\(content_document, hydrated\)\)/.test(paper),'abrir un documento no cuenta como editarlo');
 console.log(`PASS: ${checks} comprobaciones del espacio personal.`);

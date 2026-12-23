@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react';
+import SaveNotice from './SaveNotice';
 import {rpc} from './ui';
 import {isAppleMobile, isWorkspaceStandalone} from './pwa.mjs';
 import {DEVICE_SETUP_URL,nativeWorkspace,supportsDevicePush,prepareDevicePush,enableDevicePush,disableDevicePush,deviceId} from './devicePush.mjs';
@@ -25,7 +26,7 @@ export default function DeviceNotifications({actorId,previewMode}){
  const registered=devices.some(d=>d.id===local&&d.active);
  return <section className="gw-device-notifications"><button type="button" aria-expanded={expanded} onClick={()=>setExpanded(x=>!x)}>Avisos en el dispositivo</button>{expanded&&<div>
   <p>Recibe avisos aunque {BRAND.name} esté cerrado. Llegan mientras la sesión y tus accesos sigan vigentes.</p>
-  {ios?<p>En iPhone y iPad necesitas iOS o iPadOS 16.4 o posterior. En Safari toca Compartir → Agregar a inicio y luego abre Workspace desde su ícono.</p>:!standalone&&<p>En Mac usa Safari para recibirlos con el navegador cerrado. En Windows permite los avisos y la actividad en segundo plano. El modo No molestar puede silenciarlos.</p>}
+  {ios?<p>En iPhone y iPad necesitas iOS o iPadOS 16.4 o posterior. En Safari toca Compartir → Agregar a inicio y luego abre {BRAND.name} desde su ícono.</p>:!standalone&&<p>En Mac usa Safari para recibirlos con el navegador cerrado. En Windows permite los avisos y la actividad en segundo plano. El modo No molestar puede silenciarlos.</p>}
   {previewMode?<p>La vista de prueba no activa notificaciones reales.</p>:native?<><button disabled={busy} type="button" onClick={()=>void run(async()=>{const {openUrl}=await import('@tauri-apps/plugin-opener');await openUrl(DEVICE_SETUP_URL);return `Continúa en ${BRAND.name} web e inicia sesión para activar este dispositivo.`;})}>Configurar en el navegador</button><small>Si usas Mac y tu navegador predeterminado no es Safari, abre esta dirección en Safari:</small><code>{DEVICE_SETUP_URL}</code></>:supported?<>
     {preparationError?<><p role="alert">{preparationError}</p><button type="button" onClick={()=>setAttempt(value=>value+1)}>Volver a intentar</button></>:
     <button type="button" disabled={busy||!prepared} onClick={()=>void run(async()=>{await enableDevicePush(actorId,rpc,prepared);return 'Avisos activados en este dispositivo. Puedes enviar una prueba.';})}>
@@ -33,6 +34,6 @@ export default function DeviceNotifications({actorId,previewMode}){
     </button>}
   </>:!ios&&<p>Este navegador no admite avisos. Abre {BRAND.name} web en un navegador compatible.</p>}
   {devices.length>0&&<ul>{devices.map(d=><li key={d.id}><span>{d.label}{d.id===local?' · Este dispositivo':''}<small>{d.active?'Activo':'Sesión vencida; vuelve a activarlo'}</small></span><div>{d.id===local&&d.active&&!native&&<button disabled={busy} type="button" onClick={()=>void run(async()=>{await rpc('workspace_push_preferences',{p_action:'test',p_data:{id:d.id}});return 'Prueba en cola. Debe llegar en aproximadamente un minuto.';})}>Probar</button>}<button disabled={busy} type="button" aria-label={`Desactivar ${d.label}`} onClick={()=>void run(async()=>{await disableDevicePush(actorId,d.id,rpc);setPrepared(null);setAttempt(value=>value+1);return 'Avisos desactivados para ese dispositivo.';})}>Desactivar</button></div></li>)}</ul>}
-  {message&&<p role="status">{message}</p>}{error&&<p role="alert">{error}</p>}
+  <SaveNotice message={message} onDismiss={()=>setMessage('')}/>{error&&<p role="alert">{error}</p>}
  </div>}</section>;
 }

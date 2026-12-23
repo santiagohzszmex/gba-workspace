@@ -17,7 +17,6 @@
     padding-inline: calc(18px + env(safe-area-inset-left)) calc(18px + env(safe-area-inset-right));
   }
   .wa-footer { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
-  .gw-save-notice { bottom: calc(12px + env(safe-area-inset-bottom)); right: calc(12px + env(safe-area-inset-right)); }
   .gw-opal-save-orb { bottom: calc(12px + env(safe-area-inset-bottom)); left: calc(12px + env(safe-area-inset-left)); }
 }
 

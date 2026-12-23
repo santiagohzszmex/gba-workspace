@@ -12,7 +12,7 @@
   --warn-soft:#fdf3e4; --warn-ink:#7a4a0a; --warn-line:#b37a1f;
   --surface-2:#f6f6f9; --surface-3:#fafafb;
   --radius:12px; --radius-lg:16px;
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  --font:Inter,system-ui,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 .gw .gw-team *{box-sizing:border-box}
@@ -35,7 +35,7 @@
 .gw .gw-team .main{flex:999 1 640px;min-width:0;padding:32px 40px 56px 16px;display:flex;flex-direction:column;gap:24px}
 .gw .gw-team .page-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
 .gw .gw-team .page-head h1{font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-.01em}
-.gw .gw-team .page-head p{margin-top:6px;color:var(--muted)}
+.gw .gw-team .page-head p{margin-top:0;color:var(--muted)}
 .gw .gw-team .tabs{display:flex;gap:28px;border-bottom:1px solid #dcdce3}
 .gw .gw-team .tabs a{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);text-decoration:none;margin-bottom:-1px;border-bottom:2px solid transparent}
 .gw .gw-team .tabs a[aria-current="page"]{color:var(--text);font-weight:600;border-bottom-color:var(--ink)}
@@ -209,9 +209,6 @@
 .gw .gw-team .brief{white-space:pre-wrap;padding:14px;border-radius:10px;background:var(--surface-2);line-height:1.5}
 
 /* ---------- Toast ---------- */
-.gw .gw-team #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:calc(100vw - 32px);padding:12px 18px;border-radius:12px;background:var(--ink);color:#fff;font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.25);z-index:50}
-.gw .gw-team #toast[hidden]{display:none}
-.gw .gw-team #toast[data-kind="error"]{background:var(--danger)}
 
 @media (max-width:760px){
   .gw .gw-team .main{padding:20px 16px 48px}
@@ -220,7 +217,7 @@
 }
 
 /* Integration with Workspace shell; prototype tokens stay local to this panel. */
-.gw .gw-team{font:14px/1.45 var(--font);color:var(--text);min-width:0}.gw .gw-team p{color:inherit}.gw .gw-team .page-head{margin-bottom:20px}.gw .gw-team h2{font-size:26px;margin:0;letter-spacing:-.01em}.gw .gw-team h3{font-size:15px;margin:0}.gw .gw-team .people-person-name{font-size:22px}.gw .gw-team .tabs{padding:0;margin:0 0 24px}.gw .gw-team .tabs button{background:none;border:0;border-radius:0;min-height:44px;padding:0 0 12px;color:var(--muted);border-bottom:2px solid transparent}.gw .gw-team .tabs button[aria-current=page]{color:var(--text);border-bottom-color:var(--ink)}.gw .gw-team input,.gw .gw-team textarea,.gw .gw-team select{color:inherit;line-height:1.45}.gw .gw-team .search input{width:auto;margin:0;padding:0}.gw .gw-team .choice input{width:16px;height:16px;margin:0}.gw .gw-team .choice.selected{background:var(--accent-soft);border-color:var(--accent-line)}.gw .gw-team .segs .choice.selected{background:var(--ink);border-color:var(--ink);color:#fff}.gw .gw-team .field select,.gw .gw-team .field input,.gw .gw-team .field textarea{margin:0}.gw .gw-team .people-id-search{display:flex;gap:8px}.gw .gw-team .people-id-search input{flex:1;min-width:0}.gw .gw-team .m-head{padding:14px 20px 14px 28px;background:var(--card);gap:12px}.gw .gw-team .modal-in{max-height:calc(100dvh - 32px)}.gw .gw-team .modal{margin:auto;background:#fff}.gw .gw-team .modal[data-fallback=true]{position:fixed;z-index:101;inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0}.gw .gw-team .people-dialog-backdrop{position:fixed;inset:0;background:#14141a73;z-index:100}.gw .gw-team .sr-only{border:0;padding:0}.gw .gw-team .page-head>div>p{color:var(--muted)}.gw .gw-team .m-foot .btn.primary.danger{background:var(--danger);border-color:var(--danger);color:white}.gw .gw-team .mx-row .lab{overflow-wrap:anywhere}.gw .gw-team .perm-group .key{white-space:normal;overflow-wrap:anywhere;max-width:135px}.gw .gw-team .filter{min-height:44px}.gw .gw-team .m-body button:disabled,.gw .gw-team .choice:has(input:disabled){opacity:.5;cursor:default}
+.gw .gw-team{font:14px/1.45 var(--font);color:var(--text);min-width:0}.gw .gw-team p{color:inherit}.gw .gw-team .page-head{margin-bottom:20px;align-items:flex-start}.gw .gw-team h2{font-size:26px;margin:0;letter-spacing:-.01em}.gw .gw-team h3{font-size:15px;margin:0}.gw .gw-team .people-person-name{font-size:22px}.gw .gw-team .tabs{padding:0;margin:0 0 24px}.gw .gw-team .tabs button{background:none;border:0;border-radius:0;min-height:44px;padding:0 0 12px;color:var(--muted);border-bottom:2px solid transparent}.gw .gw-team .tabs button[aria-current=page]{color:var(--text);border-bottom-color:var(--ink)}.gw .gw-team input,.gw .gw-team textarea,.gw .gw-team select{color:inherit;line-height:1.45}.gw .gw-team .search input{width:auto;margin:0;padding:0}.gw .gw-team .choice input{width:16px;height:16px;margin:0}.gw .gw-team .choice.selected{background:var(--accent-soft);border-color:var(--accent-line)}.gw .gw-team .segs .choice.selected{background:var(--ink);border-color:var(--ink);color:#fff}.gw .gw-team .field select,.gw .gw-team .field input,.gw .gw-team .field textarea{margin:0}.gw .gw-team .people-id-search{display:flex;gap:8px}.gw .gw-team .people-id-search input{flex:1;min-width:0}.gw .gw-team .m-head{padding:14px 20px 14px 28px;background:var(--card);gap:12px}.gw .gw-team .modal-in{max-height:calc(100dvh - 32px)}.gw .gw-team .modal{margin:auto;background:#fff}.gw .gw-team .modal[data-fallback=true]{position:fixed;z-index:101;inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0}.gw .gw-team .people-dialog-backdrop{position:fixed;inset:0;background:#14141a73;z-index:100}.gw .gw-team .sr-only{border:0;padding:0}.gw .gw-team .page-head>div>p{color:var(--muted)}.gw .gw-team .m-foot .btn.primary.danger{background:var(--danger);border-color:var(--danger);color:white}.gw .gw-team .mx-row .lab{overflow-wrap:anywhere}.gw .gw-team .perm-group .key{white-space:normal;overflow-wrap:anywhere;max-width:135px}.gw .gw-team .filter{min-height:44px}.gw .gw-team .m-body button:disabled,.gw .gw-team .choice:has(input:disabled){opacity:.5;cursor:default}
 
 /* 1.8.1 · equivalencias de funciones entre ediciones, videos y diseños */
 .gw .gw-team .gw-equiv{margin-top:10px;font-size:12.5px;color:var(--ink-2,#4f4a5a)}

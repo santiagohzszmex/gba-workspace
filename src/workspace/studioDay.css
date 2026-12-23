@@ -3,7 +3,7 @@
 .gw .gh .gs-hd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
 .gs-fil { display: flex; flex-wrap: wrap; gap: 6px; }
 .gw.gw-editions .gs-fil button { min-width: 0; min-height: 38px; padding: 0 14px; border: 0; border-radius: 19px; background: none; box-shadow: inset 0 0 0 1px var(--rim); color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer; }
-.gw.gw-editions .gs-fil button[aria-pressed=true] { background: var(--ink); box-shadow: none; color: #fff; }
+.gw.gw-editions .gs-fil button[aria-pressed=true] { background: var(--ink); box-shadow: none; color: var(--panel); }
 
 .gw.gw-editions .gs-row { position: relative; display: grid; grid-template-columns: minmax(0, 1.75fr) repeat(5, minmax(0, 1fr)); align-items: center; width: 100%; min-height: 62px; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; transition: opacity .2s; }
 .gw.gw-editions button.gs-row:hover { background: color-mix(in srgb, var(--ink) 3%, transparent); }
@@ -12,7 +12,7 @@
 .gw.gw-editions .gs-row[data-dim] { opacity: .22; }
 .gs-name { padding-right: 14px; line-height: 1.3; }
 .gs-name b { display: block; font-size: 16px; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
-.gs-name small { color: var(--mute); font-size: 13px; }
+.gw .gh.gs .gs-name small { color: var(--mute); font-size: 13px; }
 .gs-run { grid-column: 2 / span var(--k); display: flex; align-items: center; justify-content: flex-end; gap: 8px; height: 38px; box-sizing: border-box; padding: 0 5px 0 12px; border-radius: 19px; background: var(--soft); font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; }
 .gs-run > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .gs-run[data-alone] { padding-right: 14px; }
@@ -46,11 +46,40 @@
 .gs-ends { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 14px; color: var(--mute); }
 .gs-time { margin-top: auto; }
 
+/* En chico: las mismas gráficas, en miniatura. La gente que no cabe pasa a otra columna y no se ve a medias. */
+.gs-lines { display: grid; grid-auto-rows: minmax(0, 11px); align-content: end; gap: min(5px, 6%); height: 100%; }
+.gs-lines i { position: relative; border-radius: 5px; background: var(--faint); overflow: hidden; }
+.gs-lines i::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--n); border-radius: 5px; background: var(--half); }
+.gs-lines i[data-k=mine]::before { background: var(--on); }
+.gs-lines i[data-k=late]::before { background: var(--hot); }
+.gs-mini { display: flex; flex-flow: column wrap; gap: 6px 0; height: 100%; }
+.gs-mini > div { display: flex; flex: none; align-items: center; gap: 4px; width: 100%; height: 24px; }
+.gs-mini .gs-av { width: 24px; height: 24px; margin-right: 4px; background: var(--on); color: var(--tone); font-size: 10px; }
+.gs-mini i { flex: 0 1 22px; height: 14px; border-radius: 4px; background: var(--half); }
+.gs-mini i[data-k=review] { background: var(--on); }
+.gs-mini i[data-k=late] { background: var(--hot); }
+.gh-tile .gs-cal { height: 100%; max-height: 180px; }
+.gh-tile .gs-cal i { height: 46%; background: var(--faint); }
+.gh-tile .gs-cal i[data-k=today] { height: 66%; background: var(--half); }
+.gh-tile .gs-cal i[data-k=goal] { height: 100%; background: var(--on); }
+.gs-steps { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: -3px; }
+.gs-steps i { height: 8px; border-radius: 4px; background: var(--faint); }
+.gs-steps i[data-on] { background: var(--half); }
+.gs-steps[data-tone=mine] i[data-on] { background: var(--on); }
+.gs-steps[data-tone=late] i[data-on] { background: var(--hot); }
+.gw .gh .gs-item time.gs-when { padding: 3px 9px; border-radius: 7px; background: var(--on); color: var(--tone); font-size: 13px; font-weight: 600; }
+.gh-tile .gs-ppl .gs-av { background: var(--on); color: var(--tone); }
+.gh-tile .gs-load i { background: var(--half); }
+.gh-tile .gs-load i[data-k=review] { background: var(--on); }
+.gh-tile .gs-load i[data-k=late] { background: var(--hot); }
+.gs-when-out { display: flex; flex-direction: column; gap: 6px; min-height: 100%; }
+.gs-when-out .gs-time { padding-top: 14px; }
+.gs-when-out .gs-cal { height: 64px; }
+
 .gs-remind { display: grid; gap: 10px; max-width: 560px; margin-top: 18px; padding: 16px 18px; border-radius: 14px; background: var(--panel); box-shadow: 0 0 0 1px var(--edge); }
 .gw .gh .gs-remind label { display: grid; gap: 8px; margin: 0; font-size: 14px; font-weight: 400; color: var(--mute); }
-.gw.gw-editions .gs-remind textarea { width: 100%; box-sizing: border-box; min-height: 74px; padding: 11px 13px; border: 1px solid var(--rim); border-radius: 9px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; font-weight: 400; resize: vertical; }
+.gw.gw-editions .gs-remind textarea { width: 100%; box-sizing: border-box; min-height: 74px; padding: 11px 13px; border: 1px solid var(--rim); border-radius: 9px; background: var(--panel); color: var(--ink); font: inherit; font-size: 16px; font-weight: 400; resize: vertical; }
 .gs-remind .gh-acts { margin-top: 0; }
-.gw .gh .gs-done { margin-top: 14px; font-size: 14px; color: var(--mute); }
 
 .gs-guide { margin-top: 26px; font-size: 14px; }
 .gs-guide summary { width: fit-content; padding: 6px 0; color: var(--mute); font-weight: 600; cursor: pointer; }
@@ -69,8 +98,33 @@
   .gs-run .gs-av { width: 24px; height: 24px; font-size: 10px; }
   .gs-seg { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(5, 1fr); gap: 4px; }
   .gs-seg i { height: 7px; border-radius: 4px; background: var(--soft); }
-  .gs-seg i[data-on] { background: #aba5a1; }
+  .gs-seg i[data-on] { background: var(--seg, #aba5a1); }
   .gs-row[data-tone=mine] .gs-seg i[data-on] { background: var(--lit); }
   .gs-row[data-tone=late] .gs-seg i[data-on] { background: var(--late-on); }
   .gs-seg span { grid-column: 1 / -1; font-size: 13px; color: var(--mute); }
 }
+@container wd (max-width: 620px) {
+  .gh-tile .gs-ppl li { grid-template-columns: 28px minmax(0, 1fr); gap: 0 12px; padding: 6px 0; }
+  .gh-tile .gs-ppl .gs-av { grid-row: span 2; }
+  .gh-tile .gs-load { padding: 2px 0 0; }
+  .gh-tile .gs-load i { width: 20px; height: 13px; border-radius: 4px; }
+}
+
+/* Con los colores de la producción. En el inicio llegan completos; en las demás pestañas, sólo los botones y un fondo claro. */
+.gs[data-look] { --seg: var(--rim); }
+.gs[data-look=dark] { --late: #ffb3a3; color-scheme: dark; }
+.gs[data-look] .gw-desk:not([data-editing]) .gw-desk-customize, .gs[data-look] > .gw-desk-bar .gw-desk-customize { color: var(--lit); }
+.gw .gh.gs[data-look] .gh-tile time[data-late] { color: var(--on); font-weight: 600; }
+.gs > .gw-desk-bar { display: flex; margin-bottom: 8px; }
+.gw .gs[data-look=dark] :is(.gw-desk-bar .gw-desk-customize, .gh-btn[data-alt]):hover:not(:disabled) { background: var(--soft); }
+.gw-calendar-destination[data-production] { margin: 0 calc(-1 * var(--gw-bleed-r, 0px)) -24px calc(-1 * var(--gw-bleed-l, 0px)); padding: 0 var(--gw-bleed-r, 0px) 24px var(--gw-bleed-l, 0px); min-height: calc(100dvh - 164px); background: var(--wash); }
+.gw-calendar-destination[data-production=home] { min-height: 0; background: none; }
+html body .gw.gw-editions [data-production=page] :is(.gw-primary, .gw-wk-btn-primary, .gw-wk-chipset button[aria-pressed=true]) { border-color: var(--g-brand); background: var(--g-brand); color: #fff; }
+html body .gw.gw-editions [data-production=page] :is(.gw-primary, .gw-wk-btn-primary):hover:not(:disabled) { border-color: var(--g-brand-hover); background: var(--g-brand-hover); }
+html body .gw [data-production=page] .gw-cal { --cal-blue: var(--g-brand); --cal-soft: var(--g-brand-soft); }
+html body .gw [data-production=page] .gw-cal-day[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--g-brand); }
+html body .gw.gw-editions [data-production=page] .gw-new-reference { border-color: transparent; background: var(--g-brand-soft); color: var(--g-brand); }
+html body .gw [data-production=page] .gw-opal-inbox-tabs button[aria-pressed=true] { background: var(--g-brand-soft); color: var(--g-brand); }
+[data-production] .gw-delivery-summary progress::-webkit-progress-value { background: var(--g-brand); }
+[data-production] .gw-delivery-summary progress::-moz-progress-bar { background: var(--g-brand); }
+@media (prefers-reduced-motion: no-preference) { .gs, .gw-calendar-destination { transition: background-color 260ms ease-out; } }

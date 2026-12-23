@@ -14,10 +14,11 @@
 .gw .ga .gw-ph-customize { color: var(--lit); }
 .ga[data-dark] .gh-btn[data-alt]:hover:not(:disabled) { background: var(--soft); }
 
-.ga-aside { display: grid; justify-items: start; gap: 6px; }
-.ga-cover { display: flex; align-items: flex-end; width: clamp(150px, 17vw, 212px); aspect-ratio: 1; border-radius: 6px; box-shadow: 0 0 0 1px var(--edge); overflow: hidden; }
+.gw.gw-editions .gh .ga-cover { position: relative; display: flex; align-items: flex-end; justify-content: flex-start; min-width: 0; min-height: 0; padding: 0; border: 0; text-align: left; cursor: pointer; width: clamp(150px, 17vw, 212px); aspect-ratio: 1; border-radius: 6px; box-shadow: 0 0 0 1px var(--edge); overflow: hidden; }
 .ga-cover img { width: 100%; height: 100%; object-fit: cover; }
 .ga-cover span { padding: 14px; color: #fff; font-size: 19px; font-weight: 650; line-height: 1.05; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.ga-cover > i { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #fff; color: #2a2726; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); transition: transform .15s; }
+.ga-cover:hover > i { transform: scale(1.08); }
 .ga-note { display: block; margin-top: 6px; }
 .ga-note-link { margin-left: 8px; }
 .ga-note-form { max-width: 560px; margin-top: 18px; }
@@ -79,11 +80,35 @@
 .ga-check time[data-late] { color: var(--lit); font-weight: 600; }
 .ga-links { display: flex; flex-wrap: wrap; gap: 0 18px; }
 
+.gh-solid > div:has(> .ga-wave) { flex: 1 1 92px; min-height: 60px; max-height: 190px; }
+.gh-solid .ga-wave { height: 100%; }
+.gh .gw-desk-board[data-measure] .gh-solid .ga-wave { height: 92px; }
+.ga-direction { display: grid; gap: 12px; }
+
+/* En chico: el camino, la canción, la idea, la lista y la paleta en miniatura. */
+.ga-mini-road { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 14px); gap: 0 3px; height: 100%; max-height: 96px; }
+.ga-mini-road span { display: grid; grid-template-rows: repeat(7, minmax(0, 1fr)); gap: 2px; min-height: 0; }
+.ga-mini-road i { border-radius: 3px; background: var(--faint); }
+.ga-mini-road i[data-on] { background: var(--on); }
+.ga-mini-road i[data-gone] { visibility: hidden; }
+.ga-mini-play { display: flex; align-items: center; gap: 12px; height: 100%; max-height: 84px; }
+.gw.gw-editions .gh .gh-tile .ga-play { width: 40px; min-width: 40px; height: 40px; min-height: 0; background: var(--on); color: var(--tone); }
+.ga-mini-wave { display: flex; flex: 1; align-items: center; gap: 3px; height: 100%; }
+.ga-mini-wave i { flex: 1; border-radius: 2px; background: var(--half); }
+.ga-mini-wave i[data-on] { background: var(--on); }
+.gw.gw-editions .gh .ga-said { align-self: stretch; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; overflow: hidden; cursor: pointer; }
+.ga-said span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 19px; font-weight: 600; line-height: 1.22; letter-spacing: -.02em; overflow: hidden; overflow-wrap: anywhere; }
+.ga-mini-list { display: flex; flex-flow: column wrap; align-self: stretch; gap: 0; height: 100%; }
+.ga-mini-list span { display: flex; flex: none; align-items: center; gap: 8px; width: 100%; height: 25px; font-size: 14px; }
+.ga-mini-list i { flex: none; width: 13px; height: 13px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--on); }
+.ga-mini-list em { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ga-swatches { display: flex; height: 100%; max-height: 90px; border-radius: 7px; box-shadow: 0 0 0 1.5px var(--faint); overflow: hidden; }
+.ga-swatches i { flex: 1; }
+
 @container wd (max-width: 640px) { .ga-road, .ga-talk { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
   .ga .gh-aside { order: -1; }
-  .ga-aside { grid-template-columns: auto auto; align-items: end; gap: 12px; justify-content: space-between; }
-  .ga-cover { width: 112px; } .ga-cover span { padding: 9px; font-size: 14px; }
+  .gw.gw-editions .gh .ga-cover { width: 112px; } .ga-cover span { padding: 9px; font-size: 14px; }
   .ga-road, .ga-talk { grid-template-columns: minmax(0, 1fr); }
   .ga-parts { display: none; }
   .ga-note-link { width: 100%; margin: 0; }

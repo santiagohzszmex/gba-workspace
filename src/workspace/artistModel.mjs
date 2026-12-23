@@ -15,6 +15,21 @@ export const ACCENTS = {
 };
 export const accentColor = id => (ACCENTS[id] || ACCENTS.tinta).color;
 
+// Paletas listas para elegir de un toque. Unas dan un inicio oscuro y otras uno claro (ver workTheme).
+export const PALETTES = [
+  { name: 'Cempasúchil', colors: ['#3b1220', '#f28c1b', '#f7c331', '#d1461f', '#a8386e'] },
+  { name: 'Bugambilia', colors: ['#fdeef4', '#c2185b', '#f28ab2', '#7b1f4b', '#f2a541'] },
+  { name: 'Mar de noche', colors: ['#0b2239', '#1f7a8c', '#4fb3bf', '#e8a33d', '#e4572e'] },
+  { name: 'Agave', colors: ['#eaf4ee', '#1f6b52', '#7fb69a', '#d9a441', '#24424a'] },
+  { name: 'Jacaranda', colors: ['#241540', '#9b7bd8', '#d6b4ee', '#6a45b8', '#eb9cc0'] },
+  { name: 'Talavera', colors: ['#f4f7fb', '#1f4e9e', '#f2b632', '#6fa3dc', '#c8502b'] },
+  { name: 'Neón', colors: ['#12082b', '#ff2a6d', '#05b8cc', '#8a4fff', '#e8b90f'] },
+  { name: 'Barro', colors: ['#f7ede2', '#b5532c', '#e0a070', '#6b3a24', '#7c8a5c'] },
+  { name: 'Nieve de limón', colors: ['#eefaf0', '#4f9d4a', '#c5dc5a', '#f2796b', '#264653'] },
+  { name: 'Grafito', colors: ['#1c1c1f', '#6b6f76', '#a9adb3', '#d94f30'] },
+  { name: 'Papel', colors: ['#faf6ee', '#2c2c2a', '#b08d57', '#8c8577', '#c1440e'] },
+];
+
 export const IDEA_KINDS = { text: 'Nota', photo: 'Foto', voice: 'Nota de voz', link: 'Enlace', file: 'Archivo' };
 
 export const COLLABORATOR_ROLES = ['Producción', 'Fotografía', 'Diseño', 'Mezcla', 'Dirección', 'Música', 'Voz', 'Montaje', 'Otra'];

@@ -5,11 +5,11 @@ import {createNotificationInbox} from './notificationInbox.mjs';
 import {closeReadDeviceNotices,nativeWorkspace} from './devicePush.mjs';
 import DeviceNotifications from './DeviceNotifications';
 import { dateLabel } from './gimgModel';
-import { useUnitName } from './UnitContext';
+// El título viene escrito desde el servidor; los de acceso nombraban a un equipo fijo.
+const titleOf = item => String(item.title || '').replace(/^Tu acceso de .+ se actualizó$/, 'Tu acceso se actualizó');
 const isMention = item => ['mention','support.mention'].includes(item.event_type) || item.event_type==='document.received' && Boolean(item.anchor_id);
 
 export default function Notifications({ actorId, previewMode, previewItems = [], onOpen, blocked }) {
-  const unitName = useUnitName();
   const [open,setOpen]=useState(()=>!previewMode&&new URLSearchParams(location.search).has('device-notifications')), [unreadOnly,setUnreadOnly]=useState(false),[mentionsOnly,setMentionsOnly]=useState(false);
   const [inbox,setInbox]=useState({items:[],unread_count:0,error:'',reading:false}), [previewRead,setPreviewRead]=useState([]);
   const controller=useRef(null), trigger=useRef(null), panel=useRef(null),deepLink=useRef(false);
@@ -53,8 +53,8 @@ export default function Notifications({ actorId, previewMode, previewItems = [],
       {error && <div className="gw-notification-error"><p role="alert">{error}</p><button type="button" onClick={()=>void controller.current?.refresh()}>Reintentar</button></div>}
       {message&&<p className="gw-notification-status" role="status">{message}</p>}
       <DeviceNotifications key={actorId} actorId={actorId} previewMode={previewMode}/>
-      <div className="gw-notification-list">{items.filter(item=>(!unreadOnly || !item.read_at) && (!mentionsOnly || isMention(item))).map(item=><article key={item.id} className={!item.read_at ? 'gw-notification-unread' : ''}><button type="button" disabled={reading} onClick={()=>visit(item)}><strong>{item.title}</strong><span>{item.body}</span><small>{(item.project_title || item.edition_title) ? `${item.project_title || item.edition_title} · ` : ''}{dateLabel(item.created_at)}</small>{!item.read_at && <span className="gw-sr-only">Sin leer</span>}</button>{!item.read_at&&<button className="gw-notification-mark" type="button" disabled={reading} aria-label={`Marcar como leída: ${item.title}`} onClick={()=>void mark(item)}><CheckCheck size={15}/>Marcar como leída</button>}</article>)}{!items.some(item=>(!unreadOnly || !item.read_at) && (!mentionsOnly || isMention(item))) && <p className="gw-notification-empty">{mentionsOnly ? 'Todavía no tienes menciones en este alcance.' : unreadOnly ? 'No tienes notificaciones pendientes.' : 'Aquí aparecerán tus asignaciones, revisiones y avisos de tus producciones.'}</p>}</div>
-      <footer>Los avisos corresponden a tus funciones y accesos vigentes en {unitName}.</footer>
+      <div className="gw-notification-list">{items.filter(item=>(!unreadOnly || !item.read_at) && (!mentionsOnly || isMention(item))).map(item=><article key={item.id} className={!item.read_at ? 'gw-notification-unread' : ''}><button type="button" disabled={reading} onClick={()=>visit(item)}><strong>{titleOf(item)}</strong><span>{item.body}</span><small>{(item.project_title || item.edition_title) ? `${item.project_title || item.edition_title} · ` : ''}{dateLabel(item.created_at)}</small>{!item.read_at && <span className="gw-sr-only">Sin leer</span>}</button>{!item.read_at&&<button className="gw-notification-mark" type="button" disabled={reading} aria-label={`Marcar como leída: ${titleOf(item)}`} onClick={()=>void mark(item)}><CheckCheck size={15}/>Marcar como leída</button>}</article>)}{!items.some(item=>(!unreadOnly || !item.read_at) && (!mentionsOnly || isMention(item))) && <p className="gw-notification-empty">{mentionsOnly ? 'Todavía no tienes menciones en este alcance.' : unreadOnly ? 'No tienes notificaciones pendientes.' : 'Aquí aparecerán tus asignaciones, revisiones y avisos de tus producciones.'}</p>}</div>
+      <footer>Aquí llegan los avisos de los equipos donde participas. Sólo ves lo que te corresponde.</footer>
     </aside>}
   </div>;
 }

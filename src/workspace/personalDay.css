@@ -69,17 +69,34 @@
 .gw.gw-editions .gh .gd-due[data-half] { background: none; box-shadow: inset 0 0 0 1.5px var(--subject); }
 .gd-due[data-fresh] { animation: gd-in .5s; }
 @keyframes gd-in { from { transform: translateY(-8px); opacity: 0; } }
-.gd-dots { display: flex; gap: 5px; }
-.gd-dots i { flex: 1; height: 22px; border-radius: 5px; background: var(--soft); }
-.gd-dots i[data-on] { background: var(--subject); }
 .gd-rest { display: flex; flex-wrap: wrap; gap: 0 18px; }
 
 /* Cómo vas */
 .gd-avg li { display: grid; grid-template-columns: 104px minmax(0, 1fr) 40px; gap: 12px; align-items: center; padding: 6px 0; font-size: 15px; }
 .gd-avg li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gd-avg i { position: relative; display: block; height: 14px; border-radius: 7px; background: var(--soft); }
-.gd-avg i::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--n); border-radius: 7px; background: var(--subject); }
+.gd-avg i { position: relative; display: block; height: 14px; border-radius: 7px; background: var(--faint); }
+.gd-avg i::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--n); border-radius: 7px; background: var(--half); }
+.gd-avg [data-low] i::before { background: var(--on); }
+.gd-avg [data-low] { font-weight: 650; }
+.gw .gh .gd-counts li { grid-template-columns: minmax(0, 1fr) auto; }
+.gd-counts b { font-size: 19px; font-variant-numeric: tabular-nums; }
 .gd-avg b { font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* En chico: el día, las calificaciones y la hoja en miniatura. */
+.gd-mini { position: relative; height: 100%; max-height: 44px; border-radius: 7px; background: color-mix(in srgb, var(--on) 13%, var(--tone)); }
+.gd-mini i { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: var(--faint); }
+.gd-mini i[data-on] { background: var(--on); }
+.gd-mini b { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--hot); }
+.gh-tile .gd-ask[data-loose] { align-self: flex-end; margin: 0; }
+.gw.gw-editions .gh .gh-tile .gd-ask button { min-height: 40px; background: var(--on); color: var(--tone); }
+.gw.gw-editions .gh .gh-tile .gd-ask button + button { background: none; color: var(--on); box-shadow: inset 0 0 0 1.5px var(--half); }
+.gd-bars { display: flex; align-items: flex-end; gap: 6px; height: 100%; max-height: 200px; }
+.gd-bars i { flex: 1; height: var(--n); min-height: 4px; border-radius: 5px 5px 2px 2px; background: var(--half); }
+.gd-bars i[data-low] { background: var(--on); }
+.gw.gw-editions .gh .gd-leaf { display: block; align-self: stretch; min-width: 0; min-height: 0; margin: 2px 0 -18px; padding: 12px 14px 0; border: 0; border-radius: 7px 7px 0 0; background: #fffdf8; color: #55504d; font-size: 13px; line-height: 1.5; text-align: left; overflow: hidden; cursor: pointer; }
+.gd-leaf b { display: block; margin-bottom: 4px; font-size: 16px; line-height: 1.2; letter-spacing: -.02em; color: #2a2726; }
+.gd-leaf span { display: block; }
+.gh-tile > .gh-pic:has(> .gd-leaf) { overflow: visible; }
 
 /* Te quedaste aquí */
 .gw.gw-editions .gh .gd-sheet { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; flex: 1 0 auto; width: 100%; margin-bottom: -20px; padding: 20px 22px 34px; border: 0; border-radius: 8px 8px 0 0; background: #fbfaf8; box-shadow: 0 0 0 1px var(--edge); color: #4d4947; font-size: 15px; line-height: 1.65; text-align: left; cursor: pointer; }
@@ -117,7 +134,6 @@
 @media (max-width: 760px) {
   .gw.gw-editions .gd-note { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 25; translate: -50% 0; min-height: 54px; padding: 0 24px; border-radius: 27px; font-size: 16px; box-shadow: 0 6px 20px rgba(0, 0, 0, .27); }
   .gw.gw-editions .gd-note[data-soft] { box-shadow: 0 0 0 1px var(--rim), 0 6px 20px rgba(0, 0, 0, .2); }
-  .gw .gw-personal-space[data-home] .gw-ps-notice { bottom: calc(84px + env(safe-area-inset-bottom)); }
   .gd-week { grid-template-columns: minmax(0, 1fr); }
   .gw .gh .gd-week { margin: 0; }
   .gd-week > li { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 8px; align-items: start; min-height: 0; padding: 9px 0; border: 0; border-top: 1px solid var(--line); }
@@ -130,3 +146,8 @@
   .gw .gd-pane { width: 100vw; margin: auto 0 0; border-radius: 20px 20px 0 0; }
   .gd-pane form { padding: 22px 16px calc(20px + env(safe-area-inset-bottom)); }
 }
+.gd-share { display: flex; gap: 3px; height: 16px; }
+.gd-share i { flex: 1 1 0; min-width: 6px; border-radius: 4px; background: var(--faint); }
+.gd-share i[data-k=late] { background: var(--hot); }
+.gd-share i[data-k=today] { background: var(--on); }
+.gd-share i[data-k=week] { background: var(--half); }

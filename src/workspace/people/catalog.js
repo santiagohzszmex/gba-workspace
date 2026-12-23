@@ -5,7 +5,7 @@ export const ACCESS_ROLES = {
     "tone": "gray"
   },
   "gimg_direction": {
-    "name": "Dirección de GIMG",
+    "name": "Dirección",
     "short": "Dirección",
     "tone": "indigo"
   },

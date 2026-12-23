@@ -136,10 +136,58 @@ Idea de Santiago: mover los widgets a cualquier lado del inicio y hacerlos chico
   Teclado: flechas mueven, Mayús + flechas cambian el tamaño, Supr quita. Trae Deshacer, Acomodar y Volver al inicio original.
 - **Desde 880 px de ancho.** En el celular el inicio es fijo en los tres espacios, en el orden original y sin controles.
 - **Dónde se guarda**: artista, en su espacio (`homeLayout`, sin migración; vale para todas sus obras). Estudio, en este dispositivo.
-  Mi espacio, en la cuenta: necesita la migración `20261222180000_workspace_personal_desk.sql` (**sin aplicar**; va antes que la
-  web). Agrega `personal_home_guard()`, que acepta también `x`, `y`, `w`, `h`, y apunta a ella el disparador de preferencias.
+  Mi espacio, en la cuenta: necesita la migración `20261222180000_workspace_personal_desk.sql` (**aplicada el
+  22 de diciembre de 2026**). Agrega `personal_home_guard()`, que acepta también `x`, `y`, `w`, `h`, y apunta a ella el disparador de preferencias.
   Lo guardado antes sigue sirviendo, y las versiones publicadas ignoran los lugares (si guardan desde ahí, se pierde el acomodo).
 - **Corregido de paso**: en el espacio de artista, un cambio hecho menos de medio segundo antes de cambiar de espacio se perdía.
+
+## Tarjetas chicas y medianas con color (23 de diciembre de 2026, sin publicar)
+
+Al hacer chica una tarjeta se quedaba en un número sobre blanco. Ahora todas las chicas usan `Tile` (`HomeKit.jsx`): color propio
+y la gráfica de la grande en miniatura, en los tres espacios. Estudio y Mi espacio usan los pigmentos de Grana (`SUBJECT_COLORS` y
+`GOLD`); en Mi espacio la clase toma el color de su materia; en artista cada tarjeta toma un color de la paleta (`tileTones`), con el
+texto siempre legible. Si es ancha o bajita, la gráfica pasa a la derecha. Las medianas usan el mismo
+color: el dato a la izquierda y el detalle a la derecha (`Tile` con `list`), o el contenido sobre el color (`Tint`). Las grandes
+siguen blancas, con la gráfica completa. La pestaña para
+cambiar el tamaño (`GRIP` en `DeskBoard.jsx`) es un arco grueso por fuera, paralelo a la esquina de la tarjeta.
+
+## Documentos con el editor a la vista (23 de diciembre de 2026, sin publicar)
+
+Santiago pidió que el editor no quede escondido detrás de una lista. «Documentos» (`PersonalDocuments.jsx`) abre con el último
+documento listo para escribir; la lista va a un lado (en el celular, una tira arriba). Una hoja nueva se guarda hasta que se
+escribe algo. Durante una clase, y hasta 20 minutos después, aparece «Apuntes de {materia}», con título, fecha y materia
+puestos. Bajo el título van la materia y la tarea ligada. Sin migración. También se corrigió que abrir un documento contaba
+como editarlo (subía su revisión y su fecha), también en la Biblioteca del artista.
+
+## Colores de tu espacio (23 de diciembre de 2026, sin publicar)
+
+El engrane de Mi espacio trae «Colores»: las paletas listas de las obras, «Original» para volver y «O arma la tuya». Se ven al
+tocarlos y se quedan con «Guardar»; al salir sin guardar, pregunta (`ColorsModal.jsx`). Van en la cuenta (`palette` en `workspace_personal_preferences`, migración `20261223200000` sin
+aplicar). `personalLook.mjs` convierte la paleta en variables para todo el espacio y en un color por tarjeta; `personalLook.css` las
+aplica en Inicio, Tareas, Áreas, Documentos y Calendario. Al agregar algo a Mi espacio, usa `--edu-panel`, `--edu-tint` y las demás
+variables, no blancos ni grises fijos. **Las materias nunca cambian de color** y la hoja donde se escribe se queda blanca.
+El selector (`ColorPicker.jsx`) es el mismo del espacio de artista.
+
+Las producciones de estudio usan la misma ventana (`studioLook` en `personalLook.mjs`, migración `20261223210000` sin aplicar). El
+Inicio se pinta completo; las pestañas de trabajo sólo toman el color en botones y fondo (`[data-production]` en `studioDay.css`),
+porque ahí se revisa arte.
+
+## Calendario con color (23 de diciembre de 2026, sin publicar)
+
+«Calendario» de Mi espacio tiene su propia pantalla (`PersonalCalendar.jsx`): cada fecha con el color de su materia, exámenes
+resaltados, rayitas con las clases de cada día y una hoja grande del día elegido, donde se marca, se abre y se agrega una
+tarea. Las producciones y el espacio de artista siguen con `EditionCalendar.jsx`. Sin migración.
+
+## Identidad de la obra en Configuración (23 de diciembre de 2026, sin publicar)
+
+El engrane del espacio de artista abre «Configuración» con dos pestañas: la obra abierta (colores, portada y datos;
+`ArtistIdentity.jsx`) y «Tu espacio». La portada del inicio es el atajo a la primera. La paleta se elige tocando colores, sin
+códigos: hasta 6, se pueden mover y quitar, con una muestra del inicio al momento y «Usar los colores de la portada»
+(`mainColors`, se calcula en el aparato). Arriba hay 11 paletas listas para elegir de un toque (`PALETTES`) y «La tuya», para
+volver a la que armaste. La ventana (`Modal`) crece desde
+lo que tocaste, regresa ahí al cerrar y cambia de alto poco a poco entre pestañas (`modalMotion.mjs`); con «reducir
+movimiento» en el aparato, no se anima. La pregunta de salir sin guardar va dentro de la ventana, no con `window.confirm`: hay navegadores que la bloquean. «Color de la obra» desapareció: `workColor` toma el más vivo de la paleta; las obras
+que sólo tenían ese color lo ven como el primero. Sin migración: `palette` y `accent` siguen igual en los datos.
 
 ## Inicio según el día (22 de diciembre de 2026)
 

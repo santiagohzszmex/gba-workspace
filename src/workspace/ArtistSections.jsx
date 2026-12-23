@@ -1,7 +1,9 @@
 import LanguageSelect from './LanguageSelect';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useLayoutEffect } from 'react';
 import VersionJourney, { VersionComments } from './ArtistMoments';
 import { WhyForm } from './ArtistDecisions';
+import IdentityForm from './ArtistIdentity';
+import { growFrom, lastTouched, resizeFrom, shrinkTo } from './modalMotion.mjs';
 import { AccountSecurityPanel } from './AccountSecurity.jsx';
 import { Archive, ArrowLeft, CalendarDays, Check, Download, ExternalLink, FileText, ImagePlus, Layers, Paperclip, Plus, RotateCcw, Star, Trash2, UserPlus, X } from 'lucide-react';
 import { ARTIST_DISCIPLINES } from './onboardingModel.mjs';
@@ -186,29 +188,69 @@ export function PeopleView({ space, project, busy, onSave, onInvite, onRemove })
 }
 
 // Ventana sobre la página: se cierra con la X, con Esc o tocando fuera, y te deja donde estabas.
-export function Modal({ title, subtitle, onClose, children, wide = false }) {
-  const dialog = useRef(null);
-  useEffect(() => {
+// `canClose` puede detener el cierre; `sizeKey` cambia cuando cambia el contenido, para ajustar el alto poco a poco.
+// Si `children` es una función, recibe `shut`, que cierra sin volver a preguntar.
+export function Modal({ title, subtitle, onClose, canClose, sizeKey, children, wide = false }) {
+  const dialog = useRef(null), origin = useRef(null), closing = useRef(false), height = useRef(0), sizing = useRef(null), shown = useRef(sizeKey);
+  useLayoutEffect(() => {
     const node = dialog.current;
-    if (node && !node.open) node.showModal?.();
-    return () => { if (node?.open) node.close(); };
+    if (!node) return undefined;
+    if (!node.open) { origin.current = lastTouched(); node.showModal?.(); growFrom(node, origin.current); }
+    height.current = node.offsetHeight;
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { height.current = node.offsetHeight; });
+    watch?.observe(node);
+    const free = () => { node.style.marginTop = ''; node.style.maxHeight = ''; };
+    window.addEventListener('resize', free);
+    return () => { watch?.disconnect(); window.removeEventListener('resize', free); if (node.open) node.close(); };
   }, []);
+  useLayoutEffect(() => {
+    if (shown.current === sizeKey) return;
+    shown.current = sizeKey;
+    const node = dialog.current;
+    sizing.current = resizeFrom(node, height.current, sizing.current);
+  }, [sizeKey]);
+  // Antes de cambiar de contenido se fija la orilla de arriba; en el celular la hoja sigue pegada abajo.
+  const pin = () => { const node = dialog.current; if (!node || window.innerWidth <= 620 || node.style.marginTop) return;
+    const top = node.offsetTop;
+    node.style.maxHeight = `calc(100dvh - ${top + 24}px)`; node.style.marginTop = `${top}px`; };
+  async function shut() {
+    if (closing.current) return;
+    closing.current = true;
+    await shrinkTo(dialog.current, origin.current);
+    onClose();
+  }
+  const ask = () => { if (!canClose || canClose()) shut(); };
   return <dialog ref={dialog} className="ar-modal" data-wide={wide || undefined} aria-labelledby="ar-modal-title"
-    onCancel={event => { event.preventDefault(); onClose(); }}
-    onClick={event => { if (event.target === dialog.current) onClose(); }}>
-    <div className="ar-modal-panel">
+    onCancel={event => { event.preventDefault(); ask(); }}
+    onClick={event => { if (event.target === dialog.current) ask(); }}>
+    <div className="ar-modal-panel" onClickCapture={sizeKey === undefined ? undefined : pin}>
       <header className="ar-modal-head"><div><h2 id="ar-modal-title">{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
-        <button type="button" className="ar-icon-button" aria-label={tr('Cerrar')} onClick={onClose}><X size={18} aria-hidden="true" /></button></header>
-      <div className="ar-modal-body">{children}</div>
+        <button type="button" className="ar-icon-button" aria-label={tr('Cerrar')} onClick={ask}><X size={18} aria-hidden="true" /></button></header>
+      <div className="ar-modal-body">{typeof children === 'function' ? children(shut) : children}</div>
     </div>
   </dialog>;
 }
 
-export function SpaceSettings({ space, busy, onProfile, onClose, onReopen, onDismiss }) {
+// Configuración: lo de la obra que tienes abierta y lo del espacio, cada cosa en su pestaña.
+export function SpaceSettings({ space, project, focus, busy, onIdentity, onProfile, onClose, onReopen, onDismiss }) {
+  const [tab, setTab] = useState(project ? 'work' : 'space');
+  const dirty = useRef(false);
+  // La pregunta va aquí adentro: hay navegadores que no muestran las ventanas del sistema y no dejaban cerrar.
+  const [leaving, setLeaving] = useState(false);
+  const canClose = () => { if (dirty.current) setLeaving(true); return !dirty.current; };
+  const pick = (next, node) => { node.closest('.ar-modal-body').scrollTop = 0; setTab(next); };
   const [image, setImage] = useState(null);
   const open = space.projects.filter(project => !project.closedAt);
   const closed = space.projects.filter(project => project.closedAt);
-  return <Modal title={tr('Ajustes del espacio')} subtitle="Cómo se presenta tu espacio." onClose={onDismiss}>
+  return <Modal title={tr('Configuración')} onClose={onDismiss} canClose={canClose} sizeKey={`${tab}${leaving}`}>{shut => <>
+    {leaving && <div className="ar-leave" role="alertdialog" aria-label={tr('¿Salir sin guardar los cambios de la obra?')}><b>{tr('¿Salir sin guardar los cambios de la obra?')}</b>
+      <div><button type="button" className="ar-secondary" onClick={shut}>{tr('Salir sin guardar')}</button><button type="button" className="ar-primary" autoFocus onClick={() => setLeaving(false)}>{tr('Seguir editando')}</button></div></div>}
+    {project && <div className="ar-tabs" role="tablist" aria-label={tr('Configuración')}>{[['work', project.title], ['space', tr('Tu espacio')]].map(([id, label]) =>
+      <button type="button" key={id} role="tab" id={`ar-tab-${id}`} aria-controls={`ar-panel-${id}`} aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} onClick={event => pick(id, event.currentTarget)}
+        onKeyDown={event => { if (['ArrowLeft', 'ArrowRight'].includes(event.key)) { const next = id === 'work' ? 'space' : 'work'; pick(next, event.currentTarget); document.getElementById(`ar-tab-${next}`)?.focus(); } }}>{label}</button>)}</div>}
+    {project && <div role="tabpanel" id="ar-panel-work" aria-labelledby="ar-tab-work" hidden={tab !== 'work'}>
+      <IdentityForm project={project} busy={busy} focus={focus} onDirty={value => { dirty.current = value; }} onSave={async (changes, cover) => { if (await onIdentity(changes, cover)) await shut(); }} /></div>}
+    <div role={project ? 'tabpanel' : undefined} id="ar-panel-space" aria-labelledby={project ? 'ar-tab-space' : undefined} hidden={tab !== 'space'}>
     <form className="ar-card" onSubmit={async event => {
       event.preventDefault();
       const fields = new FormData(event.currentTarget);
@@ -233,8 +275,8 @@ export function SpaceSettings({ space, busy, onProfile, onClose, onReopen, onDis
         {closed.map(project => <li key={project.id} data-closed="true"><span>{project.title}<small>{tr('Cerrada')} {relativeTime(project.closedAt)}</small></span>
           <button type="button" className="ar-secondary" disabled={busy} onClick={() => onReopen(project)}><RotateCcw size={15} aria-hidden="true" />{tr('Reabrir')}</button></li>)}</ul>
       <p className="ar-muted ar-footnote">{tr('Cerrar una producción la pasa a «Cerradas» con todo su material. Puedes reabrirla cuando quieras.')}</p>
-    </section>
-  </Modal>;
+    </section></div>
+  </>}</Modal>;
 }
 
 export function AccountView({ name, initialsFrom = '', spaces, onSpace, onBack, onDismiss, security, focus = '', onMessage }) {

@@ -5,7 +5,7 @@ import { clockText, dayMonth, dayOfMonth, longDay, shortDay, spanText, weekdayNa
 import { SUBJECT_COLORS, kindOf, subjectByName } from './personalModel.mjs';
 import { dayHours, dayOpening, dayRange, documentTail, freeGaps, gradesView, isExam, needsDetail, slotLanes } from './personalDay.mjs';
 import { subjectStyle } from './PersonalSubjects.jsx';
-import { HomeOpen } from './HomeKit.jsx';
+import { GOLD, HomeOpen, MiniWeek, Tile, Tint } from './HomeKit.jsx';
 import './personalDay.css';
 
 // Mi espacio · Inicio: la frase de arriba (cómo está tu día y qué conviene), la línea del tiempo que pregunta si
@@ -105,61 +105,80 @@ export function DayLine({ day, minute, upright, busy, onAnswer, onTask, onReopen
   </div>;
 }
 
-export function DayCard({ form, onOpen, ...props }) {
+// Tu día en miniatura: tus clases en su hora y dónde vas.
+function MiniDay({ slots, minute, active }) {
+  const range = dayRange(slots, minute), at = value => pct((value - range.from) / (range.to - range.from));
+  return <div className="gd-mini" aria-hidden="true">{slots.map(slot => <i key={slot.key} data-on={slot === active || undefined} style={{ left: at(slot.start), width: pct((slot.end - slot.start) / (range.to - range.from)) }} />)}
+    {range.now != null && <b style={{ left: at(range.now) }} />}</div>;
+}
+const toneOf = subject => (SUBJECT_COLORS[subject?.color] || SUBJECT_COLORS.pizarra).ink;
+
+export function DayCard({ form, tint, onOpen, ...props }) {
+  // Con tarea o clase, la tarjeta lleva el color de la materia; si no hay ninguna, el de tu espacio.
+  const calm = tint || { tone: SUBJECT_COLORS.jade.ink };
   const { day, minute, busy, onAnswer } = props, { slots } = day;
-  if (!slots.length) return <><h2>{tr('Tu día')}</h2><p><b>{tr('Hoy no tienes clases.')}</b></p><button type="button" className="gh-link gh-end" onClick={onOpen}>{tr('Ver tu horario')}</button></>;
-  if (form === 's') {
+  if (!slots.length) return form === 's' ? <Tile {...calm} title={tr('Tu día')} text={tr('Hoy no tienes clases.')} onOpen={onOpen} />
+    : <Tint {...calm}><h2>{tr('Tu día')}</h2><p className="gh-word">{tr('Hoy no tienes clases.')}</p><button type="button" className="gh-link gh-end" onClick={onOpen}>{tr('Ver tu horario')}</button></Tint>;
+  if (form === 's' || form === 'm') {
+    const list = form === 'm' ? <ul className="gh-rows">{slots.map(slot => <li key={slot.key}><time className="gh-chip">{clockText(slot.start)}</time><span><b>{slot.subject.name}</b><small>{slot.state === 'past' ? tr('Ya pasó') : [tr('Hasta las {time}', { time: clockText(slot.end) }), slot.subject.room].filter(Boolean).join(', ')}</small>
+      {slot.question === 'ask' && <button type="button" className="gh-link" disabled={busy} onClick={() => onAnswer(slot.subject, true)}>{tr('Me dejaron tarea')}</button>}</span></li>)}</ul> : null;
     const slot = slots.filter(item => item.question === 'ask').at(-1), next = slots.find(item => item.state === 'next'), now = slots.find(item => item.state === 'now');
-    if (slot) return <><h2>{tr('¿Dejaron tarea?')}</h2><p style={{ ...subjectStyle(slot.subject.color), color: 'var(--subject)', fontSize: 19 }}><b>{slot.subject.name}</b></p><div style={{ ...subjectStyle(slot.subject.color), marginTop: 'auto' }}><YesNo slot={slot} onAnswer={onAnswer} busy={busy} loose /></div></>;
-    if (now) return <><h2>{tr('Ahora')}</h2><div className="gh-big">{clockText(now.end)}</div><p className="gh-end"><b>{now.subject.name}</b><br /><span className="gh-say">{tr('Termina en {time}', { time: spanText(now.end - minute) })}</span></p></>;
-    if (next) return <><h2>{tr('Sigue')}</h2><div className="gh-big">{clockText(next.start)}</div><p className="gh-end"><b>{next.subject.name}</b><br /><span className="gh-say">{[next.subject.room, tr('en {time}', { time: spanText(next.start - minute) })].filter(Boolean).join(', ')}</span></p></>;
-    return <><h2>{tr('Tu día')}</h2><p><b>{tr('Ya terminaste tus clases')}</b></p></>;
+    const mini = active => <MiniDay slots={slots} minute={minute} active={active} />;
+    if (slot) return <Tile tone={toneOf(slot.subject)} title={tr('¿Dejaron tarea?')} text={slot.subject.name} list={list}>{list ? mini(slot) : <YesNo slot={slot} onAnswer={onAnswer} busy={busy} loose />}</Tile>;
+    if (now) return <Tile tone={toneOf(now.subject)} title={tr('Ahora')} text={now.subject.name} list={list} foot={tr('Termina en {time}', { time: spanText(now.end - minute) })}>{mini(now)}</Tile>;
+    if (next) return <Tile tone={toneOf(next.subject)} title={tr('Sigue')} big={clockText(next.start)} say={next.subject.room} list={list} foot={`${next.subject.name}, ${tr('en {time}', { time: spanText(next.start - minute) })}`}>{mini(next)}</Tile>;
+    return <Tile {...calm} title={tr('Tu día')} text={tr('Ya terminaste tus clases')} list={list}>{mini()}</Tile>;
   }
-  return <><h2>{tr('Tu día')}</h2>{form === 'm'
-    ? <ul className="gh-rows">{slots.map(slot => <li key={slot.key}><time>{clockText(slot.start)}</time><span><b>{slot.subject.name}</b><small>{slot.state === 'past' ? tr('Ya pasó') : [tr('Hasta las {time}', { time: clockText(slot.end) }), slot.subject.room].filter(Boolean).join(', ')}</small>
-        {slot.question === 'ask' && <button type="button" className="gh-link" disabled={busy} onClick={() => onAnswer(slot.subject, true)}>{tr('Me dejaron tarea')}</button>}</span></li>)}</ul>
-    : <DayLine {...props} upright={form === 'v'} />}</>;
+  return <><h2>{tr('Tu día')}</h2><DayLine {...props} upright={form === 'v'} /></>;
 }
 export const dayForm = (w, h) => h == null ? w >= 17 ? 'l' : w <= 7 ? 's' : 'm' : w <= 7 || (w < 17 && h < 6) ? h < 11 ? 's' : 'v' : w < 17 ? h >= 12 ? 'v' : 'm' : 'l';
 
-export function WeekCard({ form, week, today, registered, photos, freshId, onTask, onTasks, onCalendar }) {
+export function WeekCard({ form, tint, week, today, registered, photos, freshId, onTask, onTasks, onCalendar }) {
   const style = task => subjectStyle(subjectByName(registered, task.subject)?.color);
   const detail = task => needsDetail(task, photos) ? tr('Falta decir qué era') : task.day < today ? tr('Pendiente de antes') : photos[task.id] ? tr('Con foto') : task.subject || (task.priority === 'high' || task.priority === 'urgent' ? tr('Importante') : '');
   const name = day => day === today ? tr('hoy') : day === today + 1 ? tr('mañana') : shortDay(day);
   const rest = (week.someday > 0 || week.after > 0) && <div className="gd-rest gh-end">
     {week.after > 0 && <button type="button" className="gh-link" onClick={onCalendar}>{week.after === 1 ? tr('1 más adelante') : tr('{n} más adelante', { n: week.after })}</button>}
     {week.someday > 0 && <button type="button" className="gh-link" onClick={onTasks}>{week.someday === 1 ? tr('1 sin fecha') : tr('{n} sin fecha', { n: week.someday })}</button>}</div>;
-  if (form === 's') return <><h2>{tr('Lo que viene')}</h2><button type="button" className="gh-plain" onClick={onTasks}><span className="gh-big">{week.count}</span></button><p className="gh-say">{week.count === 1 ? tr('entrega en 7 días') : tr('entregas en 7 días')}</p>
-    <div className="gd-dots gh-end" aria-hidden="true">{week.days.map(row => <i key={row.day} data-on={row.tasks.length ? '' : undefined} style={row.tasks[0] && style(row.tasks[0])} />)}</div></>;
-  if (form === 'm') return <><h2>{tr('Lo que viene')}</h2>{week.count ? <ul className="gh-rows">{week.days.flatMap(row => row.tasks.map(task => <li key={task.id}><time>{row.day <= today + 1 ? name(row.day) : `${shortDay(row.day)} ${dayOfMonth(row.day)}`}</time><button type="button" className="gh-plain" onClick={() => onTask(task)}><b>{task.title}</b><small>{detail(task)}</small></button></li>))}</ul>
-    : <p className="gh-say">{tr('No tienes entregas esta semana.')}</p>}{rest}</>;
+  // Oscura, para que cada bloque lleve el color de su materia. Con los colores de tu espacio, el bloque usa el del texto.
+  const bright = task => tint ? null : `color-mix(in srgb, ${toneOf(subjectByName(registered, task.subject))} 52%, #fff)`;
+  const list = form !== 'm' ? null : <>{week.count ? <ul className="gh-rows">{week.days.flatMap(row => row.tasks.map(task => <li key={task.id}><time className="gh-chip" style={tint ? undefined : { '--chip': bright(task) }}>{row.day <= today + 1 ? name(row.day) : `${shortDay(row.day)} ${dayOfMonth(row.day)}`}</time><button type="button" className="gh-plain" onClick={() => onTask(task)}><b>{task.title}</b><small>{detail(task)}</small></button></li>))}</ul>
+    : <p>{tr('No tienes entregas esta semana.')}</p>}{rest}</>;
+  if (form === 's' || form === 'm') return <Tile {...(tint || { tone: '#2a2726' })} title={tr('Lo que viene')} big={week.count} say={week.count === 1 ? tr('entrega en 7 días') : tr('entregas en 7 días')} onOpen={onTasks} list={list}>
+    <MiniWeek days={week.days.map(row => ({ key: row.day, now: row.day === today, letter: shortDay(row.day)[0].toUpperCase(), blocks: row.tasks.map(bright) }))} /></Tile>;
   return <><h2>{tr('Lo que viene')}</h2><ul className="gd-week">{week.days.map(row => <li key={row.day} data-none={row.tasks.length ? undefined : ''}>
     <div className="gd-date"><b>{dayOfMonth(row.day)}</b>{name(row.day)}</div>
     <div>{row.tasks.map(task => <button type="button" key={task.id} className="gd-due" data-exam={isExam(task) || undefined} data-half={needsDetail(task, photos) || undefined} data-fresh={task.id === freshId || undefined} style={style(task)} onClick={() => onTask(task)}>{task.title}{detail(task) && <small>{detail(task)}</small>}</button>)}</div></li>)}</ul>{rest}</>;
 }
 
 const gradeNumber = value => Number(value).toLocaleString(locale(), { minimumFractionDigits: 0, maximumFractionDigits: 1 });
-export function GradesCard({ form, registered, tasks, today, onOpen }) {
+export function GradesCard({ form, tint, registered, tasks, today, onOpen }) {
+  const plum = tint || { tone: SUBJECT_COLORS.ciruela.ink };
   const { rows, general, lowest } = useMemo(() => gradesView(registered, tasks, today), [registered, tasks, today]);
-  if (!rows.length) return <><h2>{tr('Cómo vas')}</h2><p className="gh-say">{tr('Cuando pongas tus calificaciones, aquí verás en qué materia conviene poner más tiempo.')}</p><button type="button" className="gh-link gh-end" onClick={onOpen}>{tr('Ver tus materias')}</button></>;
-  if (form === 's') return <><h2>{tr('Cómo vas')}</h2><div className="gh-big">{gradeNumber(general)}</div><p className="gh-say">{tr('promedio general')}</p>{lowest && <p className="gh-end"><b>{lowest.subject.name}: {gradeNumber(lowest.average)}</b><br /><span className="gh-say">{tr('la más baja')}</span></p>}</>;
-  return <><h2>{lowest ? tr('{name} es la que más te necesita', { name: lowest.subject.name }) : rows.every(row => row.part >= 0.9) ? tr('Vas muy bien en todo') : tr('Así vas en cada materia')}</h2><p className="gh-say">{tr('Tu promedio general es {n}.', { n: gradeNumber(general) })}</p>
-    <ul className="gd-avg">{rows.map(row => <li key={row.subject.id} style={{ '--subject': (SUBJECT_COLORS[row.subject.color] || SUBJECT_COLORS.pizarra).ink, '--n': pct(row.part) }}><span>{row.subject.name}</span><i aria-hidden="true" /><b>{gradeNumber(row.average)}</b></li>)}</ul></>;
+  if (!rows.length && form === 's') return <Tile {...plum} title={tr('Cómo vas')} text={tr('Ver tus materias')} onOpen={onOpen} />;
+  if (!rows.length) return <Tint {...plum}><h2>{tr('Cómo vas')}</h2><p className="gh-say">{tr('Cuando pongas tus calificaciones, aquí verás en qué materia conviene poner más tiempo.')}</p><button type="button" className="gh-link gh-end" onClick={onOpen}>{tr('Ver tus materias')}</button></Tint>;
+  const tile = { ...plum, title: tr('Cómo vas'), big: gradeNumber(general), say: tr('promedio general') };
+  if (form === 's') return <Tile {...tile} foot={lowest && `${lowest.subject.name}: ${gradeNumber(lowest.average)}, ${tr('la más baja')}`}>
+    <div className="gd-bars" aria-hidden="true">{rows.slice(0, 8).map(row => <i key={row.subject.id} data-low={row === lowest || undefined} style={{ '--n': pct(row.part) }} />)}</div></Tile>;
+  return <Tile {...tile} foot={lowest ? tr('{name} es la que más te necesita', { name: lowest.subject.name }) : rows.every(row => row.part >= 0.9) ? tr('Vas muy bien en todo') : tr('Así vas en cada materia')}
+    list={<ul className="gd-avg">{rows.map(row => <li key={row.subject.id} data-low={row === lowest || undefined} style={{ '--n': pct(row.part) }}><span>{row.subject.name}</span><i aria-hidden="true" /><b>{gradeNumber(row.average)}</b></li>)}</ul>} />;
 }
 
-export function WritingCard({ form, api, document: doc, tasks, today, minuteOf, onOpen, onNew }) {
+export function WritingCard({ form, tint, api, document: doc, tasks, today, minuteOf, onOpen, onNew }) {
+  const gold = tint || GOLD;
   const [tail, setTail] = useState('');
   useEffect(() => {
-    if (!doc || form === 's') return undefined;
+    if (!doc) return undefined;
     let alive = true;
     api.openDocument(doc.id).then(row => { if (alive) setTail(documentTail(row.content, doc.title)); }).catch(() => { if (alive) setTail(''); });
     return () => { alive = false; };
-  }, [api, doc?.id, doc?.revision, form === 's']);
-  if (!doc) return <><h2>{tr('Escribe algo')}</h2><p className="gh-say">{tr('Apuntes, un ensayo o una guía. Aquí lo retomas donde te quedaste.')}</p><button type="button" className="gh-link gh-end" onClick={onNew}>{tr('Nuevo documento')}</button></>;
+  }, [api, doc?.id, doc?.revision]);
+  if (!doc && form === 's') return <Tile {...gold} title={tr('Escribe algo')} text={tr('Nuevo documento')} onOpen={onNew} />;
+  if (!doc) return <Tint {...gold}><h2>{tr('Escribe algo')}</h2><p className="gh-say">{tr('Apuntes, un ensayo o una guía. Aquí lo retomas donde te quedaste.')}</p><button type="button" className="gh-link gh-end" onClick={onNew}>{tr('Nuevo documento')}</button></Tint>;
   const edited = minuteOf(doc.updated_at), title = doc.title || tr('Sin título');
   const left = edited.day === today ? tr('Lo dejaste hoy a las {time}.', { time: clockText(edited.minute) }) : edited.day === today - 1 ? tr('Lo dejaste ayer.') : tr('Lo dejaste el {day}.', { day: dayMonth(edited.day) });
-  if (form === 's') return <><h2>{tr('Sigue escribiendo')}</h2><button type="button" className="gh-plain" onClick={() => onOpen(doc.id)}><b>{title}</b></button><p className="gh-say gh-end">{left}</p></>;
+  if (form === 's') return <Tile {...gold} title={tr('Sigue escribiendo')}><button type="button" className="gd-leaf" onClick={() => onOpen(doc.id)}><b>{title}</b><span>{tail || left}</span></button></Tile>;
   const task = tasks.find(item => item.document_id === doc.id && !item.done_at && item.day != null);
-  return <><h2>{tr('Te quedaste aquí')}</h2><p className="gh-say">{[task && task.day >= today && tr('Es {when}.', { when: forDay(task.day, today) }), left].filter(Boolean).join(' ')}</p>
-    <button type="button" className="gd-sheet" onClick={() => onOpen(doc.id)}><b>{title}</b><span>{tail || tr('Todavía está en blanco.')}<i aria-hidden="true" /></span></button></>;
+  return <Tint {...gold}><h2>{tr('Te quedaste aquí')}</h2><p className="gh-say">{[task && task.day >= today && tr('Es {when}.', { when: forDay(task.day, today) }), left].filter(Boolean).join(' ')}</p>
+    <button type="button" className="gd-sheet" onClick={() => onOpen(doc.id)}><b>{title}</b><span>{tail || tr('Todavía está en blanco.')}<i aria-hidden="true" /></span></button></Tint>;
 }

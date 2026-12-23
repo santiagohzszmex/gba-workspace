@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BookOpen, Clapperboard, PenTool, Plus, Pencil, X, ArrowLeft } from 'lucide-react';
+import { BookOpen, Clapperboard, Palette, PenTool, Plus, Pencil, X, ArrowLeft } from 'lucide-react';
 import { CommandForm } from './ui';
 import { dateLabel } from './gimgModel';
 import { PRODUCTION_KINDS, productionKind } from './productionKinds.mjs';
@@ -43,14 +43,15 @@ export function NewProduction({ busy, onCreate, onCancel, initialKind = null }) 
   </section>;
 }
 
-function ProductionRow({ project, permissions, command, busy, onRemove, editing, onEdit, onClose }) {
+function ProductionRow({ project, permissions, command, busy, onRemove, onColors, editing, onEdit, onClose }) {
   const canEdit = permissions['project.update'], canRemove = permissions['project.archive'];
   const statuses = { planned: STATUS.planned, active: STATUS.active, closed: STATUS.closed, ...(canRemove ? { archived: STATUS.archived } : {}) };
   return <li className="gw-production-row" data-editing={editing || undefined}>
     <div className="gw-production-summary">
       <div><strong>{project.title}</strong><div className="gw-production-meta"><KindLabel project={project} /><span className="gw-production-status" data-status={project.status}>{STATUS[project.status] || project.status}</span><span>{period(project)}</span></div></div>
       {(canEdit || canRemove) && (editing ? <button type="button" className="gw-production-icon" aria-label={`Cerrar cambios de ${project.title}`} disabled={busy} onClick={onClose}><X size={17} aria-hidden="true" /></button>
-        : <button type="button" disabled={busy} onClick={onEdit}><Pencil size={14} aria-hidden="true" />Editar</button>)}
+        : <span className="gw-production-acts">{canEdit && onColors && ['active', 'planned'].includes(project.status) && <button type="button" disabled={busy} aria-label={`Colores de ${project.title}`} onClick={() => onColors(project)}><Palette size={14} aria-hidden="true" />Colores</button>}
+          <button type="button" disabled={busy} onClick={onEdit}><Pencil size={14} aria-hidden="true" />Editar</button></span>)}
     </div>
     {editing && <div className="gw-production-edit">
       {canEdit && <CommandForm key={project.id + project.revision} initial={project} busy={busy} button="Guardar cambios" fields={{ title: 'Nombre', status: { label: 'Estado', options: statuses }, ...DATE_FIELDS }} onSave={values => command('project.save', { ...values, project_id: project.id }, project.revision)} />}
@@ -59,7 +60,7 @@ function ProductionRow({ project, permissions, command, busy, onRemove, editing,
   </li>;
 }
 
-export default function ProductionsAdmin({ projects, permissions, command, busy, removed = [], onRemove, onRestore }) {
+export default function ProductionsAdmin({ projects, permissions, command, busy, removed = [], onRemove, onColors, onRestore }) {
   const [creating, setCreating] = useState(false), [editingId, setEditingId] = useState(null);
   async function create(values) { await command('project.create', values); setCreating(false); }
   return <div className="gw-productions-admin">
@@ -68,7 +69,7 @@ export default function ProductionsAdmin({ projects, permissions, command, busy,
     {creating && <NewProduction busy={busy} onCreate={create} onCancel={() => setCreating(false)} />}
     {groupProductions(projects).filter(group => group.id === 'current' || group.items.length).map(group => <section key={group.id} className="gw-productions-group" aria-labelledby={`gw-productions-${group.id}`}>
       <h3 id={`gw-productions-${group.id}`}>{group.label} <span>{group.items.length}</span></h3>
-      {group.items.length ? <ul>{group.items.map(project => <ProductionRow key={project.id} project={project} permissions={permissions} command={command} busy={busy} onRemove={onRemove}
+      {group.items.length ? <ul>{group.items.map(project => <ProductionRow key={project.id} project={project} permissions={permissions} command={command} busy={busy} onRemove={onRemove} onColors={onColors}
         editing={editingId === project.id} onEdit={() => setEditingId(project.id)} onClose={() => setEditingId(null)} />)}</ul>
         : <p className="gw-productions-empty">No hay producciones en curso.</p>}
     </section>)}

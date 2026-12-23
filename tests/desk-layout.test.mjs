@@ -76,6 +76,6 @@ ok(hidden.some(item => item.id === 'grades') && !homeToDesk(hidden, few).some(it
 // Los tres espacios lo usan y salir del espacio de artista guarda lo pendiente.
 const read = file => readFileSync(new URL(`../src/workspace/${file}`, import.meta.url), 'utf8');
 for (const file of ['PersonalHome.jsx', 'ArtistProductionHome.jsx', 'ProductionHome.jsx']) ok(/<HomeDesk /.test(read(file)), file);
-ok(/<DeskBoard /.test(read('HomeKit.jsx')) && /if \(!wide\) return <div className="gh-fixed">/.test(read('HomeKit.jsx')), 'en el celular el inicio es fijo');
+ok(/<DeskBoard /.test(read('HomeKit.jsx')) && /if \(!wide\) return <>\{tools && <div className="gw-desk-bar">\{tools\}<\/div>\}<div className="gh-fixed">/.test(read('HomeKit.jsx')), 'en el celular el inicio es fijo');
 ok(/leaving\.set\(storageKey, saving\)/.test(read('ArtistSpace.jsx')) && /await leaving\.get\(storageKey\)/.test(read('ArtistSpace.jsx')), 'un cambio reciente no se pierde al cambiar de espacio');
 console.log(`PASS: ${checks} comprobaciones del inicio como escritorio.`);

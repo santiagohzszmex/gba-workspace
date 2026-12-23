@@ -42,6 +42,56 @@
 .gh-rows b { font-weight: 600; overflow-wrap: anywhere; }
 .gh-rows small { display: block; font-size: 13px; color: var(--mute); }
 
+/* Tarjeta chica o mediana: su color y su gráfica en miniatura. --part es lo que falta o está apagado; --hot, lo que va tarde. */
+.gh-card:is([data-form=s], [data-form=m]) > .gh-in { padding: 0; overflow: hidden; }
+.gh-tile { --faint: color-mix(in srgb, var(--on) 24%, var(--tone)); --half: color-mix(in srgb, var(--on) 55%, var(--tone)); --late: var(--hot);
+  --ink: var(--on); --mute: var(--on); --lit: var(--on); --onlit: var(--tone); --panel: var(--tone); --ground: var(--tone); --line: var(--faint); --rim: var(--half); --soft: color-mix(in srgb, var(--on) 15%, var(--tone));
+  display: flex; flex-direction: column; flex: 1; gap: 8px; min-height: 0; padding: 16px 18px; background: var(--tone); color: var(--on); overflow: hidden; }
+.gw .gh .gh-card .gh-tile :is(h2, .gh-say, p) { color: inherit; }
+.gw .gh .gh-card .gh-tile :is(small, time) { color: var(--mute); }
+.gw .gh .gh-card .gh-tile time[data-late] { color: var(--hot); }
+.gw .gh .gh-card .gh-tile:not(.gh-solid) h2 { flex: none; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gh-fig { display: flex; flex: none; align-items: baseline; gap: 8px; }
+.gh-fig .gh-big { font-size: 42px; }
+.gw.gw-editions .gh-fig > .gh-plain { width: auto; flex: none; }
+.gh-word { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 23px; font-weight: 650; line-height: 1.15; letter-spacing: -.03em; overflow: hidden; overflow-wrap: anywhere; }
+.gh-fig .gh-word + .gh-say { white-space: nowrap; }
+.gh-pic { display: flex; flex: 1 1 0; align-items: flex-end; min-height: 0; overflow: hidden; }
+.gh-pic > * { flex: 1; }
+.gw .gh .gh-card .gh-foot { flex: none; font-size: 14px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gh-mw { display: grid; min-width: 0; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; height: 100%; max-height: 180px; }
+.gh-mw > div { display: flex; flex-direction: column; gap: 3px; min-height: 0; }
+.gh-mw span { display: flex; flex: 1; flex-direction: column-reverse; gap: 2px; min-height: 0; border-radius: 6px; background: color-mix(in srgb, var(--on) 13%, var(--tone)); overflow: hidden; }
+.gh-mw i { flex: 1; max-height: 34px; background: var(--subject, var(--on)); }
+.gw .gh .gh-mw small { color: inherit; font-size: 12px; line-height: 1.2; text-align: center; }
+.gh-mw [data-now] small { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+/* Mediana: el dato y su detalle. */
+.gh-split { gap: 12px; }
+.gh-side { display: flex; flex: none; flex-direction: column; gap: 8px; min-height: 0; }
+.gh-side > .gh-pic { display: none; }
+.gh-detail { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--half) transparent; }
+.gw .gh .gh-card .gh-tile .gh-chip { justify-self: start; padding: 3px 7px; border-radius: 6px; background: var(--chip, var(--on)); color: var(--tone); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.gh-solid { gap: 14px; padding: 20px 22px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--half) transparent; }
+.gh .gw-desk[data-editing] :is(.gh-detail, .gh-solid) { overflow: hidden; }
+.gh-tile .gh-link { text-decoration: underline; text-decoration-color: var(--half); text-underline-offset: 4px; }
+@container wd (min-width: 430px) {
+  .gh-tile.gh-split { display: grid; grid-template: minmax(0, 1fr) / minmax(150px, 34%) minmax(0, 1fr); gap: 0 22px; padding: 20px 22px; }
+  .gh-split > .gh-side > .gh-pic { display: flex; max-height: 150px; margin-top: 6px; }
+  .gw .gh .gh-card .gh-side > .gh-foot { margin-top: auto; white-space: normal; }
+  .gh-split > .gh-side > .gh-pic:last-child { margin-top: auto; }
+  .gh-split .gh-fig { flex-wrap: wrap; gap: 2px 8px; }
+  .gh-split .gh-fig .gh-big { font-size: 56px; }
+  .gh-split > .gh-detail { padding-left: 22px; border-left: 1px solid var(--faint); }
+}
+/* Bajita o ancha: los datos a la izquierda y la gráfica a la derecha. */
+@container wd (min-width: 440px) or (max-height: 130px) {
+  .gh-tile:not(.gh-split, .gh-solid) { display: grid; grid-template: auto auto minmax(0, 1fr) / fit-content(48%) minmax(0, 1fr); gap: 8px 24px; }
+  .gh-tile > :is(h2, .gh-fig, .gh-foot) { grid-column: 1; }
+  .gh-tile > .gh-foot { grid-row: 3; align-self: end; }
+  .gh-tile > .gh-pic { grid-column: 2; grid-row: 1 / -1; }
+}
+@container wd (max-height: 130px) { .gh-tile { padding: 12px 16px; gap: 4px 16px; } .gh-tile > .gh-foot { display: none; } .gh-fig .gh-big { font-size: 34px; } .gh-word { font-size: 19px; } }
+
 /* En computadora: escritorio libre. En el celular: fijo, los chicos de dos en dos. */
 .gh .gw-desk { --desk-accent: var(--lit); gap: 10px; }
 .gh .gw-desk-body { overflow: hidden; border-radius: 14px; }
@@ -51,11 +101,12 @@
 .gw .gh .gw-desk-bar .gw-desk-done, .gw .gh .gw-desk-bar .gw-desk-done:hover:not(:disabled) { color: var(--onlit); }
 /* Al medir no hay animación: si no, se mediría a medio camino. */
 .gh .gw-desk-board[data-measure] .gw-desk-widget { height: auto !important; transition: none !important; }
-.gw .gh .gw-desk-board[data-measure] .gh-card { container-type: normal; flex: none; }
+.gw .gh .gw-desk-board[data-measure] .gh-card { container-type: inline-size; flex: none; }
+.gh .gw-desk-board[data-measure] .gh-detail { overflow: visible; }
 .gh .gw-desk-board[data-measure] .gh-in { height: auto; }
 .gh-fixed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.gh-fixed > .gh-card { grid-column: span 2; }
-.gh-fixed > .gh-card[data-form=s] { grid-column: span 1; min-height: 166px; }
+.gh-fixed > .gh-card { grid-column: span 2; container: wd / inline-size; }
+.gh-fixed > .gh-card[data-form=s] { grid-column: span 1; height: 190px; }
 
 @media (max-width: 760px) {
   .gh { padding-top: 24px; padding-bottom: 130px; }

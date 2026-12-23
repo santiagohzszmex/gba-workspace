@@ -1,0 +1,21 @@
+/* Grana · Aviso único: abajo y al centro en todos los espacios. */
+.gw-save-notice { position: fixed; inset: auto auto calc(22px + var(--notice-lift, 0px) + env(safe-area-inset-bottom)) 50%; z-index: 120; display: flex; align-items: center; gap: 14px;
+  width: max-content; max-width: min(520px, calc(100vw - 32px)); height: auto; margin: 0; padding: 11px 16px; overflow: visible; border: 0; border-radius: 12px; background: #27242a; color: #fff;
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, .45); opacity: 0; transform: translate(-50%, 12px); pointer-events: none; }
+.gw-save-notice[data-empty] { display: none; }
+.gw-save-notice[data-show] { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.gw .gw-save-notice p { margin: 0; color: #fff; font-size: 14px; line-height: 1.45; font-weight: 500; overflow-wrap: anywhere; }
+.gw.gw .gw-save-notice button { flex: none; display: grid; place-items: center; min-width: 32px; min-height: 32px; margin: -5px -8px -5px 0; padding: 0 8px; border: 0; border-radius: 7px; background: none; color: #ffb3c1; font-size: 14px; font-weight: 650; }
+.gw.gw .gw-save-notice button:hover { background: rgba(255, 255, 255, .12); }
+.gw.gw .gw-save-notice button:focus-visible { outline: 2px solid #ffb3c1; outline-offset: 1px; }
+@media (prefers-reduced-motion: no-preference) {
+  .gw-save-notice { transition: opacity 180ms ease-out, transform 220ms cubic-bezier(.2, .8, .2, 1); }
+  .gw-save-notice[data-show] { animation: gw-notice-in 220ms cubic-bezier(.2, .8, .2, 1); }
+}
+@keyframes gw-notice-in { from { opacity: 0; transform: translate(-50%, 12px); } }
+/* Con una ventana abierta se levanta para no tapar sus botones. */
+.gw:has(dialog[open]) { --notice-lift: 64px; }
+/* En el celular se levanta donde abajo hay un botón fijo. */
+@media (max-width: 760px) {
+  .gw-personal-space[data-home], .gw-artist, .gw:has(.gw-opal-save-orb) { --notice-lift: 64px; }
+}

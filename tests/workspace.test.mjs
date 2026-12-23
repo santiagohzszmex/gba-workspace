@@ -25,6 +25,10 @@ import {applyPersonalSpace, runPersonalSpaceAcceptance} from './workspace-person
 import {applyAppAccess, runAppAccessAcceptance} from './gba-app-access.test.mjs';
 import {applyArtistSpaces, runArtistSpacesAcceptance} from './workspace-artist-spaces.test.mjs';
 import {applyPersonalDesk, runPersonalDeskAcceptance} from './workspace-personal-desk.test.mjs';
+import {applyProductionPalette, runProductionPaletteAcceptance} from './workspace-production-palette.test.mjs';
+import {applyPersonalPalette, runPersonalPaletteAcceptance} from './workspace-personal-palette.test.mjs';
+import {mandateText} from '../src/workspace/people/model.js';
+import {runNotificationsReadAllAcceptance} from './workspace-notifications-read-all.test.mjs';
 import { runConnectorAcceptance } from './workspace-connector.test.mjs';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 const db = new PGlite({ extensions: { pgcrypto } });
@@ -315,8 +319,13 @@ await denied(people('delegate',{delegateId:id(13),scopeType:'project',projectId:
 const mandate=await people('delegate',{delegateId:id(13),scopeType:'project',projectId:peopleEdition.id,permissionKeys:['content.comment'],expiresAt:shorter,brief:'Puede comentar los trabajos de esta edición para apoyar la investigación; no puede aprobar entregas.'});
 await actor(13);eq(await scalar("select workspace_private.allowed('content.comment',$1,$2,$3)",[unit,peopleEdition.id,researchArea.id]),true);
 await actor(2);await people('revoke',{delegationId:mandate.id,reason:'Fin de la revisión de prueba'});await actor(13);eq(await scalar("select workspace_private.allowed('content.comment',$1,$2,$3)",[unit,peopleEdition.id,researchArea.id]),false);
+// Definir permisos desde la app: mandato escrito solo, sin motivo a mano, y la selección nueva sustituye a la anterior.
+await actor(2);const autoMandate=keys=>people('delegate',{delegateId:id(13),scopeType:'project',projectId:peopleEdition.id,permissionKeys:keys,expiresAt:shorter,brief:mandateText({name:'Integrante',keys,scope:'la producción',until:'fecha',reason:''})});
+const firstPick=await autoMandate(['content.comment']),secondPick=await autoMandate(['task.create']);await people('revoke',{delegationId:firstPick.id,reason:'Sustituida por la selección de permisos más reciente',replaced:true});
+eq(await admin('select id from public.workspace_delegations where delegate_user_id=$1 and revoked_at is null and expires_at>now()',[id(13)]).then(r=>(r.rows||[r]).map(x=>x.id??x)),[secondPick.id]);
+await actor(2);await people('revoke',{delegationId:secondPick.id,reason:'Fin de la prueba de permisos'});
 await actor(2);await people('remove',{grantId:coupled.id,reason:'Fin del cargo de prueba'});await actor(13);eq((await db.query('select id from public.workspace_projects where id=$1',[peopleEdition.id])).rows.length,0);
-await admin('select 1');eq((await db.query('select revoked_at is not null as revoked from public.workspace_access_grants where id=$1',[coupled.id])).rows[0].revoked,true);eq(await scalar('select count(*)::integer from workspace_private.written_briefs'),3); // two earlier mandates plus this immutable one
+await admin('select 1');eq((await db.query('select revoked_at is not null as revoked from public.workspace_access_grants where id=$1',[coupled.id])).rows[0].revoked,true);eq(await scalar('select count(*)::integer from workspace_private.written_briefs'),5); // two earlier mandates, this immutable one and the two written by the permissions window
 await actor(2);await people('membership',{userId:id(13),status:'suspended',reason:'Suspensión de prueba'});await denied(people('assign',{userId:id(13),cargoKey:'contributor',projectId:peopleEdition.id,functionKey:'research'}),/activo|activa/);
 await people('membership',{userId:id(13),status:'active',expiresAt:new Date(Date.now()+86400000).toISOString(),reason:'Reactivación de prueba'});
 await people('assign',{userId:id(13),cargoKey:'contributor',projectId:peopleEdition.id,functionKey:'photography',expiresAt:shorter});
@@ -400,6 +409,11 @@ await applyArtistSpaces(db);
 checks += await runArtistSpacesAcceptance(db, { id, session });
 await applyPersonalDesk(db);
 checks += await runPersonalDeskAcceptance(db, { id, session });
+await applyPersonalPalette(db);
+checks += await runPersonalPaletteAcceptance(db, { id, session });
+await applyProductionPalette(db);
+checks += await runProductionPaletteAcceptance(db);
+checks += await runNotificationsReadAllAcceptance(db, { id, session });
 const authUi=await runWorkspaceAuthAcceptance();
 if(process.env.WORKSPACE_SCHEMA_PROOF){await db.exec('reset role');fs.writeFileSync(process.env.WORKSPACE_SCHEMA_PROOF,JSON.stringify({sourceCommit:process.env.GITHUB_SHA,assertions:checks,authUi,evidence:(await db.query(CUARZO_SCHEMA_QUERY)).rows[0].evidence}));}
 console.log(`PASS: ${checks} Workspace assertions: direct API denial, scopes, full editorial cycle, suspension, delegation expiry, immutable versions, self approval, licenses, recovery and session revocation.`);

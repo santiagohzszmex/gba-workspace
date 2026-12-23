@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
-import { ArrowRight, Plus, Send } from 'lucide-react';
+import SaveNotice from './SaveNotice';
+import { ArrowRight, Palette, Plus, Send } from 'lucide-react';
 import { calendarDay } from './calendarModel.mjs';
 import { EDITION_SECTIONS, SECTION_GUIDE } from './homeModel.mjs';
 import { nextStep } from './documentModel';
 import { initials } from './artistModel.mjs';
 import { STAGES, dueDay, studioOpening, studioPeople, studioPieces, studioRelease, submittedAt, toRemind } from './studioDay.mjs';
-import { dayMonth, longDay, nearDay } from './homeDates.mjs';
+import { dayMonth, longDay, nearDay, shortDay } from './homeDates.mjs';
 import { countWord, tr } from './i18n.mjs';
 import { arrangeDesk, keepHidden } from './deskLayout.mjs';
-import HomeDesk, { HomeOpen } from './HomeKit.jsx';
+import HomeDesk, { GOLD, HomeOpen, MiniWeek, Tile } from './HomeKit.jsx';
+import { SUBJECT_COLORS } from './personalModel.mjs';
 import './studioDay.css';
 
 // Inicio de cada producción de estudio: una frase dice qué te espera y el tablero enseña dónde va cada pieza y quién la tiene.
@@ -30,24 +32,28 @@ function pieceText({ task, stage, turn, late, waited, over, due }, today) {
   return due == null ? tr('Sin fecha') : tr('Para {day}', { day: nearDay(due, today) });
 }
 
+// El color de cada tarjeta cuando es chica: los pigmentos de Grana.
+const TONES = { board: SUBJECT_COLORS.carmin.ink, people: SUBJECT_COLORS.anil.ink, release: SUBJECT_COLORS.jade.ink, late: SUBJECT_COLORS.tierra.ink };
+const Blocks = ({ person }) => ['review', 'late', 'doing'].flatMap(kind => Array.from({ length: Math.min(6, person[kind]) }, (_, index) => <i key={kind + index} data-k={kind} />));
+
 const Face = ({ name, me }) => <span className="gs-av" aria-hidden="true">{me ? tr('TÚ') : initials(name)}</span>;
 
-function BoardCard({ form, pieces, person, today, actorId, onOpen }) {
+function BoardCard({ form, tint, pieces, person, today, actorId, onOpen }) {
   const [filter, setFilter] = useState('all'), [all, setAll] = useState(false);
   const mine = pieces.filter(piece => piece.turn), late = pieces.filter(piece => piece.late), reviews = mine.filter(piece => piece.turn === 'review');
   const heading = reviews.length && reviews.length === mine.length ? tr('Te toca revisar') : tr('Te toca');
-  if (form === 's') return <>
-    <h2>{heading}</h2><div className="gh-big">{mine.length}</div>
-    <p className="gh-say">{pieces.length === 1 ? tr('de 1 pieza') : tr('de {n} piezas', { n: pieces.length })}</p>
-    {late.length > 0 && <p className="gh-end gs-late"><b>{late.length === 1 ? tr('1 va tarde') : tr('{n} van tarde', { n: late.length })}</b></p>}
-  </>;
+  // Cada renglón es una pieza: qué tan lleno está dice en qué etapa va.
+  const tile = { ...(tint || { tone: TONES.board }), title: heading, big: mine.length, say: pieces.length === 1 ? tr('de 1 pieza') : tr('de {n} piezas', { n: pieces.length }),
+    foot: late.length > 0 && (late.length === 1 ? tr('1 va tarde') : tr('{n} van tarde', { n: late.length })) };
+  if (form === 's') return <Tile {...tile}>
+    <div className="gs-lines" aria-hidden="true">{pieces.slice(0, 9).map(piece => <i key={piece.task.id} data-k={piece.late ? 'late' : piece.turn ? 'mine' : undefined} style={{ '--n': `${(piece.stage + 1) * 20}%` }} />)}</div></Tile>;
   if (form === 'm') {
-    const list = mine.length ? mine : pieces.filter(piece => piece.stage < 4);
-    return <><h2>{mine.length ? heading : tr('Dónde va cada pieza')}</h2>
-      {list.length ? <ul className="gs-list">{list.slice(0, 8).map(piece => <li key={piece.task.id}><button type="button" className="gs-item" onClick={() => onOpen(piece)}>
+    // Todas las que siguen en camino, las tuyas primero.
+    const list = pieces.filter(piece => piece.stage < 4 || piece.turn);
+    return <Tile {...tile} list={list.length ? <ul className="gs-list">{list.slice(0, 12).map(piece => <li key={piece.task.id}><button type="button" className="gs-item" onClick={() => onOpen(piece)}>
         <span><b>{titleOf(piece.task)}</b><small>{tr(STAGES[piece.stage])}</small></span><time data-late={piece.late || undefined}>{pieceText(piece, today)}</time>
-      </button></li>)}</ul> : <p className="gh-say">{tr('Todo está publicado.')}</p>}
-    </>;
+        <span className="gs-steps" data-tone={piece.late ? 'late' : piece.turn ? 'mine' : undefined} aria-hidden="true">{STAGES.map((name, index) => <i key={name} data-on={index <= piece.stage || undefined} />)}</span>
+      </button></li>)}</ul> : <p>{tr('Todo está publicado.')}</p>} />;
   }
   const picked = piece => filter === 'mine' ? piece.turn : filter === 'late' ? piece.late : true;
   const filters = [['all', tr('Todas')], mine.length && ['mine', tr('Me tocan, {n}', { n: mine.length })], late.length && ['late', tr('Van tarde, {n}', { n: late.length })]].filter(Boolean);
@@ -76,49 +82,46 @@ function loadText(person) {
   const parts = [person.review && tr('{n} por revisar', { n: person.review }), person.late && (person.late === 1 ? tr('1 va tarde') : tr('{n} van tarde', { n: person.late })), person.doing && tr('{n} en proceso', { n: person.doing })].filter(Boolean);
   return parts.length ? parts.join(', ') : person.me ? tr('Nada por ahora') : tr('Ya entregó todo: puede tomar algo más');
 }
-function PeopleCard({ form, people, onSection, canTeam }) {
+function PeopleCard({ form, tint, people, onSection, canTeam }) {
   const name = person => person.me ? tr('Tú') : person.name;
   if (form === 's') {
     const top = people.reduce((best, person) => person.total > (best?.total || 0) ? person : best, null), free = people.find(person => !person.me && !person.total);
-    return <><h2>{tr('Quién tiene más')}</h2><div className="gh-big">{top ? name(top) : '0'}</div><p className="gh-say">{top ? loadText(top) : tr('Nadie tiene pendientes')}</p>
-      {free && <p className="gh-end"><b>{tr('{name} está libre', { name: free.name })}</b></p>}</>;
+    return <Tile {...(tint || { tone: TONES.people })} title={tr('Quién tiene más')} text={top ? name(top) : tr('Nadie tiene pendientes')} say={top && loadText(top)} foot={free && tr('{name} está libre', { name: free.name })}>
+      <div className="gs-mini" aria-hidden="true">{people.filter(person => person.total).slice(0, 8).map(person => <div key={person.id}><Face name={person.name} me={person.me} /><Blocks person={person} /></div>)}</div></Tile>;
   }
-  return <><h2>{tr('Quién tiene qué ahora')}</h2>
-    <ul className="gs-ppl">{people.slice(0, 7).map(person => <li key={person.id}><Face name={person.name} me={person.me} /><b>{name(person)}</b>
-      <div className="gs-load">{['review', 'late', 'doing'].flatMap(kind => Array.from({ length: Math.min(6, person[kind]) }, (_, index) => <i key={kind + index} data-k={kind} />))}<span>{loadText(person)}</span></div></li>)}</ul>
-    {canTeam && people.length > 7 && <button type="button" className="gh-link gh-end" onClick={() => onSection('team')}>{tr('Ver a todo el equipo')}</button>}
-  </>;
+  const free = people.find(person => !person.me && !person.total), total = people.reduce((sum, person) => sum + person.total, 0);
+  return <Tile {...(tint || { tone: TONES.people })} title={tr('Quién tiene qué ahora')} big={total} say={total === 1 ? tr('pendiente') : tr('pendientes')} foot={free && tr('{name} está libre', { name: free.name })} list={<><ul className="gs-ppl">{people.slice(0, 7).map(person => <li key={person.id}><Face name={person.name} me={person.me} /><b>{name(person)}</b>
+      <div className="gs-load"><Blocks person={person} /><span>{loadText(person)}</span></div></li>)}</ul>
+    {canTeam && people.length > 7 && <button type="button" className="gh-link gh-end" onClick={() => onSection('team')}>{tr('Ver a todo el equipo')}</button>}</>} />;
 }
 
-function ReleaseCard({ form, project, release }) {
+function ReleaseCard({ form, tint, project, release }) {
   const { day, days, today, event, total, published, top } = release;
   const tally = tr('{n} de {total} publicadas', { n: published, total });
-  if (form === 's') return <><h2>{days < 0 ? tr('Debía salir') : tr('Sale en')}</h2><div className="gh-big">{Math.abs(days)}</div>
-    <p className="gh-say">{days < 0 ? tr('días atrás, {date}', { date: nearDay(day, today) }) : days === 1 ? tr('día, {date}', { date: nearDay(day, today) }) : tr('días, {date}', { date: nearDay(day, today) })}</p>
-    {total > 0 && <p className="gh-end"><b>{tally}</b></p>}</>;
-  const name = event || project.title;
-  const title = event ? days < 0 ? tr('{name} era el {day}', { name, day: dayMonth(day) }) : !days ? tr('{name} es hoy', { name }) : days === 1 ? tr('{name} es mañana', { name }) : tr('{name} es en {n} días', { name, n: days })
-    : days < 0 ? tr('{name} debía salir el {day}', { name, day: dayMonth(day) }) : !days ? tr('{name} sale hoy', { name }) : days === 1 ? tr('{name} sale mañana', { name }) : tr('{name} sale en {n} días', { name, n: days });
+  // Un trazo por día; si falta mucho, uno por semana.
+  const step = days > 45 ? 7 : 1, bars = days > 0 ? Math.ceil(days / step) + 1 : 0;
+  const calendar = bars > 0 && <div className="gs-cal" aria-hidden="true">{Array.from({ length: bars }, (_, index) => <i key={index} data-k={!index ? 'today' : index === bars - 1 ? 'goal' : undefined} />)}</div>;
+  const date = nearDay(day, today), foot = total > 0 && tally;
+  const tile = !days ? { ...(tint || { tone: TONES.release }), title: longDay(day), text: event ? tr('{name} es hoy', { name: event }) : tr('{name} sale hoy', { name: project.title }), foot }
+    : { ...(tint || { tone: days < 0 ? TONES.late : TONES.release }), title: event || (days < 0 ? tr('Debía salir') : tr('Sale en')), big: Math.abs(days),
+      say: days < 0 ? tr('días atrás, {date}', { date }) : days === 1 ? tr('día, {date}', { date }) : tr('días, {date}', { date }), foot };
+  if (form === 's') return <Tile {...tile}>{calendar}</Tile>;
   const text = !total ? tr('Todavía no hay piezas.') : published === total ? tr('Todo está publicado.') : [
     !published ? tr('Todavía no hay piezas publicadas.') : published === 1 ? tr('Una de {total} ya está publicada.', { total }) : tr('{n} de {total} ya están publicadas.', { n: published, total }),
     top?.stage === 3 ? top.task.final_approved_by ? tr('La más avanzada ya está aprobada: falta publicarla.') : top.turn === 'review' ? tr('La más avanzada sólo necesita tu aprobación final.') : tr('La más avanzada sólo espera la aprobación final.')
       : top?.stage === 2 ? tr('La más avanzada está en QA.') : top?.stage === 1 ? tr('La más avanzada está en revisión de su área.') : null].filter(Boolean).join(' ');
-  // Un trazo por día; si falta mucho, uno por semana.
-  const step = days > 45 ? 7 : 1, bars = days > 0 ? Math.ceil(days / step) + 1 : 0;
-  return <><h2>{title}</h2><p className="gh-say">{text}</p>
-    {bars > 0 && <div className="gs-time"><div className="gs-cal" aria-hidden="true">{Array.from({ length: bars }, (_, index) => <i key={index} data-k={!index ? 'today' : index === bars - 1 ? 'goal' : undefined} />)}</div>
-      <div className="gs-ends"><span>{tr('hoy')}, {nearDay(today, today - 2)}</span><span>{longDay(day).replace(',', '')}</span></div></div>}
-  </>;
+  return <Tile {...tile} list={<div className="gs-when-out"><p>{text}</p>
+    {bars > 0 && <div className="gs-time">{calendar}
+      <div className="gs-ends"><span>{tr('hoy')}, {nearDay(today, today - 2)}</span><span>{longDay(day).replace(',', '')}</span></div></div>}</div>} />;
 }
 
-function UpcomingCard({ form, rows, today, area, actorId, onOpen, onCalendar }) {
-  if (!rows.length) return <><h2>{tr('Lo que viene')}</h2><p className="gh-say">{tr('No hay entregas de hoy en adelante.')}</p></>;
-  if (form === 's') return <><h2>{tr('Lo que viene')}</h2><div className="gh-big">{nearDay(dueDay(rows[0]), today)}</div><p className="gh-end"><b>{titleOf(rows[0])}</b></p></>;
-  return <><h2>{tr('Lo que viene')}</h2>
-    <ul className="gs-list">{rows.slice(0, 6).map(task => <li key={task.id}><button type="button" className="gs-item" onClick={() => onOpen(task)}>
-      <span><b>{titleOf(task)}</b><small>{[task.responsible_id === actorId && tr('Tuya'), area(task)].filter(Boolean).join(', ')}</small></span><time>{nearDay(dueDay(task), today)}</time></button></li>)}</ul>
-    {onCalendar && <button type="button" className="gh-link gh-end" onClick={onCalendar}>{tr('Ver el calendario')}</button>}
-  </>;
+function UpcomingCard({ form, tint, rows, today, area, actorId, onOpen, onCalendar }) {
+  const tile = { ...(tint || GOLD), title: tr('Lo que viene'), text: rows.length ? nearDay(dueDay(rows[0]), today) : tr('No hay entregas de hoy en adelante.') };
+  const week = <MiniWeek days={Array.from({ length: 7 }, (_, index) => ({ key: index, now: !index, letter: shortDay(today + index)[0].toUpperCase(), blocks: rows.filter(task => dueDay(task) === today + index).map(() => null) }))} />;
+  if (form === 's' || !rows.length) return <Tile {...tile} foot={rows[0] && titleOf(rows[0])}>{week}</Tile>;
+  return <Tile {...tile} list={<><ul className="gs-list">{rows.slice(0, 6).map(task => <li key={task.id}><button type="button" className="gs-item" onClick={() => onOpen(task)}>
+      <span><b>{titleOf(task)}</b><small>{[task.responsible_id === actorId && tr('Tuya'), area(task)].filter(Boolean).join(', ')}</small></span><time className="gs-when">{nearDay(dueDay(task), today)}</time></button></li>)}</ul>
+    {onCalendar && <button type="button" className="gh-link gh-end" onClick={onCalendar}>{tr('Ver el calendario')}</button>}</>}>{week}</Tile>;
 }
 
 // La frase, su explicación y el botón principal.
@@ -174,7 +177,7 @@ function StudioOpen({ project, data, opening, actorId, today, now, person, recom
       <div className="gh-acts"><button type="submit" className="gh-btn" disabled={sending || !text.trim() || !targets.length}><Send size={15} aria-hidden="true" />{sending ? tr('Enviando…') : tr('Enviar')}</button>
         <button type="button" className="gh-btn" data-alt disabled={sending} onClick={() => setWriting(false)}>{tr('Cancelar')}</button></div>
     </form>}
-    <p className="gs-done" role="status" hidden={!note}>{note}</p>
+    <SaveNotice message={note} onDismiss={() => setNote('')} />
   </HomeOpen>;
 }
 
@@ -198,7 +201,7 @@ function useStudioLayout(actorId) {
   }];
 }
 
-export default function ProductionHome({ project, data, actorId, sections, recommended, onSection, onPick, onRemind, now = new Date() }) {
+export default function ProductionHome({ project, data, actorId, sections, recommended, onSection, onPick, onRemind, look, onColors, now = new Date() }) {
   const has = id => sections.includes(id), today = calendarDay(now), coordinates = has('team') || has('assignments');
   const person = id => (data.members || []).find(member => member.user_id === id)?.display_name;
   const area = task => (data.areas || []).find(item => item.id === task.area_id)?.name;
@@ -211,15 +214,15 @@ export default function ProductionHome({ project, data, actorId, sections, recom
   const available = Object.keys(STUDIO_DESK).filter(id => id === 'board' ? pieces.length > 0 : id === 'people' ? people.length > 1 : id === 'release' ? Boolean(release) : true);
   const start = Object.keys(STUDIO_DESK).filter(id => id !== 'upcoming' || !available.includes('people') || !available.includes('release')).map(id => ({ id }));
   const widgets = {
-    board: { forms: ['s', 'm', 'l'], narrow: 'l', render: form => <BoardCard form={form} pieces={pieces} person={person} today={today} actorId={actorId} onOpen={open} /> },
-    people: { render: form => <PeopleCard form={form} people={people} canTeam={has('team')} onSection={onSection} /> },
-    release: { render: form => <ReleaseCard form={form} project={project} release={release} /> },
-    upcoming: { optional: !start.some(item => item.id === 'upcoming'), render: form => <UpcomingCard form={form} rows={soon} today={today} area={area} actorId={actorId} onOpen={task => onPick(task)} onCalendar={has('calendar') ? () => onSection('calendar') : null} /> }
+    board: { forms: ['s', 'm', 'l'], narrow: 'l', render: form => <BoardCard form={form} tint={look?.tints.board} pieces={pieces} person={person} today={today} actorId={actorId} onOpen={open} /> },
+    people: { render: form => <PeopleCard form={form} tint={look?.tints.people} people={people} canTeam={has('team')} onSection={onSection} /> },
+    release: { render: form => <ReleaseCard form={form} tint={look?.tints.release} project={project} release={release} /> },
+    upcoming: { optional: !start.some(item => item.id === 'upcoming'), render: form => <UpcomingCard form={form} tint={look?.tints.upcoming} rows={soon} today={today} area={area} actorId={actorId} onOpen={task => onPick(task)} onCalendar={has('calendar') ? () => onSection('calendar') : null} /> }
   };
   const guide = sections.filter(id => id !== 'home');
-  return <div className="gh gs">
+  return <div className="gh gs" data-look={look?.mode} style={look?.home}>
     <StudioOpen project={project} data={data} opening={opening} actorId={actorId} today={today} now={now} person={person} recommended={recommended} canCreate={has('assignments')} onPick={onPick} onSection={onSection} onRemind={onRemind} />
-    <HomeDesk widgets={widgets} rules={STUDIO_DESK} available={available} natural={!layout} layout={arrangeDesk(layout, STUDIO_DESK, available, start)}
+    <HomeDesk tools={onColors && <button type="button" className="gw-desk-customize" onClick={onColors}><Palette size={15} aria-hidden="true" />{tr('Colores de la producción')}</button>} widgets={widgets} rules={STUDIO_DESK} available={available} natural={!layout} layout={arrangeDesk(layout, STUDIO_DESK, available, start)}
       onChange={next => saveLayout(keepHidden(next, layout, available, start))} onReset={() => saveLayout(null)} />
     {guide.length > 0 && <details className="gs-guide" open={!pieces.length}>
       <summary>{tr('¿Dónde está cada cosa?')}</summary>

@@ -1,0 +1,37 @@
+/* Grana · Los colores de Mi espacio en todas sus pestañas. Las variables llegan de personalLook.mjs; sin colores elegidos
+   no hay [data-look] y todo se ve como siempre. Las materias conservan su color. */
+.gw .gw-main > .gw-personal-space[data-look]:not([data-home], [data-docs]) { max-width: none; min-height: calc(100dvh - 112px); margin: 0 calc(-1 * var(--gw-bleed-r, 0px)) -24px calc(-1 * var(--gw-bleed-l, 0px)); width: auto;
+  padding: 1px max(var(--gw-edge-r, 24px), calc((100% - 1132px) / 2)) 72px max(var(--gw-edge-l, 24px), calc((100% - 1132px) / 2)); background: var(--ground); }
+.gw-personal-space[data-look] { --edu-late: #a03527; --late: #a8480f; --edu-warn: #80541b; --edu-off: var(--rim); --edu-muted-2: var(--mute); --weekend: var(--soft); color: var(--ink); }
+.gw-personal-space[data-look] :is(.gh, .pc) { --ground: inherit; --panel: inherit; --ink: inherit; --mute: inherit; --line: inherit; --soft: inherit; --lit: inherit; --onlit: inherit; --edge: inherit; --rim: inherit; --late: inherit; }
+@media (prefers-reduced-motion: no-preference) { .gw .gw-main > .gw-personal-space, .gw-personal-space .gh, .gw-docs { transition: background-color 260ms ease-out; } }
+
+/* En papel blanco: la hoja donde se escribe, lo que lleva texto oscuro fijo y las ventanas. */
+.gw-personal-space[data-look] :is(dialog, .gw-personal-document) { --edu-ink: #2a2726; --edu-muted: #6b6664; --edu-line: #e4e1dd; --edu-blue: var(--paper-lit); --edu-soft: #f1efec; --edu-panel: #fff; --edu-on: #fff; --edu-tint: #f1efec; --edu-rim: #cfcbc7;
+  --ink: #2a2726; --mute: #6b6664; --line: #dfddda; --soft: #f1efec; --lit: var(--paper-lit); --onlit: #fff; --panel: #fff; --edge: #e4e1dd; --rim: #cfcbc7; color: #2a2726; }
+.gw .gw-personal-space[data-look] .gh .gd-sheet :is(b, span) { color: #2a2726; }
+.gw.gw-editions .gw-personal-space[data-look] .gd-note { background: var(--lit); color: var(--onlit); }
+.gw.gw-editions .gw-personal-space[data-look] .gd-note[data-soft] { background: var(--panel); color: var(--ink); }
+.gw-personal-space[data-look] .gd-week > li[data-none] .gd-date b { color: var(--mute); }
+.gw .gw-personal-space[data-look] .gw-ps-week-day button { color: #2a2726; }
+.gw .gw-personal-space[data-look] .gw-ps-week-day button span { color: #55504d; }
+.gw .gw-personal-space[data-look] .gw-ps-priority label > span { background: var(--priority-fill); }
+.gw .gw-personal-space[data-look] :is(.gw-ps-quick, .gw-ps-search):focus-within { border-color: var(--lit); }
+
+/* Fondo oscuro: el color de la materia se aclara donde va suelto, para que se lea. */
+.gw-personal-space[data-look=dark] { --edu-late: #ffb3a3; --edu-warn: #f3cd8b; --late: #ffb3a3; --weekend: color-mix(in srgb, var(--panel) 60%, var(--ground)); color-scheme: dark; }
+.gw-personal-space[data-look=dark] :is(dialog, .gw-personal-document) { --edu-late: #a03527; color-scheme: light; }
+.gw .gw-personal-space[data-look=dark] :is(.gw-ps-task-subject, .gw-ps-subject-top h3, .gw-ps-setup-times strong) { color: color-mix(in srgb, var(--subject, var(--mute)) 40%, #fff); }
+.gw-personal-space[data-look=dark] :is(.pc-lessons i, .pc-progress i[data-done], .gw-ps-task-subject i, .gw-ps-chips button i, .gw-docs-side li i) { background: color-mix(in srgb, var(--subject, #8792a3) 55%, #fff); }
+.gw-personal-space[data-look=dark] .pc-progress i:not([data-done]) { background: var(--soft); }
+.gw-personal-space[data-look=dark] :is(.pc-classes span, .gw-ps-subject-cards > li, .gw-ps-setup-times li) { border-color: color-mix(in srgb, var(--subject) 55%, #fff); }
+.gw-personal-space[data-look=dark] .gw-ps-subject-cards > li { border-color: var(--edu-line); border-top-color: color-mix(in srgb, var(--subject) 55%, #fff); }
+.gw-personal-space[data-look=dark] .gw-ps-task[data-done=true] .gw-ps-check { color: #9bd3b5; }
+
+/* En los ajustes */
+.gw-colors .ar-look span:nth-child(3n+1):last-child { grid-column: span 3; }
+.gw-colors .ar-look span:nth-child(3n+2):last-child { grid-column: span 2; }
+.gw-personal-space[data-look] .pc { padding-top: 28px; }
+.gw-personal-space[data-look] .gw-ps-area-heading span { background: var(--soft); color: var(--mute); }
+.gw-personal-space[data-look] .gw-ps-kinds legend { color: var(--mute); }
+.gw-personal-space[data-look] .gw-ps-kinds input:not(:checked) + span { border-color: var(--line); background: var(--panel); color: var(--mute); }

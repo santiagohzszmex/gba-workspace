@@ -46,6 +46,9 @@ try{
  assert.doesNotMatch(page,/Seleccionar edición|Edición para administrar|<details/);
  const reader=render(admin.default,{projects,permissions:{},command:async()=>null,busy:false,removed:[],onRemove:async()=>{},onRestore:async()=>{}});
  assert.doesNotMatch(reader,/Nueva producción|>Editar</);
+ // Colores: sólo en las producciones abiertas y para quien puede editarlas.
+ const admins=(permissions,onColors=()=>{})=>render(admin.default,{projects,permissions,command:async()=>null,busy:false,removed:[],onColors,onRemove:async()=>{},onRestore:async()=>{}});
+ assert.equal((admins(full).match(/aria-label="Colores de /g)||[]).length,2);assert.doesNotMatch(admins({}),/Colores de/);assert.doesNotMatch(page,/Colores de/);
  // Sin producciones cerradas ni archivadas, esos grupos no aparecen; «En curso» siempre.
  const onlyCurrent=render(admin.default,{projects:[projects[0]],permissions:full,command:async()=>null,busy:false,removed:[],onRemove:async()=>{},onRestore:async()=>{}});
  assert.match(onlyCurrent,/En curso/);assert.doesNotMatch(onlyCurrent,/Cerradas|Archivadas|Producciones eliminadas/);

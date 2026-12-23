@@ -366,7 +366,7 @@ export const common = [
   ['Quitar', 'Remove', 'Remover'],
   ['Todavía no has invitado a nadie.', 'You haven\'t invited anyone yet.', 'Você ainda não convidou ninguém.'],
   ['Widget', 'Widget', 'Widget'], ['Acomodar', 'Tidy up', 'Organizar'],
-  ['Arrastra cada widget a donde quieras y estíralo desde la orilla.', 'Drag widgets anywhere and stretch them from the edge.', 'Arraste cada widget para onde quiser e estique pela borda.'],
+  ['Arrastra cada widget a donde quieras. Para hacerlo chico o grande, jala la pestaña de su esquina.', 'Drag widgets anywhere. To make one bigger or smaller, pull the tab on its corner.', 'Arraste cada widget para onde quiser. Para mudar o tamanho, puxe a aba no canto.'],
   ['Quitar «{name}» del inicio', 'Remove “{name}” from home', 'Remover “{name}” do início'],
   ['{name}: columna {x}, fila {y}, {w} de ancho y {h} de alto.', '{name}: column {x}, row {y}, {w} wide and {h} tall.', '{name}: coluna {x}, linha {y}, {w} de largura e {h} de altura.'],
   ['Con el teclado: flechas para mover, Mayús y flechas para cambiar el tamaño, Supr para quitar.', 'With the keyboard: arrows to move, Shift and arrows to resize, Delete to remove.', 'Com o teclado: setas para mover, Shift e setas para redimensionar, Delete para remover.'],

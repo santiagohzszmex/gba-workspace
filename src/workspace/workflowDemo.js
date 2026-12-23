@@ -219,6 +219,11 @@ export function runWorkflowDemo(state, actor, action, payload, revision) {
     next.referenceHistory[reference.id]=[{revision:reference.revision,created_at:reference.updated_at,snapshot:reference},...(next.referenceHistory[reference.id] || [])];
     next.references = [...next.references.filter(item => item.id !== reference.id), reference]; emitMentions(reference.content_document,old?.content_document,'reference',reference);return {state:next,result:reference};
   }
+  if(action==='project.palette'){
+    require('project.update');const project=next.projects.find(item=>item.id===payload.project_id);
+    if(!project||project.deleted_at||['closed','archived'].includes(project.status))throw Error('La producción está cerrada.');
+    project.palette=[...payload.palette];return {state:next,result:project.palette};
+  }
   if(action==='project.remove' || action==='project.restore'){
     require('project.archive');const project=next.projects.find(item=>item.id===payload.project_id);
     if(!project || project.revision!==revision)throw Error('La edición cambió; vuelve a cargarla.');
