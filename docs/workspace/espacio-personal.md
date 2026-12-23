@@ -141,7 +141,7 @@ Idea de Santiago: mover los widgets a cualquier lado del inicio y hacerlos chico
   Lo guardado antes sigue sirviendo, y las versiones publicadas ignoran los lugares (si guardan desde ahí, se pierde el acomodo).
 - **Corregido de paso**: en el espacio de artista, un cambio hecho menos de medio segundo antes de cambiar de espacio se perdía.
 
-## Tarjetas chicas y medianas con color (23 de diciembre de 2026, sin publicar)
+## Tarjetas chicas y medianas con color (23 de diciembre de 2026)
 
 Al hacer chica una tarjeta se quedaba en un número sobre blanco. Ahora todas las chicas usan `Tile` (`HomeKit.jsx`): color propio
 y la gráfica de la grande en miniatura, en los tres espacios. Estudio y Mi espacio usan los pigmentos de Grana (`SUBJECT_COLORS` y
@@ -151,7 +151,7 @@ color: el dato a la izquierda y el detalle a la derecha (`Tile` con `list`), o e
 siguen blancas, con la gráfica completa. La pestaña para
 cambiar el tamaño (`GRIP` en `DeskBoard.jsx`) es un arco grueso por fuera, paralelo a la esquina de la tarjeta.
 
-## Documentos con el editor a la vista (23 de diciembre de 2026, sin publicar)
+## Documentos con el editor a la vista (23 de diciembre de 2026)
 
 Santiago pidió que el editor no quede escondido detrás de una lista. «Documentos» (`PersonalDocuments.jsx`) abre con el último
 documento listo para escribir; la lista va a un lado (en el celular, una tira arriba). Una hoja nueva se guarda hasta que se
@@ -159,26 +159,25 @@ escribe algo. Durante una clase, y hasta 20 minutos después, aparece «Apuntes 
 puestos. Bajo el título van la materia y la tarea ligada. Sin migración. También se corrigió que abrir un documento contaba
 como editarlo (subía su revisión y su fecha), también en la Biblioteca del artista.
 
-## Colores de tu espacio (23 de diciembre de 2026, sin publicar)
+## Colores de tu espacio (23 de diciembre de 2026)
 
 El engrane de Mi espacio trae «Colores»: las paletas listas de las obras, «Original» para volver y «O arma la tuya». Se ven al
-tocarlos y se quedan con «Guardar»; al salir sin guardar, pregunta (`ColorsModal.jsx`). Van en la cuenta (`palette` en `workspace_personal_preferences`, migración `20261223200000` sin
-aplicar). `personalLook.mjs` convierte la paleta en variables para todo el espacio y en un color por tarjeta; `personalLook.css` las
+tocarlos y se quedan con «Guardar»; al salir sin guardar, pregunta (`ColorsModal.jsx`). Van en la cuenta (`palette` en `workspace_personal_preferences`, migración `20261223200000`). `personalLook.mjs` convierte la paleta en variables para todo el espacio y en un color por tarjeta; `personalLook.css` las
 aplica en Inicio, Tareas, Áreas, Documentos y Calendario. Al agregar algo a Mi espacio, usa `--edu-panel`, `--edu-tint` y las demás
 variables, no blancos ni grises fijos. **Las materias nunca cambian de color** y la hoja donde se escribe se queda blanca.
 El selector (`ColorPicker.jsx`) es el mismo del espacio de artista.
 
-Las producciones de estudio usan la misma ventana (`studioLook` en `personalLook.mjs`, migración `20261223210000` sin aplicar). El
+Las producciones de estudio usan la misma ventana (`studioLook` en `personalLook.mjs`, migración `20261223210000`). El
 Inicio se pinta completo; las pestañas de trabajo sólo toman el color en botones y fondo (`[data-production]` en `studioDay.css`),
 porque ahí se revisa arte.
 
-## Calendario con color (23 de diciembre de 2026, sin publicar)
+## Calendario con color (23 de diciembre de 2026)
 
 «Calendario» de Mi espacio tiene su propia pantalla (`PersonalCalendar.jsx`): cada fecha con el color de su materia, exámenes
 resaltados, rayitas con las clases de cada día y una hoja grande del día elegido, donde se marca, se abre y se agrega una
 tarea. Las producciones y el espacio de artista siguen con `EditionCalendar.jsx`. Sin migración.
 
-## Identidad de la obra en Configuración (23 de diciembre de 2026, sin publicar)
+## Identidad de la obra en Configuración (23 de diciembre de 2026)
 
 El engrane del espacio de artista abre «Configuración» con dos pestañas: la obra abierta (colores, portada y datos;
 `ArtistIdentity.jsx`) y «Tu espacio». La portada del inicio es el atajo a la primera. La paleta se elige tocando colores, sin

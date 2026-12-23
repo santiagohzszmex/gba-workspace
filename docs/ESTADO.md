@@ -2,30 +2,48 @@
 
 Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publicación.
 
-**Última actualización: 22 de diciembre de 2026 (base de datos: el acomodo de Mi espacio se guarda en la cuenta).**
+**Última actualización: 23 de diciembre de 2026 (Grana 2.1.0 Carmín en web, base de datos y escritorio).**
 
 | Pieza | Versión publicada | Dónde | Notas |
 |---|---|---|---|
-| App de escritorio · macOS (actualizador) | **2.0.0.1** Carmín (nativa 2.0.1), publicada el 21 dic · [release](https://github.com/santiagohzszmex/GBA-VISTA-seeitdifferently/releases/tag/workspace-v2.0.0.1-beta.1) | `latest-darwin.json` en la release `workspace-updates` | Antes: 2.0.0 (15 dic). Canales anteriores en `release-candidates/labradorita-49694943941/previous/` para volver atrás |
-| App de escritorio · Windows (actualizador) | **2.0.0.1** Carmín (nativa 2.0.1), publicada el 21 dic | `latest-windows.json` | Antes: 2.0.0 (15 dic). Prueba de actualización en Windows de CI ([run 49696825152](https://github.com/santiagohzszmex/gba-workspace/actions/runs/49696825152)): 1.6.6.3 → 2.0.1 conservando datos |
+| App de escritorio · macOS (actualizador) | **2.1.0** Carmín (nativa 2.1.0), publicada el 23 dic · [release](https://github.com/santiagohzszmex/GBA-VISTA-seeitdifferently/releases/tag/workspace-v2.1.0-beta.1) | `latest-darwin.json` en la release `workspace-updates` | Antes: 2.0.0.1 (21 dic). Canales anteriores en `release-candidates/labradorita-51403714633/previous/` para volver atrás |
+| App de escritorio · Windows (actualizador) | **2.1.0** Carmín (nativa 2.1.0), publicada el 23 dic | `latest-windows.json` | Antes: 2.0.0.1 (21 dic). Prueba de actualización en Windows de CI ([run 51407566902](https://github.com/santiagohzszmex/gba-workspace/actions/runs/51407566902)): 1.6.6.3 → 2.1.0 conservando datos |
 | Canal compartido (instalaciones antiguas) | 1.6.6.3 puente | `latest.json` (17 oct) | Lleva a las Mac antiguas a Lapislázuli |
 | Página pública de descargas | 1.5.0 base | `gba.software/workspace` (`public/gba/workspace/releases.json`) | Intencionalmente fija; los scripts de publicación exigen que no cambie |
-| Web | **Grana 2.0 · Carmín** (`main` `04bd7f5`, 22 dic: inicio según el día en los tres espacios; antes `64f2c37`) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue [`8dNJYagt…`](https://vercel.com/santiagos-projects-1733013f/gba-workspace/8dNJYagtfKEG93jWx2CjXPsdEu4L); para volver atrás, [`98hir5KQ…`](https://vercel.com/santiagos-projects-1733013f/gba-workspace/98hir5KQBdpjTobpTa9BQsAVGikX) (`64f2c37`) |
+| Web | **Grana 2.1.0 · Carmín** (`main` `f834984`, 23 dic; antes `c9e3bec`) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue `dpl_FRMmh6XtknKx6Cy2MMWWeXdAmiCu`; para volver atrás, `dpl_DAXoerdkJsqacdp94MevgNJqHpT8` |
 | Pasarela de archivos (Worker `workspace-originals`) | 1.7.5 · versión `20d761b4` | `workspace-originals.gba-vista.workers.dev` | 11 nov: acepta `workspace.gba.software` (mismo código que `b49b83d0`). Antes: 1.7.0 (`937db032`, 17 oct) |
-| Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic; acomodo de Mi espacio `workspace_personal_desk`, 22 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
+| Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.1.0 Carmín** (colores de Mi espacio y de producciones, «Marcar todas como leídas», 23 dic) · **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic; acomodo de Mi espacio `workspace_personal_desk`, 22 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
 
-## Pendiente de publicar (23 de diciembre)
+## Grana 2.1.0 Carmín (23 de diciembre)
 
-Autorización pendiente de Santiago. Orden: primero la migración, luego la web.
+**Web y base (autorizadas por Santiago):** `main` = `f834984`; despliegue `dpl_FRMmh6XtknKx6Cy2MMWWeXdAmiCu`, para volver atrás
+`dpl_DAXoerdkJsqacdp94MevgNJqHpT8` (`c9e3bec`). `workspace.gba.software` sirve `index-CQZytP-o.js`, con los colores de producción.
+Migraciones aplicadas antes de la web (versiones en Supabase, hora UTC): `workspace_notifications_read_all` (`20261223175752`),
+`workspace_production_palette` (`20261223175753`) y `workspace_personal_palette` (`20261223175805`; el primer intento chocó por la hora de
+registro y no dejó nada). Verificado con lecturas: las 9 producciones y las preferencias no cambiaron, las funciones son
+idénticas a las del repo, `anon` no puede llamarlas, nadie escribe la columna de una producción directamente y RLS sigue activo.
+**No verificado** con una cuenta real.
 
-- **Migración `20261223180000_workspace_notifications_read_all` SIN aplicar.** «Marcar todas como leídas» nunca funcionó: la
+**Escritorio 2.1.0 Carmín (autorizado por Santiago)**, con todo lo publicado en web desde la 2.0.0.1:
+1. **Ícono de Grana** en `src-tauri/icons/grana/` (los anteriores seguían con el azul de Workspace): app de Mac, app de Windows y archivo
+   del instalador de Windows (`nsis.installerIcon`, que antes salía genérico). La ventana, la barra y los avisos de actualización dicen
+   Grana. El nombre del archivo de la app sigue siendo «Workspace»: cambiarlo cambia la carpeta de instalación y necesita su prueba.
+2. Compilación [51403714633](https://github.com/santiagohzszmex/gba-workspace/actions/runs/51403714633) de `bcc8645`, exitosa en los tres corredores (la 51400763658 no se publicó: le faltaba el
+   ícono del instalador de Windows).
+3. `--prepare`: 3 candidatos y 3 firmas verificadas contra la llave pública de la app; íconos comprobados dentro de cada archivo.
+4. `--stage` y prueba en Windows ([51407566902](https://github.com/santiagohzszmex/gba-workspace/actions/runs/51407566902)): «PASS: 1.6.6.3 → 2.1.0 por el actualizador firmado de Windows;
+   reinició y conservó los datos locales.»
+5. `--promote`: `latest-darwin.json` y `latest-windows.json` en 2.1.0, comprobado en la URL pública; `latest.json` sigue en 1.6.6.3 y la
+   página de descargas en 1.5.0. La actualización en Mac **no se probó** en un equipo real.
+
+- **Migración `20261223180000_workspace_notifications_read_all` aplicada.** «Marcar todas como leídas» nunca funcionó: la
   función usaba «n» como variable y como tabla y Postgres la rechazaba (`column reference "n" is ambiguous`). En producción
   no hay ningún aviso marcado en lote. Marcar uno por uno no cambia. Para volver atrás, la función anterior queda en
   `workspace_private.read_notification_before_read_all`.
-- **Migración `20261223200000_workspace_personal_palette` SIN aplicar.** Agrega la columna `palette` a las preferencias de Mi espacio
+- **Migración `20261223200000_workspace_personal_palette` aplicada.** Agrega la columna `palette` a las preferencias de Mi espacio
   (hasta 6 colores). Sin ella la web abre igual, pero los colores elegidos no se guardan. Para volver atrás, la web deja de leerla.
-- **Migración `20261223210000_workspace_production_palette` SIN aplicar.** Agrega `palette` a las producciones y la función
+- **Migración `20261223210000_workspace_production_palette` aplicada.** Agrega `palette` a las producciones y la función
   `workspace_production_palette`. Sólo cambia los colores quien puede editar la producción; todo su equipo los ve; una producción
   cerrada no cambia. Sin ella la web abre igual y al guardar avisa que no se pudo. Para detenerla, se revoca la función.
 - **Colores de cada producción (estudio):** botón en el Inicio de la producción y en Configuración › Administrar producciones. El
