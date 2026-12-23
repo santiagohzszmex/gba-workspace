@@ -15,6 +15,42 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 | Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.1.0 Carmín** (colores de Mi espacio y de producciones, «Marcar todas como leídas», 23 dic) · **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic; acomodo de Mi espacio `workspace_personal_desk`, 22 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
 
+## Pendiente de publicar: equipo en una obra de artista (23 de diciembre)
+
+Completo sólo en la demo; sin commit y **sin migración todavía**. Sustituye la idea de copiar las asignaciones del estudio.
+
+- **Mi trabajo:** cada pendiente tiene persona, fecha y conversación en su fila. La línea rápida entiende «Fotos de la portada @Ana viernes !». Filtros por persona sólo si alguien más tiene pendientes. Sin áreas ni revisiones.
+- **Inicio:** lo que sigue es lo tuyo; se ve de quién es cada pendiente y cuál espera tu respuesta.
+- **Colaboradores:** lo que le toca a cada quien, «Ver como Ana» (la obra con sus ojos, desde la invitación) y aceptar o no la invitación.
+- **Qué ve un colaborador** (`sharedWork`, `artistTeam.mjs`): su obra, pendientes, versiones y documentos. Nunca ideas, nota para retomar, decisiones, piezas, contactos ni otras obras. A quien le toca un pendiente siempre lo marca y escribe en él.
+- **En cuentas reales, hasta que exista la migración:** se puede elegir persona y escribir detalles, pero no se ofrecen conversación, accesos ni invitaciones, y la pantalla dice que nadie más ve la obra (`team` en `ArtistSpace.jsx`).
+- **Falta para que sea real:** invitar por GBA ID, compartir una obra entre cuentas, avisos y archivos compartidos. Pide migración y cambios en el almacén, con autorización aparte.
+- Pruebas: 59 en `tests/artist-team.test.mjs`. Sin verificar: teléfono real y Safari.
+
+## Pendiente de publicar: asignación simplificada (23 de diciembre)
+
+Sólo en la demo y en local; sin commit y sin migración. Santiago pidió replantear las asignaciones porque estaban saturadas y no se entendían.
+
+- **Quien asigna:** persona, fecha y estado arriba, y se cambian tocándolos ahí mismo; un botón principal («Revisar entrega»); en los tres puntos, «Editar», «Marcar como importante», «Espera a otro trabajo», «Avisar que algo lo detiene» y «Reportar un problema». Si algo de eso está activo, se ve arriba. La conversación queda siempre al lado.
+- **Quien trabaja:** el mismo encabezado con «Entregar»; el borrador se guarda solo y «Guardar» aparece únicamente si algo falló; indicaciones, materiales y conversación junto al trabajo, también en imagen y video. Al entregar, la asignación se sigue viendo en «Entregado».
+- **Celular y ventanas angostas:** dos pestañas, trabajo y conversación. Al tocar una asignación, la pantalla baja hasta ella.
+- Piezas nuevas: `src/workspace/TaskPanel.jsx`, `src/workspace/taskPanel.css` y `tests/task-panel-interface.test.mjs`. Los permisos y los comandos del servidor no cambiaron. Revisión se quedó como estaba.
+- Sin verificar: cuentas reales, teléfono real y Safari.
+
+## Pendiente de publicar: revisión del chat (23 de diciembre)
+
+Sólo interfaz, **sin migración**. En la rama `claude/espacio-personal`, sin commit y sin publicar.
+
+- **Falla corregida: se perdían mensajes.** Cada mensaje sube la revisión de su asignación y el chat no se enteraba. La respuesta de
+  la otra persona se rechazaba («El entregable cambió») y su texto se borraba. Pasaba igual sin conexión. Ahora un mensaje siempre toma la
+  revisión actual (`chatSync.mjs`) y, si no sale, se queda en la conversación con «Reintentar», sin duplicarse (`chatOutbox.mjs`).
+- Guardar, entregar o preparar para Ultramar ya no se rechaza sólo porque alguien mandó un mensaje (`withRevision`).
+- Lo escrito a medias se conserva al cambiar de asignación o recargar. Se puede escribir mientras un mensaje se envía.
+- Mensajes nuevos cada 5 segundos con la conversación a la vista (antes 15), con sus imágenes.
+- Diseño: caja de una línea, mensajes seguidos agrupados, separador por día, color de la producción y botón «Conversación» arriba del
+  trabajo. Los avisos de una misma conversación se juntan («3 mensajes nuevos») y llevan directo a ella.
+- Pruebas: 57 de interfaz y 23 en PGlite. **No verificado:** dos cuentas reales, imágenes reales, teléfono real y Safari.
+
 ## Grana 2.1.0 Carmín (23 de diciembre)
 
 **Web y base (autorizadas por Santiago):** `main` = `f834984`; despliegue `dpl_FRMmh6XtknKx6Cy2MMWWeXdAmiCu`, para volver atrás

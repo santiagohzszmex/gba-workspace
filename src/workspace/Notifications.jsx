@@ -5,8 +5,10 @@ import {createNotificationInbox} from './notificationInbox.mjs';
 import {closeReadDeviceNotices,nativeWorkspace} from './devicePush.mjs';
 import DeviceNotifications from './DeviceNotifications';
 import { dateLabel } from './gimgModel';
+import { collapseChatNotices } from './chatModel.mjs';
+import { tr } from './i18n.mjs';
 // El título viene escrito desde el servidor; los de acceso nombraban a un equipo fijo.
-const titleOf = item => String(item.title || '').replace(/^Tu acceso de .+ se actualizó$/, 'Tu acceso se actualizó');
+const titleOf = item => item.ids?.length > 1 ? tr('{n} mensajes nuevos', { n: item.ids.length }) : item.title === 'Nuevo comentario en el trabajo' ? tr('Mensaje nuevo') : String(item.title || '').replace(/^Tu acceso de .+ se actualizó$/, 'Tu acceso se actualizó');
 const isMention = item => ['mention','support.mention'].includes(item.event_type) || item.event_type==='document.received' && Boolean(item.anchor_id);
 
 export default function Notifications({ actorId, previewMode, previewItems = [], onOpen, blocked }) {
@@ -30,15 +32,20 @@ export default function Notifications({ actorId, previewMode, previewItems = [],
     deepLink.current=true;visit({id});
   },[blocked,previewMode]);
   const {error,reading,message}=inbox;
-  const items=previewMode ? previewItems.map(item=>({...item,read_at:previewRead.includes(item.id) ? 'read' : null})) : inbox.items;
-  const unread=previewMode ? items.filter(item=>!item.read_at).length : inbox.unread_count;
+  const all=previewMode ? previewItems.map(item=>({...item,read_at:previewRead.includes(item.id) ? 'read' : null})) : inbox.items;
+  // Los mensajes de una misma conversación cuentan como un solo aviso.
+  const items=collapseChatNotices(all);
+  const unread=Math.max(0,(previewMode ? all.filter(item=>!item.read_at).length : inbox.unread_count)-(all.length-items.length));
   const close=()=>{setOpen(false);trigger.current?.focus();};
   async function mark(item){
-    if(previewMode){setPreviewRead(rows=>[...rows,item.id]);return item;}
-    return controller.current?.read(item.id);
+    const ids=item.ids||[item.id];
+    if(previewMode){setPreviewRead(rows=>[...rows,...ids]);return item;}
+    let target=null;
+    for(const id of ids){const result=await controller.current?.read(id);target||=result;}
+    return target;
   }
   async function readAll(){
-    if(previewMode)setPreviewRead(items.map(item=>item.id));else await controller.current?.read();
+    if(previewMode)setPreviewRead(all.map(item=>item.id));else await controller.current?.read();
   }
   function visit(item){onOpen(async()=>{
     const target=await mark(item);

@@ -41,7 +41,7 @@ function textMatches(editor, query) {
     return false;
   }); return result;
 }
-export default function RichDocument({ initialDocument, initialMarkdown, onChange, disabled, scope = {}, palette = [], saveState, onSave, onSubmit, compact = false, ariaLabel, noteMode = false, placeholder }) {
+export default function RichDocument({ initialDocument, initialMarkdown, onChange, disabled, scope = {}, palette = [], saveState, onSave, onSubmit, compact = false, ariaLabel, noteMode = false, placeholder, controls }) {
   const context = useDocumentContext(), live = useRef({}); live.current = {...context,scope,onChange,onSave,onSubmit,pinned:false,pasteImage:live.current.pasteImage};
   const [pasteNotice,setPasteNotice] = useState(''),[panel,setPanel] = useState(''), [pinned,setPinned] = useState(false), [find,setFind] = useState(''), [replacement,setReplacement] = useState(''), [href,setHref] = useState(''), [error,setError] = useState(''), [uploading,setUploading] = useState(false);
   live.current.pinned = pinned;
@@ -72,6 +72,8 @@ export default function RichDocument({ initialDocument, initialMarkdown, onChang
   const state=useEditorState({editor,selector:({editor:e})=>e && !e.isDestroyed && e.schema ? {bold:e.isActive('bold'),italic:e.isActive('italic'),underline:e.isActive('underline'),strike:e.isActive('strike'),list:e.isActive('bulletList'),ordered:e.isActive('orderedList'),highlight:e.isActive('highlight'),table:e.isActive('table'),font:e.getAttributes('textStyle').fontFamily||Object.keys(FONTS)[0],size:e.getAttributes('textStyle').fontSize||'16px',color:e.getAttributes('textStyle').color||'#303039',heading:e.isActive('blockquote')?'quote':e.isActive('heading')?`h${e.getAttributes('heading').level}`:'paragraph',align:e.getAttributes(e.isActive('heading')?'heading':'paragraph').textAlign||'left',height:e.getAttributes(e.isActive('heading')?'heading':'paragraph').lineHeight||'1.8',undo:e.can().undo(),redo:e.can().redo(),empty:e.getText().trim()==='',text:e.getText(),from:e.state.selection.from,to:e.state.selection.to,headings:(()=>{const list=[];e.state.doc.descendants((node,pos)=>{if(node.type.name==='heading')list.push({text:node.textContent,level:node.attrs.level,pos});});return list;})()} : null});
   useEffect(()=>{if(editor && !editor.isDestroyed && editor.schema && state && !hydrated.current){hydrated.current=true;const document=editor.getJSON();live.current.onChange({content_document:document,content_markdown:documentMarkdown(document)},true);}},[editor,Boolean(state)]);
   useEffect(()=>{editor?.setEditable(!disabled);},[editor,disabled]);
+  // La conversación vacía la caja al enviar sin perder el cursor ni cerrar el teclado del teléfono.
+  useEffect(()=>{if(!controls||!editor)return;controls.current={clear:()=>{if(!editor.isDestroyed)editor.commands.clearContent(true);}};return()=>{controls.current=null;};},[editor,controls]);
   useEffect(()=>{if(!editor)return;const escape=event=>{if(event.key==='Escape'){setPanel('');setPinned(false);}};document.addEventListener('keydown',escape);return()=>document.removeEventListener('keydown',escape);},[editor]);
   if(!editor || !state)return <p role="status">{tr("Abriendo documento…")}</p>;
   const remember=()=>{selection.current={from:editor.state.selection.from,to:editor.state.selection.to};};
@@ -107,6 +109,6 @@ export default function RichDocument({ initialDocument, initialMarkdown, onChang
     {pasteNotice&&<p role="status" className="gw-opal-paste-notice">{pasteNotice}<button type="button" aria-label={tr("Cerrar aviso")} onClick={()=>setPasteNotice('')}>×</button></p>}
     {!compact&&<footer className="gw-opal-editor-foot"><span>{count} {count===1?tr('palabra'):tr('palabras')}</span><small>{scope.kind !== 'personal' && tr('Escribe @ para mencionar · ')}{tr('Markdown: **negrita**, *cursiva*, ## título, - lista')}</small></footer>}
     {saveState&&<button type="button" className="gw-opal-save-orb" data-state={saveState.state} aria-label={saveState.text} title={saveState.text} onClick={()=>setPanel(panel==='save'?'':'save')}><span>{saveState.state==='saved'?<Check size={18}/>:saveState.state==='error'?<CloudOff size={18}/>:<span className="gw-opal-orb-dot"/>}</span><small>{saveState.state==='saved'?tr("Guardado"):saveState.state==='saving'?tr("Guardando"):saveState.state==='error'?tr("Sin guardar"):tr("Pendiente")}</small></button>}
-    {panel==='save'&&<aside className="gw-opal-save-details" role="status"><strong>{saveState?.text}</strong><p>{tr("Guardar conserva tu borrador privado. Enviar a revisión comparte una versión con las personas autorizadas.")}</p></aside>}
+    {panel==='save'&&<aside className="gw-opal-save-details" role="status"><strong>{saveState?.text}</strong><p>{tr("Tu borrador se guarda solo y es privado. Al entregar, compartes esa versión con las personas autorizadas.")}</p></aside>}
   </div>;
 }

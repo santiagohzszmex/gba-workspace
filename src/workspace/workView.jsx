@@ -1,7 +1,10 @@
 import React from 'react';
 import { UserRound } from 'lucide-react';
 import {deadlineDate,deadlineStatus} from './deadlines.mjs';
-import { STATES } from './gimgModel';
+import { PRIORITIES, STATES } from './gimgModel';
+
+// En el estudio la prioridad alta se dice «Importante», como en los demás espacios.
+export const STUDIO_PRIORITIES = { ...PRIORITIES, high: 'Importante' };
 
 /* Piezas visuales compartidas por Mi trabajo y Asignaciones.
    Sólo presentación: no leen permisos ni modifican datos. */
@@ -42,7 +45,10 @@ export function Avatar({ name }) {
     : <span className="gw-wk-avatar gw-wk-avatar-empty" aria-hidden="true"><UserRound size={14} /></span>;
 }
 
+// Una sola nota junto a la fecha: si ya venció o se entregó, cómo quedó; si no, cuánto falta.
+export const dueNote = due => ['late', 'today', 'delivered-late', 'on-time'].includes(due.key) ? due.text : due.relative || '';
+
 export function DueLabel({ task }) {
   const due = deadlineStatus(task);
-  return <span className="gw-wk-due" data-tone={due.tone || undefined}>{due.label}{due.relative && <small>{due.relative}</small>}<small>{due.text}</small></span>;
+  return <span className="gw-wk-due" data-tone={due.tone || undefined}>{due.label}{dueNote(due) && <small>{dueNote(due)}</small>}</span>;
 }

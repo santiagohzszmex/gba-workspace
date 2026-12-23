@@ -117,7 +117,8 @@ export function newIdea({ text = '', link = '', file = null, kind, projectId = '
 export function calendarRows(space, projectId) {
   const tasks = space.tasks.filter(task => task.projectId === projectId);
   const project = space.projects.find(item => item.id === projectId);
-  const rows = tasks.map(task => ({ ...task, project_id: projectId, responsible_id: 'artist', state: task.done ? 'published' : 'in_progress',
+  const who = task => task.personId && (space.collaborators || []).find(person => person.id === task.personId && person.status !== 'declined')?.name;
+  const rows = tasks.map(task => ({ ...task, subject: who(task) || '', project_id: projectId, responsible_id: 'artist', state: task.done ? 'published' : 'in_progress',
     due_at: task.due || null, due_has_time: false, done_at: task.done ? task.updatedAt : null }));
   const events = rows.filter(task => task.due_at && !task.done).map(task => ({ id: task.id, project_id: projectId, deliverable_id: task.id, title: task.title, starts_at: `${task.due_at}T18:00:00.000Z`, kind: 'deadline' }));
   if (project?.releaseOn) events.push({ id: `release-${projectId}`, project_id: projectId, title: `Lanzamiento · ${project.title}`, starts_at: `${project.releaseOn}T18:00:00.000Z`, kind: 'milestone' });
@@ -216,7 +217,22 @@ export function seedArtistSpace({ name = '', discipline = '' } = {}, today = new
   // La obra de ejemplo ya eligió su última mezcla.
   const mix = seeded.versions.at(-1);
   if (mix) seeded.projects = seeded.projects.map(project => project.id === mix.projectId ? { ...project, currentVersionId: mix.id } : project);
-  return { ...seeded, decisions: sampleDecisions(seeded) };
+  return sampleTeamwork({ ...seeded, decisions: sampleDecisions(seeded) });
+}
+
+// Trabajo en equipo de ejemplo: a Ana y a Diego les toca un pendiente y ya hablaron de él. Una demo guardada lo recibe una
+// sola vez y sólo en pendientes que siguen ahí, sin terminar y sin persona.
+function sampleTeamwork(space) {
+  if (space.teamwork) return space;
+  const person = name => space.collaborators.find(item => item.name === tr(name) && item.status === 'active');
+  const [ana, diego] = [person('Ana Ruiz'), person('Diego Paz')];
+  const at = hours => new Date(Date.now() - hours * 3600000).toISOString();
+  const give = (title, who, comments) => task => who && task.title === tr(title) && task.projectId === who.projectId && !task.done && task.personId === undefined
+    ? { ...task, personId: who.id, comments: comments.map(([by, text, hours]) => ({ id: crypto.randomUUID(), by, text: tr(text), at: null, createdAt: at(hours) })) } : task;
+  const tasks = space.tasks
+    .map(give('Sesión de fotos para la portada', ana, [['', 'Me gustaría la luz naranja de los faroles, sin flash.', 50], [ana?.id, 'Va. Encontré dos calles que quedan perfectas. ¿Nos vemos a las nueve o más tarde?', 5]]))
+    .map(give('Cerrar la mezcla de «Sodio»', diego, [[diego?.id, 'Ya casi. Me falta bajar el bajo en el coro.', 30], ['', 'Perfecto, así déjalo.', 28]]));
+  return { ...space, teamwork: 1, tasks };
 }
 
 // Decisiones de ejemplo. Se reconocen por el audio de ejemplo, que ninguna obra real tiene.
@@ -234,7 +250,7 @@ function sampleDecisions(space) {
 export const ACCESS = {
   edit: { label: 'Puede editar', text: 'Escribe documentos, sube versiones y marca pendientes.' },
   comment: { label: 'Puede comentar', text: 'Ve toda la obra y deja comentarios.' },
-  view: { label: 'Sólo ver', text: 'Mira la obra sin cambiar nada.' },
+  view: { label: 'Sólo ver', text: 'Mira la obra. Sólo marca y comenta lo que le toca.' },
 };
 
 // Lo que cada colaborador ha aportado a una obra: versiones y documentos con su nombre.
@@ -251,7 +267,8 @@ export function upgradeArtistSpace(saved, today) {
   if (!saved) return saved;
   const fifth = (saved.seed || 1) >= 5 && Array.isArray(saved.pieces) ? saved : upgradeThroughFifth(saved, today);
   // Las decisiones de ejemplo sólo llegan a la demo: una cuenta real no tiene versiones de muestra y se queda igual.
-  return Array.isArray(fifth.decisions) || !fifth.versions.some(version => version.sample) ? fifth : { ...fifth, decisions: sampleDecisions(fifth) };
+  if (!fifth.versions.some(version => version.sample)) return fifth;
+  return sampleTeamwork(Array.isArray(fifth.decisions) ? fifth : { ...fifth, decisions: sampleDecisions(fifth) });
 }
 
 function upgradeThroughFifth(saved, today) {
@@ -365,4 +382,4 @@ export function addComment(list, { by = '', text, at = null, now }) {
   return [...(list || []), { id: crypto.randomUUID(), by, text: body, at: Number.isFinite(at) ? Math.max(0, Math.round(at)) : null, createdAt: now }];
 }
 export const removeComment = (list, id) => (list || []).filter(item => item.id !== id);
-export const canComment = (space, personId) => !personId || ['edit', 'comment'].includes(space.collaborators.find(person => person.id === personId)?.access);
+export const canComment = (space, personId) => !personId || ['edit', 'comment'].includes((space.collaborators || space.people).find(person => person.id === personId && person.status !== 'invited' && person.status !== 'declined')?.access);

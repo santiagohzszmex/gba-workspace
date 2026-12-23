@@ -121,8 +121,8 @@ export default function VideoDelivery({ task, data, actorId, api, command, busy,
       <label>Qué cambió <small>Opcional</small><input value={summary} maxLength={200} onChange={e => setSummary(e.target.value)} placeholder={task.current_version ? 'Por ejemplo: corregí la entrada de la mascota' : 'Primer pase de animación'} disabled={busy || working} /></label>
       <label>Nota para quien revisa <small>Opcional</small><textarea value={note} maxLength={4000} onChange={e => setNote(e.target.value)} disabled={busy || working} /></label>
     </div>
-    <footer className="gw-image-delivery-footer"><div><p role="status">{saved || (uploading ? 'Espera a que termine la subida.' : ready ? 'El video está listo para enviar a revisión.' : 'Sube el video para poder enviarlo.')}</p>{error && <p role="alert" className="gw-image-error">{error}</p>}</div>
-      <div><button type="button" className="gw-primary" disabled={!ready || busy || working} onClick={() => void submit()}>Enviar a revisión</button></div></footer>
+    <footer className="gw-image-delivery-footer"><div><p role="status">{saved || (uploading ? 'Espera a que termine la subida.' : ready ? 'El video está listo para entregarse.' : 'Sube el video para poder entregarlo.')}</p>{error && <p role="alert" className="gw-image-error">{error}</p>}</div>
+      <div><button type="button" className="gw-primary" disabled={!ready || busy || working} onClick={() => void submit()}>Entregar</button></div></footer>
     {history && <div className="gw-video-history"><h3>Versiones anteriores y comentarios</h3>{history}</div>}
   </section>;
 }

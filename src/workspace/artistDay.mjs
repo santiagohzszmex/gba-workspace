@@ -1,6 +1,7 @@
 // Inicio de una obra: sus colores, qué falta para el estreno y quién espera respuesta. Sin DOM: lo usan la pantalla y las pruebas.
 import { calendarDate, calendarDay } from './calendarModel.mjs';
 import { accentColor, looseIdeas, projectIdeas } from './artistModel.mjs';
+import { taskPerson } from './artistTeam.mjs';
 
 // ── Colores de la obra ──
 // La paleta tiñe todo el inicio. Se parte de los colores elegidos y se ajustan hasta que el texto se lea bien.
@@ -137,13 +138,15 @@ export function nextTasks(tasks) {
   return tasks.filter(task => !task.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || Number(Boolean(b.important)) - Number(Boolean(a.important)));
 }
 export function workOpening({ space, project, today }) {
-  const tasks = space.tasks.filter(task => task.projectId === project.id), next = nextTasks(tasks)[0] || null, day = next ? dueDay(next) : null;
+  // Lo que sigue es lo tuyo; si no te toca nada, se dice quién tiene lo próximo.
+  const tasks = space.tasks.filter(task => task.projectId === project.id), open = nextTasks(tasks), next = open.find(task => !taskPerson(space, task)) || null, day = next ? dueDay(next) : null;
   const when = day == null ? 'someday' : day < today ? 'late' : day === today ? 'today' : 'later';
   const days = project.releaseOn ? calendarDay(project.releaseOn) - today : null;
   const people = space.collaborators.some(person => person.projectId === project.id);
   const missing = [!project.concept?.trim() && 'concept', days == null && 'date', !people && 'people'].filter(Boolean);
   const kind = days == null ? missing.includes('concept') ? 'fresh' : 'shaping' : days > 1 ? 'countdown' : days === 1 ? 'tomorrow' : days === 0 ? 'today' : 'out';
-  return { kind, days, next, day, when, missing, done: tasks.length > 0 && tasks.every(task => task.done) };
+  const theirs = !next && open[0] ? { task: open[0], person: taskPerson(space, open[0]) } : null;
+  return { kind, days, next, theirs, day, when, missing, done: tasks.length > 0 && tasks.every(task => task.done) };
 }
 
 export function homeIdeas(space, projectId) {

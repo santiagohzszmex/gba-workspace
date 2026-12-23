@@ -7,6 +7,8 @@ import { useItemAudioUrl, useStoredFileUrl } from './artistMedia';
 import { isIndependentAudio } from './IndependentAudioPlayer';
 import { clock, useVoicePlayer } from './ArtistIdeas';
 import { DecisionTile, DecisionsCard, WhyForm } from './ArtistDecisions';
+import { firstName, taskPerson, waitsForReply } from './artistTeam.mjs';
+import { TeamAvatar } from './ArtistTasks';
 import HomeDesk, { HomeOpen, Tile, Tint } from './HomeKit.jsx';
 import { arrangeDesk, keepHidden } from './deskLayout.mjs';
 import { dayMonth, longDay, monthName, nearDay } from './homeDates.mjs';
@@ -31,11 +33,11 @@ function Cover({ project, onEdit }) {
 function WorkOpen({ space, project, today, busy, onNote, onOpenTask, onEdit, onCapture, onSection }) {
   const [noting, setNoting] = useState(false);
   const [note, setNote] = useState('');
-  const { kind, days, next, day, when, missing, done } = workOpening({ space, project, today });
+  const { kind, days, next, theirs, day, when, missing, done } = workOpening({ space, project, today });
   const name = project.title, list = new Intl.ListFormat(locale(), { type: 'conjunction' }).format(missing.map(item => ({ concept: tr('concepto'), date: tr('fecha'), people: tr('gente') })[item]));
   const title = kind === 'countdown' ? tr('Faltan {n} días para que salga {name}.', { n: days, name }) : kind === 'tomorrow' ? tr('Mañana sale {name}.', { name }) : kind === 'today' ? tr('Hoy sale {name}.', { name })
     : kind === 'out' ? tr('{name} salió el {day}.', { name, day: dayMonth(calendarDay(project.releaseOn)) }) : `${kind === 'shaping' ? tr('{name} ya tiene concepto.', { name }) : tr('{name} apenas empieza.', { name })} ${tr('Le falta {list}.', { list })}`;
-  const step = !next ? done ? tr('Terminaste todos los pendientes de esta obra.') : '' : when === 'today' ? tr('Hoy toca {what}.', { what: quoted(next.title) }) : when === 'late' ? tr('Se te quedó pendiente {what}.', { what: quoted(next.title) })
+  const step = !next && theirs?.person ? tr('Lo próximo le toca a {name}: {what}.', { name: firstName(theirs.person.name), what: quoted(theirs.task.title) }) : !next ? done ? tr('Terminaste todos los pendientes de esta obra.') : '' : when === 'today' ? tr('Hoy toca {what}.', { what: quoted(next.title) }) : when === 'late' ? tr('Se te quedó pendiente {what}.', { what: quoted(next.title) })
     : when === 'someday' ? tr('Lo que sigue: {what}.', { what: quoted(next.title) }) : tr('Lo que sigue: {what}, {when}.', { what: quoted(next.title), when: nearDay(day, today) });
   const lead = days == null ? project.concept?.trim() || step : step;
   const idea = <button key="idea" type="button" className="gh-btn" data-alt onClick={onCapture}><Lightbulb size={18} aria-hidden="true" />{tr('Anotar una idea')}</button>;
@@ -48,7 +50,7 @@ function WorkOpen({ space, project, today, busy, onNote, onOpenTask, onEdit, onC
       <div className="gh-acts"><button className="gh-btn" disabled={busy}>{tr('Guardar nota')}</button><button type="button" className="gh-btn" data-alt onClick={() => setNoting(false)}>{tr('Cancelar')}</button></div></form>}
     {!noting && <div className="gh-acts">{days == null
       ? [<button key="date" type="button" className="gh-btn" onClick={() => onEdit(missing.includes('concept') ? 'concept' : 'releaseOn')}>{missing.includes('concept') ? tr('Darle forma') : tr('Ponerle fecha')}</button>, missing.includes('people') ? <button key="people" type="button" className="gh-btn" data-alt onClick={() => onSection('people')}>{tr('Invitar a alguien')}</button> : idea]
-      : [resume, idea]}
+      : [resume || (theirs?.person && <button key="theirs" type="button" className="gh-btn" onClick={() => onOpenTask(theirs.task)}>{tr('Ver pendiente')}</button>), idea]}
       <button type="button" className="gh-link ga-note-link" onClick={() => { setNote(project.resumeNote || ''); setNoting(true); }}>{project.resumeNote ? tr('Cambiar nota') : tr('Dejar una nota para retomar')}</button></div>}
   </HomeOpen>;
 }
@@ -121,7 +123,7 @@ function IdeasCard({ form, tint, space, project, busy, onOpenIdeas, onAssign, on
     {others.length > 2 && <button type="button" className="gh-link gh-end" onClick={() => onOpenIdeas(project.id)}>{tr('Ver las {n}', { n: count })}</button>}</Tint>;
 }
 
-function NextCard({ form, tint, tasks, today, busy, onToggle, onOpenTask, onSection }) {
+function NextCard({ form, tint, space, tasks, today, busy, onToggle, onOpenTask, onSection }) {
   // Lo que marcas se queda tachado mientras sigues aquí, por si te equivocaste.
   const [ticked, setTicked] = useState([]);
   const pending = nextTasks(tasks), rows = nextTasks(tasks.map(task => ticked.includes(task.id) ? { ...task, done: false, ticked: task.done } : task));
@@ -133,7 +135,7 @@ function NextCard({ form, tint, tasks, today, busy, onToggle, onOpenTask, onSect
   if (!rows.length) return <Tint {...tint}><h2>{tr('Lo que sigue')}</h2><p className="gh-say">{tasks.length ? tr('Terminaste todos los pendientes de esta obra.') : tr('Anota lo que falta para terminar esta obra.')}</p>{link}</Tint>;
   return <Tile {...tile} list={<><ul className="ga-check">{rows.slice(0, 6).map(task => { const done = Boolean(task.ticked), real = tasks.find(item => item.id === task.id); return <li key={task.id}>
     <button type="button" className="ga-tick" aria-pressed={done} disabled={busy} aria-label={tr(done ? 'Volver a pendiente: {title}' : 'Marcar como listo: {title}', { title: task.title })} onClick={() => { setTicked(list => [...new Set([...list, task.id])]); onToggle(real); }}>{done && <Check size={15} aria-hidden="true" />}</button>
-    <button type="button" className="gh-plain" data-done={done || undefined} onClick={() => onOpenTask(real)}>{task.title}</button><time data-late={!done && day(task) != null && day(task) < today || undefined}>{when(task)}</time></li>; })}</ul>{pending.length > 6 && link}</>} />;
+    <button type="button" className="gh-plain" data-done={done || undefined} onClick={() => onOpenTask(real)}>{task.title}{!done && waitsForReply(real) && <small className="ga-waits">{tr('Espera tu respuesta')}</small>}</button>{taskPerson(space, task) && <TeamAvatar name={taskPerson(space, task).name} />}<time data-late={!done && day(task) != null && day(task) < today || undefined}>{when(task)}</time></li>; })}</ul>{pending.length > 6 && link}</>} />;
 }
 
 function DirectionCard({ form, tint, project, documents, references, onEdit, onOpenDocument, onNewDocument, onSection }) {
@@ -172,7 +174,7 @@ export default function ArtistProductionHome({ space, project, busy, onLayout, o
     road: { forms: ['s', 'm', 'l'], narrow: 'l', render: form => <RoadCard key={project.id} form={form} tint={tones[0]} project={project} road={road} today={today} onOpenTask={onOpenTask} onSection={onSection} /> },
     listen: { forms: ['s', 'm', 'l'], narrow: 'l', render: form => <ListenCard key={sound.version.id} form={form} tint={tones[1]} space={space} version={sound.version} chosen={sound.chosen} onComments={onComments} onSection={onSection} /> },
     ideas: { render: form => <IdeasCard form={form} tint={tones[2]} space={space} project={project} busy={busy} onOpenIdeas={onOpenIdeas} onAssign={onAssign} onCapture={onCapture} /> },
-    next: { render: form => <NextCard key={project.id} form={form} tint={tones[3]} tasks={tasks} today={today} busy={busy} onToggle={onToggleTask} onOpenTask={onOpenTask} onSection={onSection} /> },
+    next: { render: form => <NextCard key={project.id} form={form} tint={tones[3]} space={space} tasks={tasks} today={today} busy={busy} onToggle={onToggleTask} onOpenTask={onOpenTask} onSection={onSection} /> },
     decisions: { forms: ['s', 'm'], pick: (w, h) => w <= 7 || (h != null && w <= 14 && h < 7) ? 's' : 'm', render: form => form === 's' ? <DecisionTile tint={tones[5]} decision={decided[0]} onOpenVersion={() => onSection('library')} /> : <DecisionsCard key={project.id} tint={tones[5]} space={space} project={project} busy={busy} onEdit={onEditDecision} onRemove={onRemoveDecision} onOpenVersion={() => onSection('library')} /> },
     direction: { optional: true, render: form => <DirectionCard form={form} tint={tones[4]} project={project} documents={documents} references={references} onEdit={() => onEdit('concept')} onOpenDocument={onOpenDocument} onNewDocument={onNewDocument} onSection={onSection} /> }
   };

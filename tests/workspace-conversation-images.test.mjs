@@ -1,4 +1,5 @@
 import { reminder } from '../src/workspace/studioDay.mjs';
+import { onlyTalked, taskChanged } from '../src/workspace/chatModel.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
@@ -62,6 +63,22 @@ export async function runConversationImagesAcceptance(db){
  r=await rev();await actor(3);await cmd('comment.add',reminder(task,'Hola, ¿cómo vas?\nDime si algo te detiene.'),r);
  await admin();eq(await scalar("select count(*)::int from workspace_private.notifications where recipient_id=$1 and deliverable_id=$2 and event_type='conversation.updated'",[uid(2),task.id]),2);
  eq(await scalar("select body from public.workspace_comments where deliverable_id=$1 order by created_at desc,id desc limit 1",[task.id]).then(text=>/cómo vas/.test(text)),true);
+ // Dos personas platican: el mensaje de una sube la revisión y el servidor rechaza a quien trae la de antes.
+ // La app reconoce que sólo hubo mensajes (la asignación es la misma) y sigue con la revisión nueva.
+ const row=async()=>{await admin();return (await db.query('select * from public.workspace_deliverables where id=$1',[task.id])).rows[0];};
+ const seen=await row();
+ await actor(3);await cmd('comment.add',{deliverable_id:task.id,project_id:project.id,body:'¿Cómo vas?',body_document:doc('¿Cómo vas?'),editor_version:2},seen.revision);
+ await actor(2);let rejected;await cmd('comment.add',{deliverable_id:task.id,project_id:project.id,body:'Bien',body_document:doc('Bien'),editor_version:2},seen.revision).catch(error=>{rejected=error;});
+ eq([rejected?.code,taskChanged(rejected)],['40001',true]);
+ const talked=await row();eq([talked.revision-seen.revision,onlyTalked(seen,talked)],[1,true]);
+ await actor(2);await cmd('comment.add',{deliverable_id:task.id,project_id:project.id,body:'Bien',body_document:doc('Bien'),editor_version:2},talked.revision);
+ // Sólo una imagen, sin texto, también es un mensaje.
+ const alone=await original(leadRef.id,3);const only=await row();await actor(3);
+ await cmd('comment.add',{deliverable_id:task.id,project_id:project.id,body:'[Imagen]',body_document:{type:'doc',attrs:{schemaVersion:2},content:[{type:'originalImage',attrs:{assetId:alone,caption:'',credits:''}}]},editor_version:2},only.revision);
+ await actor(2);eq((await scalar('select public.workspace_original_descriptor($1)',[alone])).id,alone);
+ // Si además cambió la fecha, ya no es sólo plática: la persona debe ver el cambio.
+ const before=await row();await actor(1);await cmd('task.schedule',{deliverable_id:task.id,project_id:project.id,due_at:'2026-12-30T18:00:00Z',priority:'high'},before.revision);
+ eq(onlyTalked(before,await row()),false);
  // Con la producción cerrada ya no se adjunta nada.
  await admin('update public.workspace_projects set status=$2 where id=$1',[project.id,'closed']);
  await actor(3);await bad(prepare(task.id),/cerrada|permiso|permission/i);

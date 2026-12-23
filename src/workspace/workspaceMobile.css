@@ -79,10 +79,7 @@
   .gw-opal-mentions { max-width: calc(100vw - 24px); }
   .gw-opal-mention { white-space: normal; overflow-wrap: anywhere; }
   .gw-editions .gw-writing-paper .tableWrapper, .gw-editions .gw-structured-document pre { overflow-x: auto; }
-  .gw-editions .gw-chat { padding: 10px; overflow-wrap: anywhere; }
   .gw-chat-meta { flex-wrap: wrap; }
-  .gw-chat-bubble { min-width: 0; }
-  .gw-chat-actions > small { flex-basis: 100%; }
 
   .gw-editions .gw-review-layout { grid-template-columns: minmax(0, 1fr); }
   .gw-editions .gw-review-layout > .gw-list {

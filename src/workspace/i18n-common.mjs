@@ -227,7 +227,7 @@ export const common = [
   ['Título sin texto', 'Empty heading', 'Título vazio'], ['Añade títulos y subtítulos para recorrer el documento.', 'Add headings to navigate the document.', 'Adicione títulos e subtítulos para navegar pelo documento.'],
   ['Cerrar aviso', 'Dismiss notice', 'Fechar aviso'], ['Guardado', 'Saved', 'Salvo'], ['Guardando', 'Saving', 'Salvando'],
   ['Sin guardar', 'Unsaved', 'Não salvo'], ['Pendiente', 'Task', 'Tarefa'],
-  ['Guardar conserva tu borrador privado. Enviar a revisión comparte una versión con las personas autorizadas.', 'Saving keeps your draft private. Sending for review shares a version with authorized people.', 'Salvar mantém seu rascunho privado. Enviar para revisão compartilha uma versão com as pessoas autorizadas.'],
+  ['Tu borrador se guarda solo y es privado. Al entregar, compartes esa versión con las personas autorizadas.', 'Your draft saves itself and stays private. When you hand it in, you share that version with authorized people.', 'Seu rascunho é salvo sozinho e fica privado. Ao entregar, você compartilha essa versão com as pessoas autorizadas.'],
 
 
   ['Prioridad', 'Priority', 'Prioridade'], ['clase de ahora', 'current class', 'aula atual'],

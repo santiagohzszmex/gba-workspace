@@ -334,7 +334,11 @@ export function demoNotifications(state,actor){
   else if(task.state==='review' && (p['review.approve_'+area?.specialty] || p['task.assign'])){type='review.requested';title='Nueva entrega por revisar';}
   else if(task.state==='in_qa' && p['qa.approve']){type='qa.requested';title='Hay un trabajo listo para QA';}
   else if(task.state==='qa_approved' && p['publication.approve_final'] && !own){type='publication.requested';title='Falta la aprobación final de Dirección';}
-  if(!type)return [];
-  return [{id:'demo-notice-'+task.id,event_type:type,title,body:task.title,project_id:task.project_id,project_title:data.projects.find(item=>item.id===task.project_id)?.title,deliverable_id:task.id,created_at:task.created_at || new Date().toISOString()}];
+  // Mensajes de otras personas en lo que tiene asignado o coordina.
+  const talk=own || p['task.assign'] ? state.comments.filter(item=>item.deliverable_id===task.id && item.kind==='comment') : [];
+  const mineAt=talk.map(item=>item.actor_id).lastIndexOf(actor.id);
+  const chat=talk.slice(mineAt+1).reverse().map(item=>({id:'demo-chat-'+item.id,event_type:'conversation.updated',title:'Nuevo comentario en el trabajo',body:task.title,project_id:task.project_id,project_title:data.projects.find(row=>row.id===task.project_id)?.title,deliverable_id:task.id,created_at:item.created_at}));
+  if(!type)return chat;
+  return [...chat,{id:'demo-notice-'+task.id,event_type:type,title,body:task.title,project_id:task.project_id,project_title:data.projects.find(item=>item.id===task.project_id)?.title,deliverable_id:task.id,created_at:task.created_at || new Date().toISOString()}];
  })];
 }

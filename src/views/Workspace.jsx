@@ -10,7 +10,7 @@ import EditionCalendar from '../workspace/EditionCalendar.jsx';
 import useCalendarDestination from '../workspace/useCalendarDestination';
 import EditionReviews from '../workspace/EditionReviews';
 import TeamWorkspace from '../workspace/TeamWorkspace';
-import { taskIsMine, canReviewTask, editionCapabilities, initialSection, hasReviewPermission } from '../workspace/documentModel';
+import { documentText, taskIsMine, canReviewTask, editionCapabilities, initialSection, hasReviewPermission } from '../workspace/documentModel';
 import WorkspaceSettings from '../workspace/WorkspaceSettings';
 import ClosedEdition from '../workspace/ClosedEdition';
 import {editionsForScreen,selectedEdition,isClosedEdition} from '../workspace/editionState.mjs';
@@ -51,14 +51,14 @@ import '../workspace/images/images.css';
 import {imageStorageApi} from '../workspace/images/imageApi';
 import {videoStorageApi} from '../workspace/video/videoApi';
 import {productionNoun} from '../workspace/productionKinds.mjs';
-import {chatMessages,sameMessages} from '../workspace/chatModel.mjs';
+import { chatSync } from '../workspace/chatSync.mjs';
 import {clearImageCache} from '../workspace/images/originalCache.mjs';
 import {BRAND} from '../workspace/brand.mjs';
 
 const EMPTY = { projects: [], areas: [], tasks: [], members: [], events: [], audit: [], versions: [], comments: [], assignments: [], grants: [], delegations: [], approvedDocuments: [], references: [], referenceStorage: {}, areaPermissions: {}, taskPermissions: {} };
 function savedMessage(action, payload) {
   if (action === 'task.transition' && payload.state === 'area_approved') return payload.video ? 'Video aprobado por el área. Continúa con QA.' : payload.image ? 'Imagen aprobada por el área. Continúa con QA.' : 'Documento aceptado. Ya está disponible en la Biblioteca.';
-  return ({'member.save':'Acceso del integrante guardado.','grant.save':'Rol y alcance guardados. Puedes realizar otra asignación.','assignment.save':'Función organizacional guardada.','delegation.save':'Delegación registrada con su vigencia.','grant.revoke':'Rol revocado.','delegation.revoke':'Delegación revocada.','task.assign':'Asignación guardada.','project.save':'Producción guardada.','project.create':'Producción creada. Añade sus referencias y asignaciones.','event.save':'Evento guardado en el calendario.'})[action] || 'Cambios guardados en Workspace.';
+  return ({'member.save':'Acceso del integrante guardado.','grant.save':'Rol y alcance guardados. Puedes realizar otra asignación.','assignment.save':'Función organizacional guardada.','delegation.save':'Delegación registrada con su vigencia.','grant.revoke':'Rol revocado.','delegation.revoke':'Delegación revocada.','task.assign':'Asignación guardada.','project.save':'Producción guardada.','project.create':'Producción creada. Añade sus referencias y asignaciones.','event.save':'Evento guardado en el calendario.'})[action] || 'Cambios guardados.';
 }
 const TABLES = { projects: 'workspace_projects', areas: 'workspace_areas', tasks: 'workspace_deliverables', events: 'workspace_events', audit: 'workspace_audit', assignments: 'workspace_assignments', grants: 'workspace_access_grants', delegations: 'workspace_delegations' };
 
@@ -118,8 +118,9 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
   const { destination, markCalendarDestination } = useCalendarDestination(section, selectedId);
   const [selectedSupportId, setSelectedSupportId] = useState('');
   const [data, setData] = useState(EMPTY);
+  const latestData = useRef(data); latestData.current = data;
   const [removedEditions,setRemovedEditions] = useState([]);
-  const [notificationTarget,setNotificationTarget] = useState(null);
+  const [notificationTarget,setNotificationTarget] = useState(null), [chatTarget,setChatTarget] = useState('');
   const [permissions, setPermissions] = useState({});
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
@@ -299,6 +300,16 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
     setSection('auto');
   }
 
+  // Lo que habla con el servidor vive en chatSync.mjs; en la demo, los mensajes se quedan en su memoria.
+  const { withRevision, syncComments, sendMessage: sendToServer } = chatSync({ supabase, rpc, actorId: userId, unitId, latest: () => latestData.current, update: setData, originals: () => documentContext.originals });
+  async function sendMessage(task, document, options) {
+    if (!previewMode) return sendToServer(task, document, options);
+    const current = demoState.current.tasks.find(item => item.id === task.id);
+    const out = runWorkflowDemo(demoState.current, actor, 'comment.add', { project_id: task.project_id, deliverable_id: task.id, body: documentText(document), body_document: document }, current?.revision);
+    demoState.current = out.state; setData(viewDemo(out.state, actor, projectId));
+    return undefined;
+  }
+
   async function command(action, payload, revision = null) {
     if(action==='project.save') payload={...payload,brief:project?.brief || ''};
     if (loading || busy) return null;
@@ -312,12 +323,12 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
         if(action!=='comment.add')setNotice(savedMessage(action,payload)+' Demostración local.');
         return out.result;
       }
-      const result = await rpc('workspace_command', { p_action: action, p_data: { unit_id: unitId, project_id: projectId, ...payload }, p_revision: revision });
+      if (action === 'comment.add') { const target = data.tasks.find(item => item.id === payload.deliverable_id); await sendMessage(target, payload.body_document); return target; }
+      const result = await withRevision(payload.deliverable_id, revision, current => rpc('workspace_command', { p_action: action, p_data: { unit_id: unitId, project_id: projectId, ...payload }, p_revision: current }));
       const nextScreen=action==='project.save'?(isClosedEdition(result)?'closed':'editions'):screen;
       if(action==='project.save')setScreen(nextScreen);
       await load(true,nextScreen);
-      // Un mensaje del chat ya se ve en la conversación; no hace falta un aviso por cada uno.
-      if(action!=='comment.add')setNotice(savedMessage(action,payload));
+      setNotice(savedMessage(action,payload));
       return result;
     } catch (error) { setNotice(error.message); return null; }
     finally { setBusy(false); }
@@ -356,7 +367,7 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
       }
       if (action === 'draft.get') return await rpc('workspace_draft', { p_deliverable_id: item.id });
       if (action === 'draft.save') { const result = await rpc('workspace_save_draft', { p_deliverable_id: item.id, p_data: payload.data, p_revision: payload.revision, p_base_version: payload.base_version }); if (!quiet) setNotice('Borrador guardado. Tus cambios están a salvo.'); return result; }
-      const result = await rpc('workspace_submit_draft', { p_deliverable_id: item.id, p_draft_revision: payload.draft_revision, p_task_revision: payload.task_revision });
+      const result = await withRevision(item.id, payload.task_revision, current => rpc('workspace_submit_draft', { p_deliverable_id: item.id, p_draft_revision: payload.draft_revision, p_task_revision: current }));
       await load(true); setNotice('Documento enviado a revisión. Esta versión ya está disponible para el responsable de tu área.');
       return result;
     } finally { if (mutation && !quiet) setBusy(false); }
@@ -374,7 +385,7 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
         state.ultramar.snapshots[item.id]={version:(previous?.version||0)+1,created_at:new Date().toISOString(),textos:refs.filter(r=>r.version_id).length,recursos:refs.reduce((n,r)=>n+(r.original_ids?.length||0),0),pagina:{...value.pagina,unidad:'pt',colorModel:'RGB'}};
         setData(viewDemo(state,actor,projectId));setNotice('Asignación preparada para Ultramar. Demostración local.');return state.ultramar.snapshots[item.id];
       }
-      const result=await rpc('workspace_ultramar_prepare',{p_deliverable_id:item.id,p_data:value,p_revision:revision});
+      const result=await withRevision(item.id,revision,current=>rpc('workspace_ultramar_prepare',{p_deliverable_id:item.id,p_data:value,p_revision:current}));
       await load(true);setNotice(`Asignación preparada para Ultramar (instantánea ${result.version}).`);return result;
     }finally{setBusy(false);}
   }
@@ -389,7 +400,7 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
       return result;
     }
     if(['upload','cancel','plan.get','link'].includes(action))return imageStorageApi(action,item,value,{actorId:userId,gateway:data.referenceStorage?.gateway_url,policy:data.images?.policy});
-    const result=await rpc('workspace_image_command',{p_action:action,p_deliverable_id:item.id,p_data:value,p_revision:revision});
+    const result=await withRevision(item.id,revision,current=>rpc('workspace_image_command',{p_action:action,p_deliverable_id:item.id,p_data:value,p_revision:current}));
     if(action==='draft.save')setData(current=>({...current,images:{...current.images,drafts:{...current.images.drafts,[item.id]:result}}}));
     else await load(true);
     if(action==='spec.save')setNotice('Ficha de imagen guardada.');
@@ -408,7 +419,7 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
       return result;
     }
     if(['upload','cancel','plan.get','link'].includes(action))return videoStorageApi(action,item,value,{actorId:userId,gateway:data.referenceStorage?.gateway_url});
-    const result=await rpc('workspace_video_command',{p_action:action,p_deliverable_id:item.id,p_data:value,p_revision:revision});
+    const result=await withRevision(item.id,revision,current=>rpc('workspace_video_command',{p_action:action,p_deliverable_id:item.id,p_data:value,p_revision:current}));
     await load(true);
     if(action==='version.submit')setNotice('Video enviado a revisión. El área ya puede revisarlo.');
     if(action==='kind.set')setNotice('Tipo de entrega guardado.');
@@ -498,6 +509,7 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
       if(eventType==='calendar.updated'){setSection('calendar');return;}
       const t=data.tasks.find(row=>row.id===target.deliverable_id);
       setSelectedId(target.deliverable_id || '');
+      if(eventType==='conversation.updated')setChatTarget(target.deliverable_id || '');
       setSection(t && taskIsMine(t,userId) ? 'work' : ['review.requested','qa.requested','publication.requested','publication.authorized'].includes(eventType) ? 'reviews' : 'assignments');
     })());
   }
@@ -530,13 +542,8 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
       const rows=scope.supportId ? await rpc('workspace_support_mention_candidates',{p_id:scope.supportId}) : await rpc('workspace_mention_candidates',{p_project_id:scope.projectId || projectId,p_deliverable_id:scope.taskId || null,p_reference_id:scope.referenceId || null,p_area_id:scope.areaId || null,p_kind:scope.kind || 'reference'});
       candidateCache.current.set(key,{time:Date.now(),rows});return rows;
     },
-    // Conversación: trae los mensajes de una asignación sin recargar toda la producción.
-    syncComments:async taskId=>{
-      if(previewMode||!taskId)return;
-      const {data:rows,error}=await supabase.from('workspace_comments').select('*').eq('deliverable_id',taskId).order('created_at',{ascending:false});
-      if(error)throw error;
-      setData(current=>{const before=current.comments.filter(item=>item.deliverable_id===taskId);if(sameMessages(chatMessages(before,taskId),chatMessages(rows,taskId)))return current;return {...current,comments:[...current.comments.filter(item=>item.deliverable_id!==taskId),...rows]};});
-    },
+    // Conversación: mensajes nuevos, envío y la llegada desde un aviso.
+    syncComments: previewMode ? undefined : syncComments, sendMessage, chatTarget, onChatOpened:()=>setChatTarget(''),
     uploadImage:async(scope,file)=>{
       if(previewMode)throw Error('La demostración local conserva el flujo sin subir archivos reales.');
       if(busy || loading)throw Error('Espera a que termine la operación actual.');

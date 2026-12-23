@@ -232,3 +232,11 @@ Sustituye al inicio con «Dónde te quedaste» y «Lo importante» descrito arri
   qué y cuánto falta para la salida. Quien coordina puede recordarles a quienes van tarde: llega como un mensaje en la
   conversación de cada entrega, con el aviso de siempre, máximo uno al día. No cambia la base.
 - «Esperan desde hace N días» sale del historial; si no se sabe, no se dice. El acomodo se guarda en el dispositivo.
+
+## Equipo de una obra (23 de diciembre de 2026, demo)
+
+- Un pendiente guarda `personId` ('' = el artista) y `comments`. Si la persona sale de la obra, el pendiente vuelve al artista; si se
+  deshace, regresa a ella. Reglas en `artistTeam.mjs`; pantallas en `ArtistTasks.jsx` y `ArtistSharedWork.jsx`.
+- La vista del colaborador sale completa de `sharedWork`. La función del servidor que comparta obras debe devolver lo mismo y nada más.
+- Los ejemplos de equipo llegan una sola vez a la demo guardada (`teamwork`), nunca a cuentas reales.
+- Pendiente: base de datos para invitar y compartir entre cuentas, y avisos.

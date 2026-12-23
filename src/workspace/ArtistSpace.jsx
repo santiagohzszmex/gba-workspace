@@ -8,7 +8,9 @@ import SpacesBar from './SpacesBar';
 import IdeaCapture from './IdeaCapture';
 import { IdeasView } from './ArtistIdeas';
 import ArtistProductionHome from './ArtistProductionHome';
-import { AccountView, LibraryView, PeopleView, SpaceSettings, WorkView } from './ArtistSections';
+import { AccountView, LibraryView, PeopleView, SpaceSettings } from './ArtistSections';
+import { WorkView } from './ArtistTasks';
+import ArtistSharedWork from './ArtistSharedWork';
 import { PiecesView } from './ArtistPieces';
 import { PIECE_TEMPLATES, finishPiece, newPiece, reopenPiece } from './pieceModel.mjs';
 import { EditionTabs, SectionBar } from './WorkspaceNavigation';
@@ -35,6 +37,8 @@ const leaving = new Map(); // Guardados pendientes de un espacio que se acaba de
 export default function ArtistSpace({ artist, name = '', onBack, renderBar = null, samples = !renderBar }) {
   const store = useArtistStore();
   const embedded = Boolean(renderBar);
+  // Compartir de verdad necesita la base de datos; por ahora sólo la demo enseña el trabajo en equipo completo.
+  const team = store.kind === 'demo';
   const choices = workspaceArtistChoices(artist);
   const legacyKey = `artist-space-1:${choices?.discipline || 'music'}`;
   const storageKey = store.kind === 'account' ? 'artist:main' : `${legacyKey}:shared`;
@@ -51,6 +55,8 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   const [taskId, setTaskId] = useState('');
   const [docId, setDocId] = useState('');
   const [ideasFilter, setIdeasFilter] = useState('all');
+  const [inviting, setInviting] = useState(false); // Se llegó a Colaboradores para invitar a alguien.
+  const [viewAs, setViewAs] = useState(''); // «Ver como»: la obra con los ojos de un colaborador.
   const [asking, setAsking] = useState(null); // La decisión recién tomada, mientras se ofrece «¿Por qué?».
   const [notice, setNotice] = useState('');
   const [undo, setUndo] = useState(null);
@@ -151,9 +157,9 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   const loose = looseIdeas(space);
 
   function go(nextScreen, nextProject = projectId, nextSection = 'home') {
-    setScreen(nextScreen); setProjectId(nextProject); setSection(nextSection); setTaskId(''); setDocId(''); setAsking(null);
+    setScreen(nextScreen); setProjectId(nextProject); setSection(nextSection); setTaskId(''); setDocId(''); setAsking(null); setViewAs('');
   }
-  function openSection(next) { setSection(next); setTaskId(''); setDocId(''); setAsking(null); }
+  function openSection(next) { setSection(next); setTaskId(''); setDocId(''); setAsking(null); setViewAs(''); setInviting(false); }
 
   const spaces = [
     { id: 'artist', kind: 'artist', name: space.profile.alias, category: tr('Artista'), imageId: space.profile.imageId },
@@ -172,11 +178,16 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
     return commit(current => ({ ...current, ideas: [idea, ...current.ideas] }), values.projectId ? tr('Idea guardada en la obra.') : tr('Idea guardada. Está en Ideas, sin obra.'), values.file ? { id: idea.id, file: values.file } : undefined);
   }
   function addTask(values) {
-    const task = { id: crypto.randomUUID(), projectId: project.id, title: values.title, due: values.due || '', notes: '', important: Boolean(values.important), done: false, log: [], updatedAt: now() };
+    const task = { id: crypto.randomUUID(), projectId: project.id, title: values.title, due: values.due || '', personId: values.personId || '', notes: '', important: Boolean(values.important), done: false, log: [], updatedAt: now() };
     return commit(current => ({ ...current, tasks: [task, ...current.tasks] }), tr('Pendiente agregado.'));
   }
   const saveTask = (task, options) => commit(patch('tasks', task.id, { ...task, updatedAt: now() }), options?.quiet ? '' : tr('Pendiente guardado.'), undefined, options);
   const toggleTask = task => commit(patch('tasks', task.id, { done: !task.done, updatedAt: now() }), task.done ? tr('Pendiente reabierto.') : tr('Pendiente terminado.'));
+  async function saveTaskComments(task, comments, removed) {
+    const before = task.comments || [];
+    if (await commit(patch('tasks', task.id, { comments }), removed ? tr('Mensaje quitado.') : '', undefined, { quiet: !removed }) && removed)
+      setUndo(() => () => commit(patch('tasks', task.id, { comments: before }), tr('Mensaje restaurado.')));
+  }
   async function deleteTask(task) {
     setTaskId('');
     const at = latest.current.tasks.findIndex(item => item.id === task.id);
@@ -220,6 +231,26 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
     const before = version.comments || [];
     if (await commit(patch('versions', version.id, { comments }), removed ? tr('Comentario quitado.') : '', undefined, { quiet: !removed }) && removed)
       setUndo(() => () => commit(patch('versions', version.id, { comments: before }), tr('Comentario restaurado.')));
+  }
+  // Sube una versión nueva a la obra. Una canción casi siempre conserva su forma: hereda los momentos de la que seguía.
+  async function addVersion(note, file, by = '') {
+    const mine = latest.current.versions.filter(item => item.projectId === project.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const previous = mine.find(item => item.id === project.currentVersionId) || mine[0];
+    const moments = String(file.type).startsWith('audio/') && previous?.moments?.length ? carryMoments(previous.moments) : undefined;
+    const version = { id: crypto.randomUUID(), projectId: project.id, note, by, file: { name: file.name, size: file.size, type: file.type }, createdAt: now(), ...(moments && { moments }) };
+    const saved = await commit(current => ({ ...current, versions: [version, ...current.versions] }), by ? tr('Versión guardada.') : moments ? tr('Versión guardada con los momentos de la anterior. Escribe qué cambió.') : tr('Versión guardada. Escribe qué cambió.'), { id: version.id, file });
+    // Con cuál seguir lo decide el artista: la de un colaborador no cambia la elegida.
+    if (saved && !by) commit(patch('projects', project.id, { currentVersionId: version.id }), '', undefined, { quiet: true });
+    return saved;
+  }
+  function changeDocument(item, changes) {
+    // Abrir un documento no cuenta como escribir: sólo se guarda si cambia el título o el texto.
+    const stored = latest.current.documents.find(row => row.id === item.id);
+    const edited = stored && (('title' in changes && changes.title !== stored.title) || ('content' in changes && documentMarkdown(changes.content) !== documentMarkdown(stored.content)));
+    if (edited) commit(patch('documents', item.id, { ...changes, updatedAt: now() }), '', undefined, { quiet: true });
+  }
+  async function answerInvite(person, status) {
+    await commit(patch('collaborators', person.id, { status }), status === 'active' ? tr('{name} ya está en la obra.', { name: person.name }) : tr('{name} no aceptó la invitación.', { name: person.name }));
   }
   async function createProject(event) {
     event.preventDefault();
@@ -305,14 +336,10 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
             onToggleTask={toggleTask} onSection={openSection} onOpenTask={task => { setSection('work'); setTaskId(task.id); }}
             onOpenDocument={item => { setSection('library'); setDocId(item.id); }} onNewDocument={newDocument}
             onCapture={() => document.querySelector('.ar-idea-button')?.click()} onAssign={assignIdea} onComments={saveComments} onOpenIdeas={filter => { setIdeasFilter(filter || 'all'); go('ideas'); }} />}
-          {section === 'work' && <WorkView space={space} project={project} busy={busy} onAdd={addTask} onSave={saveTask} onDelete={deleteTask} onToggle={toggleTask} />}
+          {section === 'work' && <WorkView key={project.id} space={space} project={project} team={team} taskId={taskId} busy={busy} onAdd={addTask} onSave={saveTask} onDelete={deleteTask} onToggle={toggleTask}
+            onComments={saveTaskComments} onInvite={() => { openSection('people'); setInviting(true); }} />}
           {section === 'library' && <LibraryView space={space} project={project} busy={busy} docId={docId} onOpenDocument={item => setDocId(item.id)} onNewDocument={newDocument}
-              onDeleteDocument={deleteDocument} onDocumentChange={(item, changes) => {
-                // Abrir un documento no cuenta como escribir: sólo se guarda si cambia el título o el texto.
-                const stored = latest.current.documents.find(row => row.id === item.id);
-                const edited = stored && (('title' in changes && changes.title !== stored.title) || ('content' in changes && documentMarkdown(changes.content) !== documentMarkdown(stored.content)));
-                if (edited) commit(patch('documents', item.id, { ...changes, updatedAt: now() }), '', undefined, { quiet: true });
-              }}
+              onDeleteDocument={deleteDocument} onDocumentChange={changeDocument}
               onDownload={download}
               onChooseVersion={chooseVersion} asking={asking?.kind === 'version' && asking.projectId === project.id ? asking : null} onDecision={saveDecision} onSkipDecision={() => setAsking(null)}
               onVersionNote={(version, note) => commit(patch('versions', version.id, { note }), '', undefined, { quiet: true })}
@@ -322,22 +349,17 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
                   setUndo(() => () => commit(patch('versions', version.id, { moments: before }), tr('Momento restaurado.')));
               }}
               onComments={saveComments}
-              onAddVersion={(note, file) => {
-                // Una canción nueva casi siempre conserva su forma: la versión hereda los momentos de la que seguía.
-                const mine = latest.current.versions.filter(item => item.projectId === project.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-                const previous = mine.find(item => item.id === project.currentVersionId) || mine[0];
-                const moments = String(file.type).startsWith('audio/') && previous?.moments?.length ? carryMoments(previous.moments) : undefined;
-                const version = { id: crypto.randomUUID(), projectId: project.id, note, by: '', file: { name: file.name, size: file.size, type: file.type }, createdAt: now(), ...(moments && { moments }) };
-                return commit(current => ({ ...current, versions: [version, ...current.versions] }), moments ? tr('Versión guardada con los momentos de la anterior. Escribe qué cambió.') : tr('Versión guardada. Escribe qué cambió.'), { id: version.id, file })
-                  .then(saved => { if (saved) commit(patch('projects', project.id, { currentVersionId: version.id }), '', undefined, { quiet: true }); return saved; }); }} />}
+              onAddVersion={addVersion} />}
           {section === 'pieces' && <PiecesView space={space} project={project} busy={busy} onCreate={createPiece} onFinish={finishPieceNow} onReopen={reopenPieceNow} onRemove={removePiece}
             onOpenUltramar={() => setNotice(tr('En la demo, Ultramar no se abre: así se verá cuando esté conectado.'))} />}
-          {section === 'people' && <PeopleView space={space} project={project} busy={busy}
+          {section === 'people' && viewAs && <ArtistSharedWork key={viewAs} space={space} personId={viewAs} busy={busy} onBack={() => setViewAs('')} onAnswer={status => answerInvite(space.collaborators.find(person => person.id === viewAs), status)}
+            onToggle={toggleTask} onTaskComments={saveTaskComments} onVersionComments={saveComments} onDocumentChange={changeDocument} onAddVersion={file => addVersion('', file, viewAs)} />}
+          {section === 'people' && !viewAs && <PeopleView key={project.id} space={space} project={project} team={team} inviting={inviting} busy={busy} onOpenTask={task => { setSection('work'); setTaskId(task.id); }} onViewAs={person => { setViewAs(person.id); window.scrollTo?.({ top: 0 }); }}
             onSave={(person, options) => commit(patch('collaborators', person.id, person), options?.quiet ? '' : tr('Cambio guardado.'), undefined, options)}
-            onInvite={person => commit(current => ({ ...current, collaborators: [...current.collaborators, { ...person, id: crypto.randomUUID(), projectId: project.id }] }), tr('Invitación lista para {name}.', { name: person.name }))}
+            onInvite={person => commit(current => ({ ...current, collaborators: [...current.collaborators, { ...person, id: crypto.randomUUID(), projectId: project.id }] }), team ? tr('Invitación lista para {name}.', { name: person.name }) : tr('{name} ya está en la lista.', { name: person.name }))}
             onRemove={async person => {
               const at = latest.current.collaborators.findIndex(item => item.id === person.id);
-              if (await commit(current => ({ ...current, collaborators: current.collaborators.filter(item => item.id !== person.id) }), person.status === 'invited' ? tr('Invitación cancelada.') : tr('{name} ya no tiene acceso.', { name: person.name })))
+              if (await commit(current => ({ ...current, collaborators: current.collaborators.filter(item => item.id !== person.id) }), !team ? tr('{name} ya no está en la lista.', { name: person.name }) : person.status === 'invited' ? tr('Invitación cancelada.') : tr('{name} ya no tiene acceso.', { name: person.name })))
                 setUndo(() => () => commit(current => ({ ...current, collaborators: [...current.collaborators.slice(0, at), person, ...current.collaborators.slice(at)] }), tr('Acceso restaurado.')));
             }} />}
           {section === 'calendar' && <EditionCalendar key={project.id} actorId="artist" project={project} data={calendarRows(space, project.id)} permissions={{}} personal
@@ -355,7 +377,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
         </section>}</main>)}
 
       <SaveNotice message={notice} action={undo ? { label: tr('Deshacer'), run: () => { const run = undo; setUndo(null); run(); } } : undefined} onDismiss={() => { setNotice(''); setUndo(null); }} />
-      <IdeaCapture projects={open} currentProjectId={screen === 'productions' ? project?.id : ''} busy={busy} onSave={saveIdea} looseCount={loose.length} onOpenIdeas={() => go('ideas')} />
+      {!viewAs && <IdeaCapture projects={open} currentProjectId={screen === 'productions' ? project?.id : ''} busy={busy} onSave={saveIdea} looseCount={loose.length} onOpenIdeas={() => go('ideas')} />}
     </>}
   </div>;
 }

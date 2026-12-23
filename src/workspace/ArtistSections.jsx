@@ -5,11 +5,10 @@ import { WhyForm } from './ArtistDecisions';
 import IdentityForm from './ArtistIdentity';
 import { growFrom, lastTouched, resizeFrom, shrinkTo } from './modalMotion.mjs';
 import { AccountSecurityPanel } from './AccountSecurity.jsx';
-import { Archive, ArrowLeft, CalendarDays, Check, Download, ExternalLink, FileText, ImagePlus, Layers, Paperclip, Plus, RotateCcw, Star, Trash2, UserPlus, X } from 'lucide-react';
+import { Archive, ArrowLeft, Check, Eye, Download, ExternalLink, FileText, ImagePlus, Layers, Paperclip, Plus, RotateCcw, Trash2, UserPlus, X } from 'lucide-react';
 import { ARTIST_DISCIPLINES } from './onboardingModel.mjs';
 import { ACCESS, COLLABORATOR_ROLES, contributions, initials, relativeTime } from './artistModel.mjs';
-import { artistTaskLine } from './personalModel.mjs';
-import { calendarDay } from './calendarModel.mjs';
+import { firstName, personName, taskPerson } from './artistTeam.mjs';
 import { isIndependentAudio } from './IndependentAudioPlayer';
 import { AccountAvatar, SpaceAvatar } from './SpacesBar';
 import PersonalDocument from './PersonalDocument';
@@ -17,54 +16,7 @@ import { dueDate as deadlineDate, tr } from './i18n.mjs';
 
 const fileSize = bytes => bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} kB`;
 
-// Un pendiente se edita en su propia fila: el nombre se cambia ahí mismo, la estrella lo manda a Inicio,
-// la fecha se elige en el chip y la papelera lo quita (con «Deshacer»). Sin formularios aparte.
-function TaskRow({ task, busy, onSave, onDelete, onToggle }) {
-  const [title, setTitle] = useState(task.title);
-  const date = useRef(null);
-  useEffect(() => setTitle(task.title), [task.title]);
-  const commitTitle = () => { const next = title.trim(); if (!next) setTitle(task.title); else if (next !== task.title) onSave({ ...task, title: next }, { quiet: true }); };
-  return <li className="ar-task-row" data-done={task.done || undefined} data-important={task.important || undefined}>
-    <button type="button" className="ar-check-button" aria-pressed={task.done} aria-label={task.done ? tr('Reabrir: {title}', { title: task.title }) : tr('Marcar como listo: {title}', { title: task.title })} disabled={busy} onClick={() => onToggle(task)}>{task.done && <Check size={13} aria-hidden="true" />}</button>
-    <input className="ar-task-title" value={title} maxLength={180} aria-label={tr('Nombre del pendiente')} onChange={event => setTitle(event.target.value)} onBlur={commitTitle}
-      onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') { setTitle(task.title); event.currentTarget.blur(); } }} />
-    <label className="ar-date-chip" data-empty={!task.due || undefined} onClick={() => { try { date.current?.showPicker?.(); } catch { /* el navegador abre su selector */ } }}>
-      <CalendarDays size={13} aria-hidden="true" /><span>{task.due ? deadlineDate(task.due) : tr('Fecha')}</span>
-      <input ref={date} type="date" value={task.due || ''} aria-label={tr('Fecha del pendiente')} onChange={event => onSave({ ...task, due: event.target.value }, { quiet: true })} />
-    </label>
-    <button type="button" className="ar-star-button" aria-pressed={Boolean(task.important)} title={task.important ? tr('Importante: aparece en Inicio') : tr('Marcar como importante')} aria-label={task.important ? tr('Quitar de importantes') : tr('Marcar como importante')} onClick={() => onSave({ ...task, important: !task.important }, { quiet: true })}><Star size={15} aria-hidden="true" /></button>
-    <button type="button" className="ar-icon-button ar-row-delete" aria-label={tr('Quitar {title}', { title: task.title })} onClick={() => onDelete(task)}><Trash2 size={14} aria-hidden="true" /></button>
-  </li>;
-}
-
-export function WorkView({ space, project, busy, onAdd, onSave, onDelete, onToggle }) {
-  const [line, setLine] = useState('');
-  const [showDone, setShowDone] = useState(false);
-  const important = /(^|\s)!(?=\s|$)/.test(line);
-  const parsed = artistTaskLine(line.replace(/(^|\s)!(?=\s|$)/g, ' ').replace(/\s+/g, ' '), calendarDay(new Date()));
-  const tasks = space.tasks.filter(task => task.projectId === project.id)
-    .sort((a, b) => Number(a.done) - Number(b.done) || Number(Boolean(b.important)) - Number(Boolean(a.important)) || (a.due || '9999').localeCompare(b.due || '9999'));
-  const open = tasks.filter(task => !task.done);
-  const done = tasks.filter(task => task.done);
-  async function add(event) {
-    event.preventDefault();
-    if (parsed.title && await onAdd({ title: parsed.title, due: parsed.due, important })) setLine('');
-  }
-  const row = task => <TaskRow key={task.id} task={task} busy={busy} onSave={onSave} onDelete={onDelete} onToggle={onToggle} />;
-  return <section className="ar-card ar-work">
-    <form className="ar-quick" onSubmit={add}>
-      <Plus size={17} aria-hidden="true" />
-      <input value={line} onChange={event => setLine(event.target.value)} maxLength={180} aria-label={tr('Nuevo pendiente')} placeholder={tr('Escribe un pendiente y pulsa Enter… «Mezclar Sodio viernes !»')} />
-      {(parsed.due || important) && <span className="ar-quick-chips" aria-live="polite">{important && <span className="ar-chip ar-chip-star"><Star size={12} aria-hidden="true" />{tr('Importante')}</span>}{parsed.due && <span className="ar-chip"><CalendarDays size={12} aria-hidden="true" />{deadlineDate(parsed.due)}</span>}</span>}
-    </form>
-    {open.length ? <ul className="ar-task-list ar-task-rows">{open.map(row)}</ul> : <p className="ar-empty-line">{tr('Sin pendientes. Escribe el siguiente paso de la obra.')}</p>}
-    <p className="ar-hint"><Star size={12} aria-hidden="true" />{tr('La estrella lo pone en Inicio · «!» al escribir hace lo mismo.')}</p>
-    {done.length > 0 && <><button type="button" className="ar-text-button" aria-expanded={showDone} onClick={() => setShowDone(value => !value)}>{showDone ? tr('Ocultar terminados') : tr('Ver terminados ({n})', { n: done.length })}</button>
-      {showDone && <ul className="ar-task-list ar-task-rows">{done.map(row)}</ul>}</>}
-  </section>;
-}
-
-const authorName = (space, id) => space.collaborators.find(person => person.id === id)?.name || tr('Tú');
+const authorName = (space, id) => personName(space, id);
 
 // Una versión: su número, qué cambió (se escribe ahí mismo), quién la subió y, si es audio, se escucha sin salir.
 function VersionRow({ space, version, number, chosen, busy, asking, onDecision, onSkipDecision, onChoose, onNote, onMoments, onComments, onDownload }) {
@@ -121,8 +73,9 @@ export function LibraryView({ space, project, busy, docId, onOpenDocument, onNew
   </div>;
 }
 
-function InviteForm({ busy, onInvite, onCancel }) {
+function InviteForm({ people, team, busy, onInvite, onCancel }) {
   const [who, setWho] = useState('');
+  const [error, setError] = useState('');
   const [role, setRole] = useState('Producción');
   const [access, setAccess] = useState('comment');
   async function submit(event) {
@@ -131,59 +84,66 @@ function InviteForm({ busy, onInvite, onCancel }) {
     if (!value) return;
     const handle = value.startsWith('@') ? value.toLocaleLowerCase('es-MX') : '';
     const name = handle ? value.slice(1).replace(/[._-]+/g, ' ').replace(/\b\p{L}/gu, letter => letter.toLocaleUpperCase('es-MX')) : value;
+    if (people.some(person => handle ? person.gbaId === handle : person.name.toLocaleLowerCase('es-MX') === value.toLocaleLowerCase('es-MX'))) { setError(tr('{name} ya está en esta obra.', { name })); return; }
     if (await onInvite({ name, gbaId: handle, role, access, note: '', contact: '', status: 'invited' })) onCancel();
   }
   return <form className="ar-invite" onSubmit={submit}>
-    <input value={who} autoFocus maxLength={80} aria-label={tr('GBA ID o nombre')} placeholder={tr('@usuario del GBA ID o su nombre')} onChange={event => setWho(event.target.value)} />
+    <input value={who} autoFocus maxLength={80} aria-label={tr('GBA ID o nombre')} placeholder={tr('@usuario del GBA ID o su nombre')} onChange={event => { setWho(event.target.value); setError(''); }} />
     <select value={role} aria-label={tr('Papel en esta obra')} onChange={event => setRole(event.target.value)}>{COLLABORATOR_ROLES.map(item => <option key={item} value={item}>{tr(item)}</option>)}</select>
-    <select value={access} aria-label={tr('Qué puede hacer')} onChange={event => setAccess(event.target.value)}>{Object.entries(ACCESS).map(([id, item]) => <option key={id} value={id}>{tr(item.label)}</option>)}</select>
-    <button type="submit" className="ar-primary" disabled={busy || !who.trim()}>{tr('Invitar')}</button>
+    {team && <select value={access} aria-label={tr('Qué puede hacer')} onChange={event => setAccess(event.target.value)}>{Object.entries(ACCESS).map(([id, item]) => <option key={id} value={id}>{tr(item.label)}</option>)}</select>}
+    <button type="submit" className="ar-primary" disabled={busy || !who.trim()}>{team ? tr('Invitar') : tr('Agregar')}</button>
     <button type="button" className="ar-icon-button" aria-label={tr('Cancelar')} onClick={onCancel}><X size={16} aria-hidden="true" /></button>
+    {error && <p className="ar-invite-error" role="alert">{error}</p>}
   </form>;
 }
 
-function PersonRow({ space, person, busy, onSave, onRemove }) {
+function PersonRow({ space, person, team, busy, onSave, onRemove, onOpenTask, onViewAs }) {
   const [note, setNote] = useState(person.note || '');
   useEffect(() => setNote(person.note || ''), [person.note]);
   const done = contributions(space, person.id);
-  const invited = person.status === 'invited';
-  return <li className="ar-person" data-invited={invited || undefined}>
+  const declined = person.status === 'declined', invited = team && person.status === 'invited';
+  const pending = space.tasks.filter(task => !task.done && taskPerson(space, task)?.id === person.id).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
+  return <li className="ar-person" data-invited={invited || declined || undefined}>
     <span className="ar-person-avatar" aria-hidden="true">{initials(person.name)}</span>
     <div className="ar-person-body">
       <div className="ar-person-name"><strong>{person.name}</strong>{person.gbaId && <small>{person.gbaId}</small>}
-        {invited && <span className="ar-person-status">{tr('Invitación enviada')}</span>}</div>
+        {(invited || declined) && <span className="ar-person-status">{declined ? tr('No aceptó la invitación') : tr('Invitación enviada')}</span>}</div>
       <div className="ar-person-role">
         <select value={person.role} aria-label={tr('Papel de {name}', { name: person.name })} disabled={busy} onChange={event => onSave({ ...person, role: event.target.value })}>{COLLABORATOR_ROLES.map(item => <option key={item} value={item}>{tr(item)}</option>)}</select>
         <input value={note} maxLength={200} aria-label={tr('Qué hace {name}', { name: person.name })} placeholder={tr('¿Qué hace en esta obra?')} onChange={event => setNote(event.target.value)}
           onBlur={() => note.trim() !== (person.note || '') && onSave({ ...person, note: note.trim() }, { quiet: true })} onKeyDown={event => event.key === 'Enter' && event.currentTarget.blur()} />
       </div>
+      {pending.length > 0 && <ul className="ar-person-todo" aria-label={tr('Lo que le toca a {name}', { name: person.name })}>{pending.slice(0, 4).map(task => <li key={task.id}><button type="button" onClick={() => onOpenTask(task)}>{task.title}</button>{task.due && <small>{deadlineDate(task.due)}</small>}</li>)}{pending.length > 4 && <li><small>{tr('y {n} más', { n: pending.length - 4 })}</small></li>}</ul>}
       {done.length > 0 ? <ul className="ar-person-done">{done.slice(0, 3).map(item => <li key={item.id}><Check size={12} aria-hidden="true" />{item.text}<small>{relativeTime(item.at)}</small></li>)}</ul>
-        : <p className="ar-person-quiet">{invited ? tr('Verá la obra cuando acepte con su GBA ID.') : tr('Todavía no ha subido nada a esta obra.')}</p>}
+        : (invited || !pending.length) && !declined && <p className="ar-person-quiet">{invited ? tr('Verá la obra cuando acepte con su GBA ID.') : tr('Todavía no tiene pendientes en esta obra.')}</p>}
     </div>
     <div className="ar-person-side">
-      <select className="ar-access" data-access={person.access} value={person.access || 'view'} aria-label={tr('Acceso de {name}', { name: person.name })} disabled={busy} onChange={event => onSave({ ...person, access: event.target.value })}>
+      {team && <select className="ar-access" data-access={person.access} value={person.access || 'view'} aria-label={tr('Acceso de {name}', { name: person.name })} disabled={busy} onChange={event => onSave({ ...person, access: event.target.value })}>
         {Object.entries(ACCESS).map(([id, item]) => <option key={id} value={id}>{tr(item.label)}</option>)}
-      </select>
-      <button type="button" className="ar-text-button ar-danger" onClick={() => onRemove(person)}>{invited ? tr('Cancelar invitación') : tr('Quitar acceso')}</button>
+      </select>}
+      {team && !declined && <button type="button" className="ar-text-button" onClick={() => onViewAs(person)}><Eye size={14} aria-hidden="true" />{tr('Ver como {name}', { name: firstName(person.name) })}</button>}
+      {declined && <button type="button" className="ar-text-button" disabled={busy} onClick={() => onSave({ ...person, status: 'invited' })}>{tr('Invitar otra vez')}</button>}
+      <button type="button" className="ar-text-button ar-danger" onClick={() => onRemove(person)}>{invited ? tr('Cancelar invitación') : team && !declined ? tr('Quitar acceso') : tr('Quitar')}</button>
     </div>
   </li>;
 }
 
 // Colaboradores de una obra: quién es, qué hace, qué ha aportado y qué puede hacer. Sólo ven esta obra, nunca el resto del espacio.
-export function PeopleView({ space, project, busy, onSave, onInvite, onRemove }) {
-  const [inviting, setInviting] = useState(false);
+// `team`: la obra se comparte de verdad. Sin él, la lista es sólo del artista y no se promete ninguna invitación.
+export function PeopleView({ space, project, team = true, inviting: startInviting = false, busy, onSave, onInvite, onRemove, onOpenTask, onViewAs }) {
+  const [inviting, setInviting] = useState(startInviting);
   const people = space.collaborators.filter(person => person.projectId === project.id)
     .sort((a, b) => Number(a.status === 'invited') - Number(b.status === 'invited'));
   return <section className="ar-card ar-people">
     <div className="ar-card-head"><div><h2>{tr('Colaboradores')}</h2><p className="ar-muted">{tr('Quiénes trabajan contigo en «{title}» y qué pueden hacer.', { title: project.title })}</p></div>
-      {!inviting && <button type="button" className="ar-secondary" onClick={() => setInviting(true)}><UserPlus size={15} aria-hidden="true" />{tr('Invitar')}</button>}</div>
-    {inviting && <InviteForm busy={busy} onInvite={onInvite} onCancel={() => setInviting(false)} />}
-    {people.length ? <ul className="ar-people-list">{people.map(person => <PersonRow key={person.id} space={space} person={person} busy={busy} onSave={onSave} onRemove={onRemove} />)}</ul>
-      : !inviting && <button type="button" className="ar-blank-page" onClick={() => setInviting(true)}><strong>{tr('Invita a quien trabaja contigo')}</strong><span>{tr('Quien produce, fotografía, diseña o toca contigo.')}</span></button>}
-    <div className="ar-access-guide" aria-label={tr('Qué puede hacer cada acceso')}>
+      {!inviting && <button type="button" className="ar-secondary" onClick={() => setInviting(true)}><UserPlus size={15} aria-hidden="true" />{team ? tr('Invitar') : tr('Agregar')}</button>}</div>
+    {inviting && <InviteForm people={people} team={team} busy={busy} onInvite={onInvite} onCancel={() => setInviting(false)} />}
+    {people.length ? <ul className="ar-people-list">{people.map(person => <PersonRow key={person.id} space={space} person={person} team={team} busy={busy} onSave={onSave} onRemove={onRemove} onOpenTask={onOpenTask} onViewAs={onViewAs} />)}</ul>
+      : !inviting && <button type="button" className="ar-blank-page" onClick={() => setInviting(true)}><strong>{team ? tr('Invita a quien trabaja contigo') : tr('Agrega a quien trabaja contigo')}</strong><span>{tr('Quien produce, fotografía, diseña o toca contigo.')}</span></button>}
+    {team && <div className="ar-access-guide" aria-label={tr('Qué puede hacer cada acceso')}>
       {Object.entries(ACCESS).map(([id, item]) => <p key={id} data-access={id}><strong>{tr(item.label)}</strong>{tr(item.text)}</p>)}
-    </div>
-    <p className="ar-muted ar-footnote">{tr('Cada colaborador entra con su GBA ID y sólo ve esta obra, nunca el resto de tu espacio. En esta demo las invitaciones no se envían.')}</p>
+    </div>}
+    <p className="ar-muted ar-footnote">{team ? tr('Cada colaborador entra con su GBA ID y sólo ve esta obra, nunca el resto de tu espacio. En esta demo las invitaciones no se envían.') : tr('Por ahora esta lista es sólo para ti: te ayuda a repartir los pendientes. Todavía no se envían invitaciones y nadie más ve la obra.')}</p>
   </section>;
 }
 

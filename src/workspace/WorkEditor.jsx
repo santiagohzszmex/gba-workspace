@@ -1,22 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, ArrowRight, CheckCircle2, Hourglass, Lock, Maximize2, Minimize2, PanelLeftOpen } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Hourglass, Lock, Maximize2, Minimize2, PauseCircle, PanelLeftOpen } from 'lucide-react';
 const RichDocument = React.lazy(() => import('./RichDocument'));
-import { productionNoun } from './productionKinds.mjs';
 import { DocumentContent } from './EditionDocuments';
 import StructuredDocument from './StructuredDocument';
 import ReferenceSplit from './ReferenceSplit';
 import VersionFile from './VersionFile';
-import WorkConversation from './WorkConversation';
-import WorkOperations from './WorkOperations';
-import { EDITABLE_STATES, documentText, nextStep } from './documentModel';
+import WorkConversation, { IssueForm } from './WorkConversation';
+import { StopForm, StoppedNotice, TaskAside, TaskBrief, TaskFacts, TaskLayout, TaskMenu, canStop } from './TaskPanel';
+import { chatMessages } from './chatModel.mjs';
+import { EDITABLE_STATES, documentText } from './documentModel';
 import { dateLabel } from './gimgModel';
-import { DueLabel, Status, savedLabel } from './workView';
+import { savedLabel } from './workView';
 import { readRecovery, writeRecovery, clearRecovery } from './draftRecovery';
-import TaskMaterials from './TaskMaterials';
 
 export default function WorkEditor({ task, data, actorId, api, command, onDirtyChange, busy, onReference, previewMode, focus = false, onFocusChange, onSplitChange, referenceApi }) {
   const [referenceOpen, setReferenceOpen] = useState(false);
   const [referenceTarget,setReferenceTarget] = useState(null);
+  const [panel, setPanel] = useState('');
   const [payload, setPayload] = useState(null);
   const [saved, setSaved] = useState(null);
   const [working, setWorking] = useState(false);
@@ -111,27 +111,37 @@ export default function WorkEditor({ task, data, actorId, api, command, onDirtyC
   const latestChange = task.state === 'changes_requested' && comments.length ? [...comments].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))[0] : null;
   const changeAuthor = latestChange && data.members.find(member => member.user_id === latestChange.actor_id)?.display_name;
   const saveState = working || autoSaving ? 'saving' : error && dirty ? 'error' : dirty ? 'dirty' : saved ? 'saved' : 'new';
-  const saveText = { saving: 'Guardando…', dirty: 'Cambios sin guardar', saved: `Borrador guardado · ${savedLabel(saved?.updated_at)}`, new: 'Tu borrador', error: 'Cambios pendientes de guardar. Reintenta con Guardar borrador.' }[saveState];
+  const saveText = { saving: 'Guardando…', dirty: 'Guardando…', saved: `Guardado ${savedLabel(saved?.updated_at)}`, new: 'Tu borrador', error: 'No se guardó. Toca «Guardar».' }[saveState];
   const cannotSend = !permissions['content.request_review'];
   const readOnly = task.state === 'review' ? { tone: 'wait', Icon: Hourglass, text: 'Enviaste esta versión a revisión. Aquí verás si el responsable solicita cambios o acepta el documento.' }
     : ['area_approved','in_qa','qa_approved','published','archived'].includes(task.state) ? { tone: 'ok', Icon: CheckCircle2, text: 'Esta versión ya fue aceptada. Puedes consultarla en la Biblioteca.' }
     : !permissions['content.edit_assigned'] ? { tone: 'idle', Icon: Lock, text: 'Tu cargo no permite editar este trabajo. Puedes consultarlo en modo de lectura.' }
     : { tone: 'idle', Icon: Lock, text: 'Este trabajo no se puede editar en su estado actual.' };
-  return <ReferenceSplit open={referenceOpen} project={data.projects.find(item => item.id === task.project_id)} data={data} onClose={() => setReferenceOpen(false)} task={task} initialReferenceId={referenceTarget}><section className="gw-wk-sheet" aria-label={`Trabajo: ${task.title}`}>
-    <div className="gw-wk-sheet-head">
-      <div className="gw-wk-sheet-title">
-        <h2 title={task.title}>{task.title}</h2>
-        <div className="gw-wk-meta">{area && <span>{area.name}</span>}<Status state={task.state} /><span>Límite <DueLabel task={task} /></span></div>
+  const closePanel = () => setPanel('');
+  // Se guarda solo; el botón aparece únicamente cuando la persona tiene que decidir o reintentar.
+  const mustSave = saveState === 'error' || staleDraft || (dirty && Boolean(recovery));
+  const pausedByDraft = working || busy || dirty;
+  return <ReferenceSplit open={referenceOpen} project={data.projects.find(item => item.id === task.project_id)} data={data} onClose={() => setReferenceOpen(false)} task={task} initialReferenceId={referenceTarget}><section className="gw-tp gw-wk-sheet" aria-label={`Trabajo: ${task.title}`}>
+    <div className="gw-tp-head" data-sticky>
+      <div className="gw-tp-title"><h2 title={task.title}>{task.title}</h2>
+        <div className="gw-tp-actions">
+          {editable && payload && <>
+            <span role="status" className="gw-wk-savestate" data-state={saveState}><i aria-hidden="true" />{saveText}</span>
+            {mustSave && <button type="button" className="gw-wk-btn" disabled={working || busy} onClick={() => void save(false)}>{working && !sending ? 'Guardando…' : 'Guardar'}</button>}
+            <button type="button" className="gw-wk-btn gw-wk-btn-primary" title={cannotSend ? 'Tu cargo no incluye entregar este trabajo.' : 'Envía esta versión a revisión'} disabled={working || busy || staleDraft || cannotSend || (!documentText(payload.content_document).trim() && !payload.asset_url)} onClick={() => void save(true)}>{working && sending ? 'Entregando…' : 'Entregar'}</button>
+          </>}
+          {onFocusChange && <button type="button" className="gw-wk-icon-btn" aria-pressed={focus} aria-label={focus ? 'Salir del modo enfoque' : 'Modo enfoque: ocultar lista y panel'} title={focus ? 'Salir del modo enfoque' : 'Modo enfoque'} onClick={() => onFocusChange(!focus)}>{focus ? <Minimize2 size={17} aria-hidden="true" /> : <Maximize2 size={17} aria-hidden="true" />}</button>}
+          <TaskMenu items={[
+            { id: 'reference', label: 'Ver un documento al lado', icon: PanelLeftOpen, run: () => setReferenceOpen(true) },
+            canStop(task, permissions) && { id: 'stop', label: 'Avisar que algo me detiene', icon: PauseCircle, run: () => setPanel('stop') },
+            permissions['qa.raise_issue'] && { id: 'issue', label: 'Reportar un problema', icon: AlertCircle, run: () => setPanel('issue') }]} />
+        </div>
       </div>
-      <div className="gw-wk-sheet-actions">
-        {editable && payload && <>
-          <span role="status" className="gw-wk-savestate" data-state={saveState}><i aria-hidden="true" />{saveText}</span>
-          <button type="button" className="gw-wk-btn" disabled={working || busy || (!dirty && Boolean(saved) && !staleDraft)} onClick={() => void save(false)}>{working && !sending ? 'Guardando…' : 'Guardar borrador'}</button>
-          <button type="button" className="gw-wk-btn gw-wk-btn-primary" title={cannotSend ? 'Tu cargo no incluye enviar a revisión.' : undefined} disabled={working || busy || staleDraft || cannotSend || (!documentText(payload.content_document).trim() && !payload.asset_url)} onClick={() => void save(true)}>{working && sending ? 'Enviando…' : 'Enviar a revisión'}</button>
-        </>}
-        {onFocusChange && <button type="button" className="gw-wk-icon-btn" aria-pressed={focus} aria-label={focus ? 'Salir del modo enfoque' : 'Modo enfoque: ocultar lista y panel'} title={focus ? 'Salir del modo enfoque' : 'Modo enfoque'} onClick={() => onFocusChange(!focus)}>{focus ? <Minimize2 size={17} aria-hidden="true" /> : <Maximize2 size={17} aria-hidden="true" />}</button>}
-      </div>
+      <TaskFacts task={task} data={data} command={command} busy={busy} personal />
     </div>
+    <StoppedNotice task={task} permissions={permissions} command={command} busy={pausedByDraft} />
+    {panel === 'stop' && <TaskAside title="Avisar que algo me detiene" onClose={closePanel}>{dirty && <p className="gw-tp-quiet">Espera a que se guarde tu borrador.</p>}<StopForm task={task} command={command} busy={pausedByDraft} onDone={closePanel} /></TaskAside>}
+    {panel === 'issue' && <TaskAside title="Reportar un problema" onClose={closePanel}><IssueForm task={task} command={command} busy={working || busy} onDone={closePanel} /></TaskAside>}
     {recovery && <div className="gw-opal-recovery" role="status"><strong>Hay una copia pendiente en este dispositivo.</strong><p>{recovery.baseVersion === task.current_version ? 'Puedes recuperarla antes de continuar.' : 'Parte de una versión anterior. Revisa su contenido antes de guardar sobre la versión actual.'}</p><button type="button" onClick={recover}>Recuperar copia</button><button type="button" onClick={() => {clearRecovery(actorId,task.id);setRecovery(null);}}>Descartar copia local</button></div>}
     {error && <p className="gw-wk-alert" role="alert"><AlertCircle size={17} aria-hidden="true" />{error}</p>}
     {staleDraft && <p className="gw-wk-banner" data-tone="warn"><AlertCircle size={17} aria-hidden="true" />Este borrador parte de la versión {saved.base_version}; la última entrega es la versión {task.current_version}. Revisa el contenido y guarda el borrador antes de enviarlo.</p>}
@@ -141,22 +151,17 @@ export default function WorkEditor({ task, data, actorId, api, command, onDirtyC
       <p>{latestChange.body}</p>
       <small>{changeAuthor || 'Responsable del área'} · {dateLabel(latestChange.created_at)}</small>
     </section>}
-    <div className="gw-wk-body">
+    <TaskLayout label="Documento" focus={focus} onLeaveFocus={() => onFocusChange?.(false)} count={chatMessages(data.comments, task.id).length}
+      brief={<TaskBrief task={task} data={data} mine={task.created_by === actorId} onOpen={row => { setReferenceTarget(row.reference_id); setReferenceOpen(true); }} />}
+      chat={<WorkConversation task={task} data={data} command={command} busy={working || busy} issue={false} />}>
       <div className="gw-wk-main">
         {!editable && <VersionFile version={version} permissions={permissions} previewMode={previewMode} />}
         {editable && payload
           ? <React.Suspense fallback={<p role="status" className="gw-wk-loading">Abriendo editor…</p>}><RichDocument key={editorKey} scope={{kind:'document',taskId:task.id,projectId:task.project_id,areaId:task.area_id}} palette={[...new Set((data.references || []).flatMap(reference=>reference.palette || []))]} saveState={{state:saveState,text:saveText}} onSave={() => void save(false)} initialDocument={payload.content_document} initialMarkdown={payload.content_markdown} onChange={change} disabled={working || busy} /></React.Suspense>
           : <article className="gw-wk-page">{version?.content_document ? <StructuredDocument document={version.content_document} /> : version?.content_markdown ? <DocumentContent content={version.content_markdown} /> : <p className="gw-wk-page-empty">Todavía no hay una versión enviada de este trabajo.</p>}</article>}
+        {editable && payload && <details className="gw-tp-credits"><summary>Créditos y archivo de apoyo<small>{payload.credits?.trim() || payload.asset_url ? [payload.credits?.trim(), payload.asset_url && 'Con enlace'].filter(Boolean).join(' · ') : 'Opcional'}</small></summary>
+          <label>Créditos<textarea value={payload.credits} disabled={working || busy} onChange={event => change({ credits: event.target.value })} /></label><label>Enlace a tu archivo<input type="url" placeholder="https://…" disabled={working || busy} value={payload.asset_url} onChange={event => change({ asset_url: event.target.value })} /></label></details>}
       </div>
-      <aside className="gw-wk-context" aria-label="Contexto del trabajo">
-        <section><h3>Tu asignación</h3>{task.description_document ? <StructuredDocument document={task.description_document}/> : <p className="gw-wk-prose">{task.description || (task.created_by === actorId ? `Documento creado por ti para esta ${productionNoun(data.projects?.find(p => p.id === task.project_id))}.` : 'El responsable del área todavía no ha añadido indicaciones.')}</p>}</section><TaskMaterials task={task} data={data} onOpen={row => {setReferenceTarget(row.reference_id);setReferenceOpen(true);}} referenceApi={referenceApi} />
-        <section><h3>Siguiente paso</h3><p className="gw-wk-next"><ArrowRight size={15} aria-hidden="true" /><span>{nextStep(task, true)}</span></p></section>
-        <button type="button" className="gw-wk-btn gw-wk-btn-block" onClick={() => setReferenceOpen(true)}><PanelLeftOpen size={16} aria-hidden="true" />Abrir referencia al lado</button>
-        {editable && payload && <details className="gw-wk-fold"><summary><span>Créditos y archivo de apoyo</span></summary><label>Créditos<textarea value={payload.credits} disabled={working || busy} onChange={event => change({ credits: event.target.value })} /></label><label>Enlace a tu archivo<input type="url" placeholder="https://…" disabled={working || busy} value={payload.asset_url} onChange={event => change({ asset_url: event.target.value })} /></label><p>Si tu trabajo está en un repositorio externo, añade aquí su enlace.</p></details>}
-        <WorkOperations task={task} permissions={permissions} command={command} busy={working || busy || dirty} />
-        {dirty && <small className="gw-wk-hint">Guarda tu borrador antes de cambiar el estado del trabajo.</small>}
-        <WorkConversation task={task} data={data} command={command} busy={working || busy} />
-      </aside>
-    </div>
+    </TaskLayout>
   </section></ReferenceSplit>;
 }

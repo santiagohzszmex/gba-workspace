@@ -73,7 +73,7 @@ try{
  const mine={...task,id:'t2',state:'assigned',current_version:0,responsible_id:'u2'};
  const delivery=render(VideoDelivery,{task:mine,data:{...data,tasks:[mine],taskPermissions:{t2:{'content.edit_assigned':true}}},actorId:'u2',api,command:async()=>null,busy:false});
  ok(/MP4 \(H\.264\), hasta 720p, 10 minutos y 300 MB/.test(delivery)&&/Descargar ajuste de Blender/.test(delivery)&&/Elegir video/.test(delivery));
- ok(/<button type="button" class="gw-primary" disabled="">Enviar a revisión/.test(delivery),'sin video no se envía');
+ ok(/<button type="button" class="gw-primary" disabled="">Entregar/.test(delivery),'sin video no se envía');
  const off=render(VideoDelivery,{task:mine,data:{...data,video:{...video,uploads_enabled:false},tasks:[mine],taskPermissions:{t2:{'content.edit_assigned':true}}},actorId:'u2',api,busy:false});
  ok(/no hay una versión de video enviada/i.test(off)&&!/Elegir video/.test(off));
  // Publicaciones: sólo en producciones de video; el formulario aparece con un video aprobado.
@@ -94,7 +94,7 @@ try{
 // Conexión con las pantallas existentes.
 const source=async f=>fs.readFile(f,'utf8');
 const [work,reviews,closedView,view,css,tauri]=await Promise.all(['src/workspace/EditionWork.jsx','src/workspace/EditionReviews.jsx','src/workspace/ClosedEdition.jsx','src/views/Workspace.jsx','src/workspace/video/video.css','src-tauri/tauri.conf.json'].map(source));
-ok(/selected\.kind==='video' \? (<>)?<VideoDelivery/.test(work)&&/<VideoKindForm/.test(work)&&/<VideoPublications/.test(work));
+ok(/selected\.kind==='video'\s+\? <FileWork [^>]*><VideoDelivery/.test(work)&&/<VideoKindForm/.test(work)&&/<VideoPublications/.test(work));
 ok(/selected\.kind==='video'&&<VideoReview/.test(reviews)&&/hidden=\{\['image','video'\]\.includes\(selected\.kind\)\}/.test(reviews));
 ok(/task\.kind==='video'\?<VideoReview[^>]*readOnly/.test(closedView));
 ok(/id && videoProject \? rpc\('workspace_video_bundle'/.test(view)&&/rpc\('workspace_video_command'/.test(view));
