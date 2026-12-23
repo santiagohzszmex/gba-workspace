@@ -240,7 +240,7 @@ Sustituye al inicio con «Dónde te quedaste» y «Lo importante» descrito arri
 - La vista del colaborador sale completa de `sharedWork`. La función del servidor que comparta obras debe devolver lo mismo y nada más.
 - Los ejemplos de equipo llegan una sola vez a la demo guardada (`teamwork`), nunca a cuentas reales.
 
-## Compartir una obra entre cuentas (23 de diciembre de 2026, sin publicar)
+## Compartir una obra entre cuentas (23 de diciembre de 2026, publicado en web)
 
 - La obra sigue viviendo en el espacio de su artista. `workspace_private.artist_shares` manda sobre quién entra; el JSON (`collaborators`, con `shared: true`)
   sólo lo refleja, así que escribir «active» en el JSON no abre nada. El servidor devuelve lo mismo que `sharedWork` (hay una prueba que los compara).

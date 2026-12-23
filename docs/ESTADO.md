@@ -10,10 +10,31 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 | App de escritorio · Windows (actualizador) | **2.1.0** Carmín (nativa 2.1.0), publicada el 23 dic | `latest-windows.json` | Antes: 2.0.0.1 (21 dic). Prueba de actualización en Windows de CI ([run 51407566902](https://github.com/santiagohzszmex/gba-workspace/actions/runs/51407566902)): 1.6.6.3 → 2.1.0 conservando datos |
 | Canal compartido (instalaciones antiguas) | 1.6.6.3 puente | `latest.json` (17 oct) | Lleva a las Mac antiguas a Lapislázuli |
 | Página pública de descargas | 1.5.0 base | `gba.software/workspace` (`public/gba/workspace/releases.json`) | Intencionalmente fija; los scripts de publicación exigen que no cambie |
-| Web | **Grana 2.1.0 · Carmín** (`main` `f834984`, 23 dic; antes `c9e3bec`) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue `dpl_FRMmh6XtknKx6Cy2MMWWeXdAmiCu`; para volver atrás, `dpl_DAXoerdkJsqacdp94MevgNJqHpT8` |
+| Web | **Grana 2.1.0 · Carmín** con invitaciones entre artistas (`main` `9a4c30d`, 23 dic; antes `4fa0a68`) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue `dpl_GmVU1kzrjSY7FanFccL8XFKtER6x`; para volver atrás, `dpl_7XyvRTAT2GcZEvqmzixNSyVPYygq` |
 | Pasarela de archivos (Worker `workspace-originals`) | 1.7.5 · versión `20d761b4` | `workspace-originals.gba-vista.workers.dev` | 11 nov: acepta `workspace.gba.software` (mismo código que `b49b83d0`). Antes: 1.7.0 (`937db032`, 17 oct) |
-| Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.1.0 Carmín** (colores de Mi espacio y de producciones, «Marcar todas como leídas», 23 dic) · **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic; acomodo de Mi espacio `workspace_personal_desk`, 22 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
+| Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.1.0 Carmín** (colores de Mi espacio y de producciones, «Marcar todas como leídas», 23 dic) · **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic; acomodo de Mi espacio `workspace_personal_desk`, 22 dic; invitaciones entre artistas `workspace_artist_sharing`, 23 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
+
+## Publicado en web el 23 de diciembre de 2026: invitaciones reales entre artistas
+
+- Autorizado por Santiago. Migración `workspace_artist_sharing` aplicada en producción (versión `20261223203909`) antes que la web.
+- Commit `9a4c30d` en `main`. Despliegue Vercel `dpl_GmVU1kzrjSY7FanFccL8XFKtER6x`, READY. Para volver atrás: `dpl_7XyvRTAT2GcZEvqmzixNSyVPYygq` (`2a10c34`). La migración es aditiva y se puede quedar.
+- Comprobado en producción, sólo lectura: el espacio de artista guardado quedó idéntico (misma huella antes y después), las 4 tablas nuevas con RLS y sin acceso directo, las funciones nuevas sólo para cuentas con sesión, y la página sirve el paquete nuevo.
+
+**Rediseño del 23 de diciembre (Santiago: «muy simple, muy apagada, muy triste»):** la invitación, la obra compartida y Colaboradores
+usan ahora los colores de la obra, la portada y la frase de arriba, como los inicios (`ArtistSharedWork.jsx`, `ArtistSections.jsx`,
+`sharedWork.css`). Una obra nueva nace con una paleta (`freshPalette`). En las paletas claras el botón conserva su color vivo en vez de
+volverse café (`workTheme`): también cambia el inicio de las obras que ya usan esas paletas. Sin cambios en la migración.
+
+**Falta:** la corrección de escritorio (2.1.0 no junta los cambios de dos personas) y la prueba con dos cuentas reales.
+
+- Invitar por GBA ID, aceptar o decir que no, «Compartidas contigo» en el selector de espacios, avisos en la campana, salirse, quitar el acceso y deshacer (10 minutos). La función `artist-media` no cambia.
+- Dos personas en la misma obra: los cambios se juntan (`artistMerge.mjs`). Si las dos escriben en el mismo documento, una sigue en una copia.
+- Probado: 101 comprobaciones en PGlite, 23 de la mezcla y 65 del equipo; las 44 pruebas de `test:workspace`, `test:desktop` y las dos compilaciones. También con dos cuentas inventadas en el navegador, contra un servidor local con todas las migraciones.
+- Corregido de paso: el círculo de los pendientes salía enorme en celular (ya estaba publicado así).
+- No verificado: el camino completo con dos cuentas reales, Cloudinary real, dos aparatos distintos, teléfono real y Safari.
+- El navegador integrado de Claude sigue sin registrar `notification-worker.js`, igual que en la publicación anterior; el archivo responde 200 y no cambió. No se comprobó en otro navegador.
+- Mientras escritorio siga en 2.1.0, no abrir ahí una obra compartida para editarla: esa versión no junta cambios y puede perder el último.
 
 ## Publicado en web el 23 de diciembre de 2026: chat, asignaciones y pendientes de artista
 
