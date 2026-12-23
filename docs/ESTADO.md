@@ -15,9 +15,19 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 | Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.1.0 Carmín** (colores de Mi espacio y de producciones, «Marcar todas como leídas», 23 dic) · **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic; acomodo de Mi espacio `workspace_personal_desk`, 22 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
 
-## Pendiente de publicar: equipo en una obra de artista (23 de diciembre)
+## Publicado en web el 23 de diciembre de 2026: chat, asignaciones y pendientes de artista
 
-Completo sólo en la demo; sin commit y **sin migración todavía**. Sustituye la idea de copiar las asignaciones del estudio.
+- Commit `4fa0a68` en `main`, autorizado por Santiago. Despliegue Vercel `dpl_HxAfqNJ8joWVux7hqEA9Liyh4jPf`, READY. Para volver atrás: el despliegue de `df9e648`.
+- Sin migración, sin cambios en la pasarela ni en interruptores. **Escritorio sigue en 2.1.0**, todavía con la falla del chat.
+- Verificado: 43 comandos de `test:workspace` (70 PASS), `test:desktop`, `web:build` y `workspace:build`; compilación desde una copia limpia del commit; en producción, la entrada abre, los archivos de la app responden 200 y los textos nuevos están en el paquete.
+- En el navegador integrado de Claude, la consola avisó que no pudo registrar `notification-worker.js`. El archivo responde y no cambió en esta publicación; no se comprobó en otro navegador.
+- No verificado: sesión real (dos cuentas en el chat), teléfono real y Safari.
+
+Los tres apartados siguientes son el detalle de lo publicado.
+
+## Equipo en una obra de artista (23 de diciembre)
+
+Completo sólo en la demo; **sin migración todavía**. Sustituye la idea de copiar las asignaciones del estudio.
 
 - **Mi trabajo:** cada pendiente tiene persona, fecha y conversación en su fila. La línea rápida entiende «Fotos de la portada @Ana viernes !». Filtros por persona sólo si alguien más tiene pendientes. Sin áreas ni revisiones.
 - **Inicio:** lo que sigue es lo tuyo; se ve de quién es cada pendiente y cuál espera tu respuesta.
@@ -27,9 +37,9 @@ Completo sólo en la demo; sin commit y **sin migración todavía**. Sustituye l
 - **Falta para que sea real:** invitar por GBA ID, compartir una obra entre cuentas, avisos y archivos compartidos. Pide migración y cambios en el almacén, con autorización aparte.
 - Pruebas: 59 en `tests/artist-team.test.mjs`. Sin verificar: teléfono real y Safari.
 
-## Pendiente de publicar: asignación simplificada (23 de diciembre)
+## Asignación simplificada (23 de diciembre)
 
-Sólo en la demo y en local; sin commit y sin migración. Santiago pidió replantear las asignaciones porque estaban saturadas y no se entendían.
+Sin migración. Santiago pidió replantear las asignaciones porque estaban saturadas y no se entendían.
 
 - **Quien asigna:** persona, fecha y estado arriba, y se cambian tocándolos ahí mismo; un botón principal («Revisar entrega»); en los tres puntos, «Editar», «Marcar como importante», «Espera a otro trabajo», «Avisar que algo lo detiene» y «Reportar un problema». Si algo de eso está activo, se ve arriba. La conversación queda siempre al lado.
 - **Quien trabaja:** el mismo encabezado con «Entregar»; el borrador se guarda solo y «Guardar» aparece únicamente si algo falló; indicaciones, materiales y conversación junto al trabajo, también en imagen y video. Al entregar, la asignación se sigue viendo en «Entregado».
@@ -37,9 +47,9 @@ Sólo en la demo y en local; sin commit y sin migración. Santiago pidió replan
 - Piezas nuevas: `src/workspace/TaskPanel.jsx`, `src/workspace/taskPanel.css` y `tests/task-panel-interface.test.mjs`. Los permisos y los comandos del servidor no cambiaron. Revisión se quedó como estaba.
 - Sin verificar: cuentas reales, teléfono real y Safari.
 
-## Pendiente de publicar: revisión del chat (23 de diciembre)
+## Revisión del chat (23 de diciembre)
 
-Sólo interfaz, **sin migración**. En la rama `claude/espacio-personal`, sin commit y sin publicar.
+Sólo interfaz, **sin migración**.
 
 - **Falla corregida: se perdían mensajes.** Cada mensaje sube la revisión de su asignación y el chat no se enteraba. La respuesta de
   la otra persona se rechazaba («El entregable cambió») y su texto se borraba. Pasaba igual sin conexión. Ahora un mensaje siempre toma la
