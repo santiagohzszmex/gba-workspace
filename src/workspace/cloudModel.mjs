@@ -52,7 +52,7 @@ export const demoCloudView = (space, cloud) => ({ usage: cloudUsage(space, cloud
 export function accountCloudView(status) {
   const amount = key => Number(status[key]) || 0;
   const usage = { grana: amount('grana'), ultramar: amount('ultramar'), trash: amount('trash'), limit: Number(status.limit) || FREE_BYTES };
-  usage.used = usage.grana + usage.ultramar + usage.trash;
+  usage.used = amount('used') || usage.grana + usage.ultramar + usage.trash; // El total de todo GBA lo da la base.
   return { usage: { ...usage, free: Math.max(0, usage.limit - usage.used), share: Math.min(1, usage.used / usage.limit) },
     trash: (status.items || []).map(row => ({ ...row, bytes: Number(row.bytes) || 0, name: rowName(row) })) };
 }

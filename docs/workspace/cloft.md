@@ -36,6 +36,7 @@ Santiago los pasó de Cloudinary a **Cloudflare R2** (23 de diciembre). No habí
 `artist-media` (Supabase), la cuenta y los secretos de Cloudinary se quedan hasta que Santiago decida quitarlos.
 
 ## Ultramar en la misma cuenta (24 de diciembre, SIN aplicar)
-`20261224190000_cloft_ultramar.sql`: el acceso a Ultramar basta para ver «Almacenamiento» y los diseños cuentan contra los
-mismos 2 GB, con el tamaño medido por la base. Prueba: `tests/cloft-ultramar.test.mjs`. Las fotos de Ultramar en R2 son una
+Los 2 GB son por GBA ID en todo GBA (Santiago). `20261224190000_cloft_ultramar.sql`: el acceso a cualquier app de GBA basta
+para ver el almacenamiento, `gba_cloud_status().used` da el total y los diseños cuentan contra el mismo límite, con el tamaño
+medido por la base. `grana-files` se queda con ese nombre interno; cada app nueva usa su prefijo `<app>/<dueño>/`. Prueba: `tests/cloft-ultramar.test.mjs`. Las fotos de Ultramar en R2 son una
 propuesta (su repo, `docs/propuestas/CLOFT_FOTOS.md`); nada está construido.

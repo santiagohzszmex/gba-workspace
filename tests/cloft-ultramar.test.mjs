@@ -31,7 +31,7 @@ export async function runCloftUltramarAcceptance(db, { id, session }) {
   eq([(await status()).limit, (await status()).ultramar], [2000000000, 0], 'con sólo Ultramar ya ve su almacenamiento');
   await rejects(rows("select workspace_private.files_owner('x')"), /permission denied/);
   await actor(95);
-  await rejects(status(), /ni a Ultramar/, 'sin ninguna de las dos, no');
+  await rejects(status(), /las apps de GBA/, 'sin acceso a ninguna app, no');
 
   await admin();
   const text = 'a'.repeat(5000), save = (n, content, bytes) => db.query("insert into public.gloud_documentos (id, owner_id, titulo, contenido, bytes) values ($1, $2, 'Cartel', $3, $4)", [doc(n), mar, content, bytes]);
@@ -63,6 +63,12 @@ export async function runCloftUltramarAcceptance(db, { id, session }) {
   await actor(94);
   eq((await rows('select public.gba_cloud_forget(array[$1]) as n', [doc(9601)]))[0].n, 1, 'y puede vaciarla aunque esté lleno');
   await admin(); await limit(2000000000);
+  await save(9604, { t: text }, 1); await db.query("insert into workspace_private.cloud_trash (owner_id, space_key, id, kind, bytes) values ($1, 'mi-espacio', 'x', 'personal', 700)", [mar]);
+  await actor(94);
+  const all = await status();
+  eq(all.used, all.grana + all.ultramar + all.trash, 'el total de todo GBA sale de la base');
+  eq([all.trash, all.used > 5700], [700, true], 'también lo que guardó otra app, con acceso sólo a Ultramar');
+  await admin(); await db.query('delete from workspace_private.cloud_trash where owner_id = $1', [mar]);
   await db.query('delete from public.gloud_documentos where owner_id = $1', [mar]);
   console.log(`PASS: ${checks} comprobaciones de Cloft con Ultramar: acceso propio, un solo límite y tamaño medido por la base.`);
   return checks;
