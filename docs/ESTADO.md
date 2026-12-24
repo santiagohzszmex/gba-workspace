@@ -2,18 +2,26 @@
 
 Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publicación.
 
-**Última actualización: 23 de diciembre de 2026 (Grana 2.1.0 Carmín en web, base de datos y escritorio).**
+**Última actualización: 23 de diciembre de 2026 (Grana 2.1.0.1 Carmín en web y escritorio).**
 
 | Pieza | Versión publicada | Dónde | Notas |
 |---|---|---|---|
-| App de escritorio · macOS (actualizador) | **2.1.0** Carmín (nativa 2.1.0), publicada el 23 dic · [release](https://github.com/santiagohzszmex/GBA-VISTA-seeitdifferently/releases/tag/workspace-v2.1.0-beta.1) | `latest-darwin.json` en la release `workspace-updates` | Antes: 2.0.0.1 (21 dic). Canales anteriores en `release-candidates/labradorita-51403714633/previous/` para volver atrás |
-| App de escritorio · Windows (actualizador) | **2.1.0** Carmín (nativa 2.1.0), publicada el 23 dic | `latest-windows.json` | Antes: 2.0.0.1 (21 dic). Prueba de actualización en Windows de CI ([run 51407566902](https://github.com/santiagohzszmex/gba-workspace/actions/runs/51407566902)): 1.6.6.3 → 2.1.0 conservando datos |
+| App de escritorio · macOS (actualizador) | **2.1.0.1** Carmín (nativa 2.1.1), publicada el 23 dic · [release](https://github.com/santiagohzszmex/GBA-VISTA-seeitdifferently/releases/tag/workspace-v2.1.0.1-beta.1) | `latest-darwin.json` en la release `workspace-updates` | Antes: 2.1.0 (23 dic). Canales anteriores en `release-candidates/labradorita-51488619294/previous/` para volver atrás |
+| App de escritorio · Windows (actualizador) | **2.1.0.1** Carmín (nativa 2.1.1), publicada el 23 dic | `latest-windows.json` | Antes: 2.1.0 (23 dic). Prueba de actualización en Windows de CI ([run 51492816147](https://github.com/santiagohzszmex/gba-workspace/actions/runs/51492816147)): 1.6.6.3 → 2.1.1 conservando datos |
 | Canal compartido (instalaciones antiguas) | 1.6.6.3 puente | `latest.json` (17 oct) | Lleva a las Mac antiguas a Lapislázuli |
 | Página pública de descargas | 1.5.0 base | `gba.software/workspace` (`public/gba/workspace/releases.json`) | Intencionalmente fija; los scripts de publicación exigen que no cambie |
-| Web | **Grana 2.1.0 · Carmín** con invitaciones entre artistas (`main` `9a4c30d`, 23 dic; antes `4fa0a68`) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue `dpl_GmVU1kzrjSY7FanFccL8XFKtER6x`; para volver atrás, `dpl_7XyvRTAT2GcZEvqmzixNSyVPYygq` |
+| Web | **Grana 2.1.0.1 · Carmín** (`main` `d0b77d0`, 23 dic; antes `9a4c30d`) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue `dpl_3TwqiMxiYxsCzk693QKFwUvVkJ6X`; respecto a `9a4c30d` sólo cambian la versión y su nota. Para volver atrás, `dpl_GmVU1kzrjSY7FanFccL8XFKtER6x` |
 | Pasarela de archivos (Worker `workspace-originals`) | 1.7.5 · versión `20d761b4` | `workspace-originals.gba-vista.workers.dev` | 11 nov: acepta `workspace.gba.software` (mismo código que `b49b83d0`). Antes: 1.7.0 (`937db032`, 17 oct) |
 | Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.1.0 Carmín** (colores de Mi espacio y de producciones, «Marcar todas como leídas», 23 dic) · **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic; acomodo de Mi espacio `workspace_personal_desk`, 22 dic; invitaciones entre artistas `workspace_artist_sharing`, 23 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
+
+## Grana 2.1.0.1 Carmín en escritorio, 23 de diciembre de 2026
+
+- Autorizado por Santiago. Commit `d0b77d0`. Compilación [51488619294](https://github.com/santiagohzszmex/gba-workspace/actions/runs/51488619294): Mac Apple Silicon, Mac Intel y Windows, con instalación y arranque comprobados.
+- Lleva a escritorio lo que ya estaba en la web: chat que no pierde mensajes, asignaciones más claras, pendientes de artista con persona e invitaciones entre artistas con cambios que se juntan. Sin migración.
+- Comprobado: las 44 pruebas de `test:workspace`, `test:desktop` y las dos compilaciones; huellas de los archivos y las tres firmas contra la llave pública de la app; prueba de actualización en Windows antes de activar los canales.
+- `latest.json` sigue en el puente 1.6.6.3 y la página pública de descargas en 1.5.0.
+- No verificado: la actualización en una Mac real, y el chat y las obras compartidas con dos cuentas reales en la app instalada.
 
 ## Publicado en web el 23 de diciembre de 2026: invitaciones reales entre artistas
 
@@ -26,7 +34,7 @@ usan ahora los colores de la obra, la portada y la frase de arriba, como los ini
 `sharedWork.css`). Una obra nueva nace con una paleta (`freshPalette`). En las paletas claras el botón conserva su color vivo en vez de
 volverse café (`workTheme`): también cambia el inicio de las obras que ya usan esas paletas. Sin cambios en la migración.
 
-**Falta:** la corrección de escritorio (2.1.0 no junta los cambios de dos personas) y la prueba con dos cuentas reales.
+**Falta:** la prueba con dos cuentas reales. La corrección de escritorio se publicó el mismo día (2.1.0.1).
 
 - Invitar por GBA ID, aceptar o decir que no, «Compartidas contigo» en el selector de espacios, avisos en la campana, salirse, quitar el acceso y deshacer (10 minutos). La función `artist-media` no cambia.
 - Dos personas en la misma obra: los cambios se juntan (`artistMerge.mjs`). Si las dos escriben en el mismo documento, una sigue en una copia.
@@ -34,7 +42,7 @@ volverse café (`workTheme`): también cambia el inicio de las obras que ya usan
 - Corregido de paso: el círculo de los pendientes salía enorme en celular (ya estaba publicado así).
 - No verificado: el camino completo con dos cuentas reales, Cloudinary real, dos aparatos distintos, teléfono real y Safari.
 - El navegador integrado de Claude sigue sin registrar `notification-worker.js`, igual que en la publicación anterior; el archivo responde 200 y no cambió. No se comprobó en otro navegador.
-- Mientras escritorio siga en 2.1.0, no abrir ahí una obra compartida para editarla: esa versión no junta cambios y puede perder el último.
+- En una app de escritorio que siga en 2.1.0, no abrir una obra compartida para editarla: esa versión no junta cambios y puede perder el último.
 
 ## Publicado en web el 23 de diciembre de 2026: chat, asignaciones y pendientes de artista
 
