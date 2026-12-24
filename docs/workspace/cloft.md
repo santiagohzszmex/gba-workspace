@@ -16,14 +16,13 @@ Santiago los pasó de Cloudinary a **Cloudflare R2** (23 de diciembre). No habí
 - Abrir: enlaces firmados que vencen (entre 12 y 13 horas), sólo para quien puede ver el archivo, también en obras compartidas.
 - Borrar: cada hora el Worker vence la papelera y borra de R2; lo que falle se reintenta.
 - Fotos de tareas, ideas, portadas y perfil se reducen en el aparato. Las versiones de una obra suben completas.
-- La app de escritorio 2.1.0.1 no sabe usar R2: desde el 24 de diciembre no sube fotos ni audios («se activan pronto»)
-  hasta su siguiente versión.
+- Escritorio: desde la 2.2.0. La 2.1.0.1 no sube fotos ni audios («se activan pronto»).
 
 ## Pruebas
 `tests/gba-cloud-storage.test.mjs` y `tests/grana-files.test.mjs` (dentro de `tests/workspace.test.mjs`),
 `tests/cloud-model.test.mjs`, `tests/artist-account-store.test.mjs` y `npm run test:r2-runtime` (workerd y R2 local).
 
-## Cómo se activó (pasos 1 a 6 hechos el 24 de diciembre; faltan el escritorio y el 7)
+## Cómo se activó (pasos 1 a 6 hechos el 24 de diciembre; el escritorio salió ese día en la 2.2.0; falta el 7)
 1. Aplicar `20261224180000_gba_cloud_storage.sql`.
 2. Aplicar `20261224181000_grana_files_r2.sql`.
 3. Crear el almacén: `npx wrangler r2 bucket create grana-files`.
@@ -35,7 +34,7 @@ Santiago los pasó de Cloudinary a **Cloudflare R2** (23 de diciembre). No habí
 
 `artist-media` (Supabase), la cuenta y los secretos de Cloudinary se quedan hasta que Santiago decida quitarlos.
 
-## Ultramar en la misma cuenta (24 de diciembre, SIN aplicar)
+## Ultramar en la misma cuenta (aplicada el 24 de diciembre, `20261224150933`)
 Los 2 GB son por GBA ID en todo GBA (Santiago). `20261224190000_cloft_ultramar.sql`: el acceso a cualquier app de GBA basta
 para ver el almacenamiento, `gba_cloud_status().used` da el total y los diseños cuentan contra el mismo límite, con el tamaño
 medido por la base. `grana-files` se queda con ese nombre interno; cada app nueva usa su prefijo `<app>/<dueño>/`. Prueba: `tests/cloft-ultramar.test.mjs`. Las fotos de Ultramar en R2 son una

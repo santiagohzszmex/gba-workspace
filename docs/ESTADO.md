@@ -2,18 +2,41 @@
 
 Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publicación.
 
-**Última actualización: 23 de diciembre de 2026 (Grana 2.1.0.1 Carmín en web y escritorio).**
+**Última actualización: 24 de diciembre de 2026 (Grana 2.2.0 Carmín con Cloft, en web y escritorio).**
 
 | Pieza | Versión publicada | Dónde | Notas |
 |---|---|---|---|
-| App de escritorio · macOS (actualizador) | **2.1.0.1** Carmín (nativa 2.1.1), publicada el 23 dic · [release](https://github.com/santiagohzszmex/GBA-VISTA-seeitdifferently/releases/tag/workspace-v2.1.0.1-beta.1) | `latest-darwin.json` en la release `workspace-updates` | Antes: 2.1.0 (23 dic). Canales anteriores en `release-candidates/labradorita-51488619294/previous/` para volver atrás |
-| App de escritorio · Windows (actualizador) | **2.1.0.1** Carmín (nativa 2.1.1), publicada el 23 dic | `latest-windows.json` | Antes: 2.1.0 (23 dic). Prueba de actualización en Windows de CI ([run 51492816147](https://github.com/santiagohzszmex/gba-workspace/actions/runs/51492816147)): 1.6.6.3 → 2.1.1 conservando datos |
+| App de escritorio · macOS (actualizador) | **2.2.0** Carmín (nativa 2.2.0), publicada el 24 dic · [release](https://github.com/santiagohzszmex/GBA-VISTA-seeitdifferently/releases/tag/workspace-v2.2.0-beta.1) | `latest-darwin.json` en la release `workspace-updates` | Antes: 2.1.0.1 (23 dic). Canales anteriores en `release-candidates/labradorita-51612484425/previous/` para volver atrás |
+| App de escritorio · Windows (actualizador) | **2.2.0** Carmín (nativa 2.2.0), publicada el 24 dic | `latest-windows.json` | Antes: 2.1.0.1 (23 dic). Prueba de actualización en Windows de CI ([run 51615871281](https://github.com/santiagohzszmex/gba-workspace/actions/runs/51615871281)): 1.6.6.3 → 2.2.0 conservando datos |
 | Canal compartido (instalaciones antiguas) | 1.6.6.3 puente | `latest.json` (17 oct) | Lleva a las Mac antiguas a Lapislázuli |
 | Página pública de descargas | 1.5.0 base | `gba.software/workspace` (`public/gba/workspace/releases.json`) | Intencionalmente fija; los scripts de publicación exigen que no cambie |
-| Web | **Grana 2.1.0.1 · Carmín** (`main` `d0b77d0`, 23 dic; antes `9a4c30d`) | `workspace.gba.software` (Vercel `gba-workspace`) | Despliegue `dpl_3TwqiMxiYxsCzk693QKFwUvVkJ6X`; respecto a `9a4c30d` sólo cambian la versión y su nota. Para volver atrás, `dpl_GmVU1kzrjSY7FanFccL8XFKtER6x` |
+| Web | **Grana 2.2.0 · Carmín** (`main` `64a3a9e` más notas, 24 dic; antes `52778b0`) | `workspace.gba.software` (Vercel `gba-workspace`) | Para volver atrás, `dpl_EuGvJ1ZGR9YopczVsomGsQKEEdQu` (`52778b0`, ya con Cloft) |
 | Pasarela de archivos (Worker `workspace-originals`) | 1.7.5 · versión `20d761b4` | `workspace-originals.gba-vista.workers.dev` | 11 nov: acepta `workspace.gba.software` (mismo código que `b49b83d0`). Antes: 1.7.0 (`937db032`, 17 oct) |
+| Archivos personales (Worker `grana-files`) | versión `55dfa447` (24 dic) | `grana-files.gba-vista.workers.dev`, almacén privado `grana-files` | Limpieza cada hora (minuto 23). Detener subidas: `update workspace_private.artist_storage_policy set uploads_enabled=false` |
 | Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.1.0 Carmín** (colores de Mi espacio y de producciones, «Marcar todas como leídas», 23 dic) · **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic; acomodo de Mi espacio `workspace_personal_desk`, 22 dic; invitaciones entre artistas `workspace_artist_sharing`, 23 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
+
+## Grana 2.2.0 Carmín en escritorio y web, 24 de diciembre de 2026
+
+- Autorizado por Santiago. Commit `64a3a9e`. Compilación [51612484425](https://github.com/santiagohzszmex/gba-workspace/actions/runs/51612484425): Mac Apple Silicon, Mac Intel y Windows, con instalación y arranque comprobados.
+- Lleva Cloft al escritorio: fotos y audios en R2, «Almacenamiento» y papelera. En la web sólo cambian la versión y que el total viene de la base (`used`).
+- Comprobado: las 46 pruebas de `test:workspace`, `test:desktop` y las dos compilaciones; huellas y las tres firmas contra la llave pública de la app; el Worker acepta los orígenes de Mac y Windows; prueba de actualización en Windows antes de activar los canales.
+- `latest.json` sigue en el puente 1.6.6.3 y la página pública de descargas en 1.5.0.
+- No verificado: la actualización en una Mac real y una foto o un audio reales, en web o escritorio (0 archivos subidos al publicar).
+
+## Publicado en web el 24 de diciembre de 2026: Cloft y archivos personales en Cloudflare R2
+
+- Autorizado por Santiago. Commits `e727499` y `52778b0` en `main`. Despliegue Vercel `dpl_EuGvJ1ZGR9YopczVsomGsQKEEdQu`, READY.
+- Migraciones aplicadas antes que la web: `gba_cloud_storage` (versión `20261224140422`) y `grana_files_r2` (`20261224145310`). Aditivas.
+- Después, también con su sí: `cloft_ultramar` (`20261224150933`): los 2 GB son por GBA ID en todo GBA, cualquier app da acceso al almacenamiento, `gba_cloud_status().used` da el total y los diseños de Ultramar respetan el límite. Comprobado en producción, sólo lectura: total correcto, permisos y disparador activo; 0 diseños guardados.
+- Qué trae: 2 GB por persona, papelera de 30 días, «Almacenamiento» en la app y fotos y audios privados en R2 en lugar de Cloudinary. Detalle en `docs/workspace/cloft.md`.
+- Comprobado en local: las 46 pruebas de `test:workspace`, `test:desktop`, la compilación web y el Worker en workerd con un archivo de 94 MB.
+- Comprobado en producción: 0 archivos antes y después; permisos de las funciones nuevas; el almacén no tiene dirección pública; el Worker rechaza a quien no tiene sesión, a otras páginas y los enlaces falsos; la web sirve el paquete nuevo y llega al Worker.
+- Limpieza de cada hora comprobada en producción (15:23 UTC): borró de R2 un archivo de prueba y lo sacó de la lista.
+- El escritorio 2.1.0.1 dejó de subir fotos y audios («se activan pronto»); lo resuelve la 2.2.0.
+- El plan gratuito de Cloudflare no acepta `limits.cpu_ms`: se quitó en `grana-files`. `workspace-originals` todavía lo tiene en su configuración y su próximo despliegue fallaría por eso; lo publicado no se tocó.
+- No verificado: subir y abrir una foto y un audio con una cuenta real, en teléfono, y el borrado de una cuenta real.
+- La cuenta, los secretos de Cloudinary y la función `artist-media` siguen ahí, sin uso para subir.
 
 ## Grana 2.1.0.1 Carmín en escritorio, 23 de diciembre de 2026
 
