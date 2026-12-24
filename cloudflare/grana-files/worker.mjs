@@ -23,8 +23,9 @@ export function createFilesGateway({ fetcher = (...args) => fetch(...args), logg
       headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json', ...(bearer && { Authorization: bearer }) },
       body: JSON.stringify({ ...args, p_gateway_key: env.GATEWAY_KEY }) });
     const body = await response.json().catch(() => null);
+    if (response.status === 401) throw Object.assign(problem('Inicia sesión otra vez.', 401), { answered: true });
     // `answered`: la base sí respondió que no. Si no hubo respuesta clara, no se sabe si alcanzó a registrarse.
-    if (!response.ok) throw Object.assign(problem(response.status < 500 && body?.message || 'No pudimos revisar tu espacio. Intenta de nuevo.', response.status === 401 ? 401 : response.status === 403 ? 403 : response.status < 500 ? 409 : 502), { answered: response.status < 500 });
+    if (!response.ok) throw Object.assign(problem(response.status < 500 && body?.message || 'No pudimos revisar tu espacio. Intenta de nuevo.', response.status === 403 ? 403 : response.status < 500 ? 409 : 502), { answered: response.status < 500 });
     return body;
   }
   async function link(env, origin, objectKey) {
