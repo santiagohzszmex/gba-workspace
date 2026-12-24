@@ -21,6 +21,7 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 - Autorizado por Santiago. Commit `64a3a9e`. Compilación [51612484425](https://github.com/santiagohzszmex/gba-workspace/actions/runs/51612484425): Mac Apple Silicon, Mac Intel y Windows, con instalación y arranque comprobados.
 - Lleva Cloft al escritorio: fotos y audios en R2, «Almacenamiento» y papelera. En la web sólo cambian la versión y que el total viene de la base (`used`).
 - Comprobado: las 46 pruebas de `test:workspace`, `test:desktop` y las dos compilaciones; huellas y las tres firmas contra la llave pública de la app; el Worker acepta los orígenes de Mac y Windows; prueba de actualización en Windows antes de activar los canales.
+- Al publicar la web, subir `main` sola: si se sube junto con la rama y el mismo commit, Vercel sólo crea una vista previa.
 - `latest.json` sigue en el puente 1.6.6.3 y la página pública de descargas en 1.5.0.
 - No verificado: la actualización en una Mac real y una foto o un audio reales, en web o escritorio (0 archivos subidos al publicar).
 
