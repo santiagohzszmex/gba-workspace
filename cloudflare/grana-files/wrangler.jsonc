@@ -1,0 +1,18 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "grana-files",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-10",
+  "account_id": "4334afb560574c76fa5054127dcd9b0b",
+  "workers_dev": true,
+  "limits": {"cpu_ms": 1000},
+  // Privado: sin dominio público ni r2.dev. Aparte de «workspace-originals» (archivos de los equipos).
+  "r2_buckets": [{"binding":"FILES","bucket_name":"grana-files"}],
+  // Secretos: GATEWAY_KEY (la base guarda sólo su huella) y SUPABASE_PUBLISHABLE_KEY.
+  "vars": {
+    "SUPABASE_URL": "https://wgihpztgwsovhykboyru.supabase.co",
+    "ALLOWED_ORIGINS": "https://workspace.gba.software,http://tauri.localhost,https://tauri.localhost,tauri://localhost"
+  },
+  "triggers": {"crons":["23 * * * *"]},
+  "observability": {"enabled":true,"redact_query_string":true,"logs":{"enabled":true,"invocation_logs":false,"head_sampling_rate":0.1},"traces":{"enabled":false,"head_sampling_rate":0.01}}
+}

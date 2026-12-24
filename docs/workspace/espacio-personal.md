@@ -201,7 +201,7 @@ abre con una frase que dice cómo vas y qué conviene hacer, con su botón. Deba
   o con una foto del pizarrón (`NoteSheet.jsx`). En la noche (desde las 19:00) repasa las clases que faltaron. «Lo que viene»
   enseña siete días; «Cómo vas», el promedio y la materia que más te necesita; «Te quedaste aquí», lo último que escribiste.
 - **La foto** se aligera en el aparato (JPEG de hasta 1600 px) y va a Cloudinary con `artist-media`, privada de la cuenta y una
-  por tarea. Borrar la tarea no borra el archivo.
+  por tarea. Borrar la tarea no borra el archivo. **Al activar Cloft cambia: va a Cloudflare R2 y se borra con su tarea (ver `cloft.md`).**
 - **Un acomodo del inicio anterior** (con «Para hoy» o «Anotar») se cambia por el nuevo.
 - **Sin la migración `20261222180000`** el orden y el tamaño se guardan en la cuenta y el lugar exacto en ese dispositivo; con
   ella, todo va a la cuenta.

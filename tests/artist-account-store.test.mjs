@@ -45,6 +45,7 @@ eq(cloudinaryConfig(envOf({})), { cloudName: '', apiKey: '', apiSecret: '' }, 's
 const calls = [];
 const rows = new Map();
 const files = new Map();
+let user = 'lune', soon = true;
 const client = {
   from(table) {
     const query = { filters: {} };
@@ -61,24 +62,29 @@ const client = {
   },
   async rpc(name, args) {
     calls.push(['rpc', name]);
+    if (name === 'grana_files_gateway') return { data: soon ? null : 'https://grana-files.x.workers.dev', error: null };
     if (name === 'workspace_artist_storage') return { data: { used_bytes: 0 }, error: null };
     const row = rows.get(args.p_key);
     if ((row?.revision || 0) !== args.p_revision) return { data: null, error: { code: '40001', message: 'conflicto' } };
     rows.set(args.p_key, { data: args.p_data, revision: args.p_revision + 1 });
     return { data: args.p_revision + 1, error: null };
   },
-  functions: {
-    async invoke(name, { body }) {
-      calls.push(['function', name, body.action]);
-      if (body.bytes > 100) return { data: null, error: { context: { json: async () => ({ error: 'El archivo pesa más de 0 MB.' }) } } };
-      if (body.action === 'sign') return { data: { url: 'https://api.cloudinary.com/v1_1/demo/video/upload', resourceType: 'video', fields: { public_id: `grana/artists/u/${body.fileId}`, timestamp: '1', type: 'authenticated', overwrite: 'false', api_key: 'k', signature: 'firma' } }, error: null };
-      files.set(body.fileId, 'https://res.cloudinary.com/demo/video/authenticated/s--abcdefgh--/v1/x.mp3');
-      return { data: { id: body.fileId, url: files.get(body.fileId), bytes: 42 }, error: null };
-    },
-  },
+  auth: { getSession: async () => ({ data: { session: { access_token: `llave-${user}`, user: { id: user } } } }) },
 };
 const sent = [];
-globalThis.fetch = async (url, options) => { sent.push([url, Object.fromEntries(options.body.entries())]); return { ok: true }; };
+let clock = 1000;
+Date.now = () => clock * 1000;
+globalThis.fetch = async (url, { method, headers, body }) => {
+  sent.push({ url, method, headers, body });
+  const reply = (value, status = 200) => ({ ok: status < 400, status, json: async () => value });
+  const id = url.split('/').pop();
+  if (method === 'PUT') {
+    if (body.size > 100) return reply({ error: 'El archivo pesa más de 95 MB.' }, 409);
+    files.set(id, `https://grana-files.x.workers.dev/f/u/${id}?e=1&s=a`);
+    return reply({ id, url: files.get(id), until: clock + 7200 }, 201);
+  }
+  return reply({ links: Object.fromEntries(JSON.parse(body).ids.filter(x => files.has(x)).map(x => [x, { url: `${files.get(x)}${clock}`, until: clock + 7200 }])) });
+};
 const store = accountArtistStore(client);
 eq(store.kind, 'account');
 eq(await store.read('artist:main'), null, 'sin espacio guardado todavía');
@@ -90,20 +96,27 @@ await rejects(store.save('artist:main', { ...blank, revision: 0 }), /otra ventan
 
 const fileId = '00000000-0000-4000-8000-0000000000b2';
 const audio = new File([new Uint8Array(42)], 'Maqueta.mp3', { type: 'audio/mpeg' });
+await rejects(store.save('artist:main', first, { id: fileId, file: audio }), /se activan pronto/, 'sin activar, lo dice en palabras');
+soon = false;
 const second = await store.save('artist:main', { ...first, ideas: [{ id: fileId }] }, { id: fileId, file: audio });
 eq(second.revision, 2, 'guarda después de subir');
-eq(calls.filter(call => call[0] === 'function').map(call => call[2]), ['sign', 'confirm'], 'firma y confirma con el servidor');
-eq(sent[0][0], 'https://api.cloudinary.com/v1_1/demo/video/upload', 'el archivo va directo a Cloudinary');
-eq([sent[0][1].type, sent[0][1].signature, sent[0][1].api_key, sent[0][1].file.name], ['authenticated', 'firma', 'k', 'Maqueta.mp3'], 'privado, firmado y con el archivo');
-ok(!Object.keys(sent[0][1]).some(key => /secret/i.test(key)), 'el secreto nunca viaja desde la app');
-eq(await store.fileUrl(fileId), { url: files.get(fileId), local: false }, 'abre el enlace firmado');
-files.clear();
-eq((await store.fileUrl(fileId)).url, 'https://res.cloudinary.com/demo/video/authenticated/s--abcdefgh--/v1/x.mp3', 'recuerda el enlace sin volver a preguntar');
-eq(await store.fileUrl('00000000-0000-4000-8000-0000000000ff'), null, 'un archivo que no existe');
+eq([sent.length, sent[0].method, sent[0].url], [1, 'PUT', `https://grana-files.x.workers.dev/files/${fileId}`], 'sube en una sola solicitud');
+eq([sent[0].headers.Authorization, sent[0].headers['Content-Type'], sent[0].headers['X-File-Size'], sent[0].headers['X-Space-Key'], sent[0].body.name], ['Bearer llave-lune', 'audio/mpeg', '42', 'artist:main', 'Maqueta.mp3'], 'con su sesión y su tamaño');
+eq(await store.fileUrl(fileId), { url: files.get(fileId), local: false }, 'abre lo recién subido sin preguntar otra vez');
+eq(sent.length, 1);
+const others = ['0000000000c1', '0000000000c2'].map(end => `00000000-0000-4000-8000-${end}`);
+for (const other of others) files.set(other, `https://grana-files.x.workers.dev/f/u/${other}?e=1&s=a`);
+const missing = '00000000-0000-4000-8000-0000000000ff';
+const opened = await Promise.all([...others, missing, others[0]].map(store.fileUrl));
+eq([sent.length, JSON.parse(sent[1].body).ids], [2, [...others, missing]], 'las fotos de una pantalla piden sus enlaces juntas y sin repetir');
+eq([opened[0].url.endsWith('1000'), opened[2], opened[3].url], [true, null, opened[0].url], 'lo que no existe o no te toca, nada');
+await store.fileUrl(others[0]); eq(sent.length, 2, 'recuerda el enlace mientras sirve');
+clock += 7000; ok((await store.fileUrl(others[0])).url.endsWith('8000'), 'y pide otro antes de que venza');
+user = 'ana'; await store.fileUrl(others[0]); eq(sent.at(-1).headers.Authorization, 'Bearer llave-ana', 'otra cuenta en el mismo aparato no hereda enlaces'); user = 'lune';
 
 const big = new File([new Uint8Array(200)], 'Grande.wav', { type: 'audio/wav' });
 const before = rows.get('artist:main').revision;
 await rejects(store.save('artist:main', { ...second, ideas: [] }, { id: '00000000-0000-4000-8000-0000000000c3', file: big }), /pesa más/, 'el motivo del servidor llega en palabras');
 eq(rows.get('artist:main').revision, before, 'si el archivo no sube, el espacio no se guarda');
 
-console.log(`PASS: ${checks} comprobaciones del espacio de artista en la cuenta: vacío al empezar, revisiones, subida firmada y privada a Cloudinary, límites y motivos.`);
+console.log(`PASS: ${checks} comprobaciones del espacio de artista en la cuenta: vacío al empezar, revisiones, subida privada a R2, enlaces temporales y motivos.`);

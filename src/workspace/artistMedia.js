@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useArtistStore } from './artistStore';
 
 // Abre un archivo del espacio de artista (portadas, fotos, notas de voz, versiones): en la demo, desde el navegador;
-// en la app, el enlace privado firmado de Cloudinary.
+// en la app, el enlace privado y temporal de Cloudflare R2.
 export function useStoredFileUrl(id) {
   const store = useArtistStore();
   const [url, setUrl] = useState('');
@@ -23,7 +23,7 @@ export function useStoredFileUrl(id) {
 export async function downloadStoredFile(id, name, store) {
   const found = await store.fileUrl(id);
   if (!found) throw Error('El archivo ya no está disponible.');
-  // Se descarga como archivo con su nombre (el enlace de Cloudinary abriría otra pestaña).
+  // Se descarga como archivo con su nombre (el enlace abriría otra pestaña).
   const blob = await (await fetch(found.url)).blob();
   if (found.local) URL.revokeObjectURL(found.url);
   const url = URL.createObjectURL(blob);

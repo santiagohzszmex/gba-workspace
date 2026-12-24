@@ -4,6 +4,8 @@ import { useStoredFileUrl } from './artistMedia';
 import { accentColor, relativeTime } from './artistModel.mjs';
 import { PIECE_TEMPLATES, daysToRelease, pieceCredits, pieceIngredients, projectPieces, templatesFor } from './pieceModel.mjs';
 import { dueDate, tr } from './i18n.mjs';
+import { CloudDesign, CloudInvite, CloudPicker, CloudPieceView } from './CloudDesigns';
+import { isCloudPiece, newerDesign } from './cloudModel.mjs';
 import './ultramarShore.css';
 
 // La orilla de Ultramar dentro de una obra: aquí se le da forma (portada para redes, cartel, cuadernillo…). El mar,
@@ -123,7 +125,9 @@ function ViewDialog({ piece, project, space, onReopen, onClose }) {
   </dialog>;
 }
 
-export function PiecesView({ space, project, busy, onCreate, onFinish, onReopen, onRemove, onOpenUltramar }) {
+// `cloud`: lo guardado en la nube de GBA (sólo en la demo); sin él, todo queda como siempre.
+export function PiecesView({ space, project, busy, onCreate, onFinish, onReopen, onRemove, onOpenUltramar, cloud = null, cloudActions = {} }) {
+  const [bringing, setBringing] = useState(false);
   const [shaping, setShaping] = useState('');
   const [viewing, setViewing] = useState(null);
   const templates = templatesFor(project);
@@ -144,6 +148,18 @@ export function PiecesView({ space, project, busy, onCreate, onFinish, onReopen,
     {pieces.length > 0 && <section aria-labelledby="up-list-title">
       <h3 id="up-list-title" className="up-heading">{tr('Piezas de la obra')}</h3>
       <ul className="up-list">{pieces.map(piece => {
+        if (isCloudPiece(piece)) {
+          const newer = newerDesign(piece, cloud), { title, ratio } = piece.picture;
+          return <li key={piece.id} data-ready="true" data-newer={newer ? 'true' : undefined}>
+            <span className="up-list-thumb"><CloudDesign picture={piece.picture} version={piece.version} work={project.title} alias={space.profile.alias} width={ratio >= 1 ? 52 : 40} /></span>
+            <div className="up-list-text"><strong>{title}</strong>
+              <span className={newer ? 'up-status' : 'up-status up-status-ready'}>{newer ? tr('Hay una versión nueva · {when}', { when: relativeTime(newer.updatedAt) }) : tr('De Ultramar · {when}', { when: relativeTime(piece.versionAt) })}</span></div>
+            <div className="up-list-actions">
+              <button type="button" className={newer ? 'up-primary' : 'up-secondary'} onClick={() => setViewing(piece)}><Eye size={15} aria-hidden="true" />{tr(newer ? 'Ver qué cambió' : 'Ver')}</button>
+              <button type="button" className="ar-icon-button" aria-label={tr('Quitar «{title}»', { title })} disabled={busy} onClick={() => onRemove(piece)}><X size={16} aria-hidden="true" /></button>
+            </div>
+          </li>;
+        }
         const kind = PIECE_TEMPLATES[piece.template];
         const ready = piece.status === 'ready';
         return <li key={piece.id} data-ready={ready || undefined}>
@@ -160,6 +176,8 @@ export function PiecesView({ space, project, busy, onCreate, onFinish, onReopen,
       })}</ul>
     </section>}
 
+    {cloud && <CloudInvite project={project} space={space} cloud={cloud} onOpen={() => setBringing(true)} />}
+
     <section aria-labelledby="up-start-title">
       <h3 id="up-start-title" className="up-heading">{tr(pieces.length ? 'Empieza otra pieza' : 'Empieza una pieza')}</h3>
       <div className="up-templates">{templates.map(template => <button type="button" key={template} className="up-template" disabled={busy} onClick={() => setShaping(template)}>
@@ -169,6 +187,8 @@ export function PiecesView({ space, project, busy, onCreate, onFinish, onReopen,
     </section>
 
     {shaping && <ShapeDialog key={shaping} template={shaping} project={project} space={space} busy={busy} onCreate={onCreate} onClose={() => setShaping('')} />}
-    {viewing && <ViewDialog piece={viewing} project={project} space={space} onReopen={onReopen} onClose={() => setViewing(null)} />}
+    {bringing && <CloudPicker space={space} project={project} cloud={cloud} busy={busy} onBring={cloudActions.bring} onClose={() => setBringing(false)} />}
+    {isCloudPiece(viewing) && <CloudPieceView piece={viewing} newer={newerDesign(viewing, cloud)} project={project} space={space} busy={busy} onUse={cloudActions.use} onKeep={cloudActions.keep} onChangeThere={cloudActions.change} onClose={() => setViewing(null)} />}
+    {viewing && !isCloudPiece(viewing) && <ViewDialog piece={viewing} project={project} space={space} onReopen={onReopen} onClose={() => setViewing(null)} />}
   </div>;
 }

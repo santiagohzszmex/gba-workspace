@@ -13,6 +13,8 @@ import { WorkView } from './ArtistTasks';
 import ArtistSharedWork from './ArtistSharedWork';
 import { PiecesView } from './ArtistPieces';
 import { PIECE_TEMPLATES, finishPiece, newPiece, reopenPiece } from './pieceModel.mjs';
+import { CloudMeter, useAccountCloud } from './CloudStorage';
+import { CLOUD_NAME, changeDesign, cloudPiece, demoCloudView, discard, discardDocument, forget, inWork, isCloudPiece, keepMine, restore, restoreToSpace, seedCloud, useNewer as takeNewer } from './cloudModel.mjs';
 import { EditionTabs, SectionBar } from './WorkspaceNavigation';
 import { calendarDay } from './calendarModel.mjs';
 import { dateFromDay } from './personalModel.mjs';
@@ -27,6 +29,7 @@ import { useArtistStore } from './artistStore';
 import { EMPTY_DOCUMENT, documentMarkdown } from './documentModel';
 import './artistSpace.css';
 import { useAccountSecurity } from './AccountSecurity.jsx';
+import { lightPhoto } from './mediaUpload.js';
 import { LANG, locale, tr } from './i18n.mjs';
 import { BRAND } from './brand.mjs';
 
@@ -69,6 +72,14 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   const [studioOpened, setStudioOpened] = useState(false);
   const [creating, setCreating] = useState(false);
   const latest = useRef(space);
+  // La nube de GBA. En la demo vive en el espacio (con diseños de Ultramar de ejemplo); en la cuenta, el uso y la papelera
+  // los lleva la base: lo que se quita al guardar pasa solo a la papelera. `storage` es lo que se muestra en los dos casos.
+  const [firstCloud] = useState(() => seedCloud());
+  const cloudOf = current => current.cloud || firstCloud;
+  const cloud = !live && samples ? cloudOf(space) : null;
+  const account = useAccountCloud(live ? store : null, { moment: ready && (dialog || 'space'), onMessage: setNotice,
+    place: (row, saved) => commit(current => restoreToSpace(current, row.id, saved), '') });
+  const storage = live ? account.view : cloud && demoCloudView(space, cloud);
   const revision = useRef(0);
   const base = useRef(space); // Lo último que coincidía con lo guardado: con esto se junta lo que hizo alguien más.
   const [stamps, setStamps] = useState({}); // Documentos que cambiaron desde fuera: su editor se vuelve a leer.
@@ -210,7 +221,8 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
     setDialog('');
   }
 
-  async function saveIdea(values) {
+  async function saveIdea(input) {
+    const values = input.file ? { ...input, file: await lightPhoto(input.file) } : input;
     let idea;
     try { idea = newIdea(values); } catch (error) { setNotice(error.message); return false; }
     return commit(current => ({ ...current, ideas: [idea, ...current.ideas] }), values.projectId ? tr('Idea guardada en la obra.') : tr('Idea guardada. Está en Ideas, sin obra.'), values.file ? { id: idea.id, file: values.file } : undefined);
@@ -240,11 +252,22 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
     }
   }
   async function deleteDocument(item) {
-    if (!window.confirm(tr('¿Quitar «{title}»?', { title: item.title || tr('Documento sin título') }))) return;
+    if (cloud) { // Con papelera no hace falta preguntar: se puede deshacer y espera 30 días.
+      setDocId('');
+      const row = discardDocument(item, now());
+      if (await commit(current => ({ ...current, documents: current.documents.filter(doc => doc.id !== item.id), cloud: discard(cloudOf(current), row) }), tr('«{title}» está en la papelera.', { title: row.name })))
+        setUndo(() => () => restoreRow(row));
+      return;
+    }
+    const title = item.title || tr('Documento sin título');
+    if (!storage && !window.confirm(tr('¿Quitar «{title}»?', { title }))) return;
     setDocId('');
-    await commit(current => ({ ...current, documents: current.documents.filter(row => row.id !== item.id) }), tr('Documento quitado.'));
+    const at = latest.current.documents.findIndex(row => row.id === item.id);
+    if (await commit(current => ({ ...current, documents: current.documents.filter(row => row.id !== item.id) }), storage ? tr('«{title}» está en la papelera.', { title }) : tr('Documento quitado.')))
+      setUndo(() => () => commit(current => ({ ...current, documents: [...current.documents.slice(0, at), item, ...current.documents.slice(at)] }), tr('«{title}» volvió a su lugar.', { title })));
   }
-  async function saveIdentity(changes, cover) {
+  async function saveIdentity(changes, original) {
+    const cover = original && await lightPhoto(original, 2000);
     const coverId = cover ? crypto.randomUUID() : undefined;
     const before = project.concept;
     const saved = await commit(patch('projects', project.id, { ...changes, ...(coverId && { coverId }) }), tr('Identidad de la obra guardada.'), cover ? { id: coverId, file: cover } : undefined);
@@ -331,7 +354,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
       setUndo(() => () => commit(current => ({ ...current, ideas: [...current.ideas.slice(0, at), idea, ...current.ideas.slice(at)] }), tr('Idea restaurada.')));
   }
   // Piezas: se les da forma en Ultramar y vuelven listas. En la demo, Ultramar no se abre.
-  const pieceName = piece => tr(PIECE_TEMPLATES[piece.template].name);
+  const pieceName = piece => isCloudPiece(piece) ? piece.picture.title : tr(PIECE_TEMPLATES[piece.template].name);
   async function createPiece(template) {
     const piece = newPiece(project.id, template, now());
     return commit(current => ({ ...current, pieces: [piece, ...(current.pieces || [])] }), '');
@@ -340,9 +363,20 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   const reopenPieceNow = piece => commit(patch('pieces', piece.id, reopenPiece(piece, now())), tr('De vuelta en Ultramar: «{title}».', { title: pieceName(piece) }));
   async function removePiece(piece) {
     const at = latest.current.pieces.findIndex(item => item.id === piece.id);
-    if (await commit(current => ({ ...current, pieces: current.pieces.filter(item => item.id !== piece.id) }), tr('Pieza quitada.')))
+    if (await commit(current => ({ ...current, pieces: current.pieces.filter(item => item.id !== piece.id) }), isCloudPiece(piece) ? tr('Quitada de la obra. Sigue en {cloud}.', { cloud: CLOUD_NAME }) : tr('Pieza quitada.')))
       setUndo(() => () => commit(current => ({ ...current, pieces: [...current.pieces.slice(0, at), piece, ...current.pieces.slice(at)] }), tr('Pieza restaurada.')));
   }
+  const restoreRow = row => commit(current => restore(current, cloudOf(current), row.id), row.kind === 'design' ? tr('«{title}» volvió a Ultramar.', { title: row.name }) : tr('«{title}» volvió a su lugar.', { title: row.name }));
+  const forgetRows = ids => commit(current => ({ ...current, cloud: forget(cloudOf(current), ids) }), tr(ids.length === 1 ? 'Borrado para siempre.' : 'Papelera vacía.'));
+  const cloudActions = {
+    bring: ids => commit(current => {
+      const chosen = cloudOf(current).designs.filter(design => ids.includes(design.id) && !inWork(current, project.id, design.id));
+      return { ...current, pieces: [...chosen.map(design => cloudPiece(project.id, design, now())), ...(current.pieces || [])] };
+    }, tr(ids.length === 1 ? '1 diseño agregado a la obra.' : '{n} diseños agregados a la obra.', { n: ids.length })),
+    use: (piece, design) => commit(patch('pieces', piece.id, takeNewer(piece, design, now())), tr('Versión actualizada: «{title}».', { title: design.title })),
+    keep: (piece, design) => commit(patch('pieces', piece.id, keepMine(piece, design)), tr('La obra se queda con la tuya. Guardado.')),
+    change: piece => commit(current => ({ ...current, cloud: changeDesign(cloudOf(current), piece.cloudId, now()) }), tr('Listo: hicimos como si la hubieras cambiado en Ultramar.')),
+  };
   const recordIdea = projectId => window.dispatchEvent(new CustomEvent('ar-idea', { detail: { voice: true, projectId } }));
 
   const nav = current === 'artist' ? [
@@ -373,12 +407,13 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
     </>}
 
     {dialog === 'account' && <AccountView name={name || space.profile.alias || accountName} initialsFrom={name || space.profile.alias} spaces={spaces} onSpace={id => { switchSpace(id); if (id === 'artist') setScreen('productions'); }} onBack={onBack} onDismiss={() => setDialog('')}
-      security={security} focus={accountFocus} onMessage={setNotice} />}
+      storage={cloud && <section className="ar-card"><h2>{tr('Almacenamiento')}</h2><CloudMeter usage={storage.usage} />
+        <div className="ar-actions"><button type="button" className="ar-secondary" onClick={() => { switchSpace('artist'); setDialog('work:storage'); }}>{tr('Ver qué ocupa espacio')}</button></div></section>} security={security} focus={accountFocus} onMessage={setNotice} />}
     {current === 'artist' && <>
       {screen === 'ideas' && <IdeasView key={ideasFilter} space={space} projects={open} busy={busy} initialFilter={ideasFilter} onSave={saveIdea} onAssign={assignIdea}
         onRemove={removeIdea} onDownload={download} onVoice={recordIdea} />}
-      {(dialog === 'settings' || dialog.startsWith('work:')) && <SpaceSettings space={space} project={['productions', 'closed'].includes(screen) ? project : null} focus={dialog.slice(5) && dialog.startsWith('work:') ? dialog.slice(5) : ''} onIdentity={saveIdentity} busy={busy} onDismiss={() => setDialog('')}
-        onProfile={(changes, image) => { const imageId = image ? crypto.randomUUID() : undefined; return commit(current => ({ ...current, profile: { ...current.profile, ...changes, ...(imageId && { imageId }) } }), tr('Ajustes guardados.'), image ? { id: imageId, file: image } : undefined); }}
+      {(dialog === 'settings' || dialog.startsWith('work:')) && <SpaceSettings space={space} project={['productions', 'closed'].includes(screen) ? project : null} focus={dialog.slice(5) && dialog.startsWith('work:') ? dialog.slice(5) : ''} onIdentity={saveIdentity} busy={busy || account.busy} onDismiss={() => setDialog('')} cloud={storage} onRestore={live ? account.restore : restoreRow} onForget={live ? account.forget : forgetRows}
+        onProfile={async (changes, original) => { const image = original && await lightPhoto(original), imageId = image ? crypto.randomUUID() : undefined; return commit(current => ({ ...current, profile: { ...current.profile, ...changes, ...(imageId && { imageId }) } }), tr('Ajustes guardados.'), image ? { id: imageId, file: image } : undefined); }}
         onClose={item => commit(patch('projects', item.id, { closedAt: now() }), tr('«{title}» pasó a Cerradas.', { title: item.title }))}
         onReopen={item => commit(patch('projects', item.id, { closedAt: null }), tr('«{title}» volvió a Producciones.', { title: item.title }))} />}
 
@@ -401,7 +436,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
             onCapture={() => document.querySelector('.ar-idea-button')?.click()} onAssign={assignIdea} onComments={saveComments} onOpenIdeas={filter => { setIdeasFilter(filter || 'all'); go('ideas'); }} />}
           {section === 'work' && <WorkView key={project.id} space={space} project={project} live={live} taskId={taskId} busy={busy} onAdd={addTask} onSave={saveTask} onDelete={deleteTask} onToggle={toggleTask}
             onComments={saveTaskComments} onInvite={() => { openSection('people'); setInviting(true); }} />}
-          {section === 'library' && <LibraryView space={space} project={project} busy={busy} docId={docId} stamps={stamps} onOpenDocument={item => setDocId(item.id)} onNewDocument={newDocument}
+          {section === 'library' && <LibraryView cloud={storage} space={space} project={project} busy={busy} docId={docId} stamps={stamps} onOpenDocument={item => setDocId(item.id)} onNewDocument={newDocument}
               onDeleteDocument={deleteDocument} onDocumentChange={changeDocument}
               onDownload={download}
               onChooseVersion={chooseVersion} asking={asking?.kind === 'version' && asking.projectId === project.id ? asking : null} onDecision={saveDecision} onSkipDecision={() => setAsking(null)}
@@ -413,7 +448,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
               }}
               onComments={saveComments}
               onAddVersion={addVersion} />}
-          {section === 'pieces' && <PiecesView space={space} project={project} busy={busy} onCreate={createPiece} onFinish={finishPieceNow} onReopen={reopenPieceNow} onRemove={removePiece}
+          {section === 'pieces' && <PiecesView space={space} project={project} busy={busy} cloud={cloud} cloudActions={cloudActions} onCreate={createPiece} onFinish={finishPieceNow} onReopen={reopenPieceNow} onRemove={removePiece}
             onOpenUltramar={() => setNotice(tr('En la demo, Ultramar no se abre: así se verá cuando esté conectado.'))} />}
           {section === 'people' && viewAs && <ArtistSharedWork key={viewAs} space={space} personId={viewAs} mode={live ? 'preview' : 'demo'} busy={busy} onDownload={download} onBack={() => setViewAs('')} onAnswer={status => answerInvite(space.collaborators.find(person => person.id === viewAs), status)}
             onToggle={toggleTask} onTaskComments={saveTaskComments} onVersionComments={saveComments} onDocumentChange={changeDocument} onAddVersion={file => addVersion('', file, viewAs)} />}

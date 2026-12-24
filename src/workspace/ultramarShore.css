@@ -2,6 +2,8 @@
 @font-face { font-family: 'Ultramar Serif'; src: url('./fonts/source-serif-4-Regular.woff') format('woff'); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: 'Ultramar Serif'; src: url('./fonts/source-serif-4-It.woff') format('woff'); font-weight: 400; font-style: italic; font-display: swap; }
 
+/* Los pigmentos de la nube (cloud.css): van aquí porque la marca de Grana no recolorea este archivo. */
+.gw { --cl-ultramar: #2b45b8; --cl-grana: #9b1b34; --cl-danger: #a3283f; }
 .up-pieces { --up-ink: #1c2f9e; --up-sun: #e0533d; --up-paper: #f6f1e2; --up-serif: 'Ultramar Serif', 'Iowan Old Style', Georgia, serif; display: flex; flex-direction: column; gap: 26px; }
 .up-label { margin: 0; font: 600 11px/1 system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--up-ink, #1c2f9e); }
 

@@ -23,6 +23,7 @@ import { originalMime } from '../workspace/referenceModel';
 import { uploadReferenceOriginal } from '../workspace/referenceAssets';
 import { WorkspaceNavigation, EditionTabs, EditionNavigation, workspaceSpaces } from '../workspace/WorkspaceNavigation';
 import { AccountView } from '../workspace/ArtistSections';
+import { AccountStorage } from '../workspace/CloudStorage';
 import { useAccountSecurity } from '../workspace/AccountSecurity.jsx';
 import { NewProduction } from '../workspace/ProductionsAdmin';
 import { Settings } from 'lucide-react';
@@ -649,7 +650,7 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
       </div>}</>}
     </Main>
     {dialog === 'account' && <AccountView name={accountName} initialsFrom={accountName} spaces={accountSpaces} onSpace={openSpaceFromAccount} onDismiss={() => setDialog('')}
-      security={security} focus={accountFocus} onMessage={setNotice} />}
+      storage={!previewMode && <AccountStorage store={artistStore} onMessage={setNotice} />} security={security} focus={accountFocus} onMessage={setNotice} />}
     {painting && <ColorsModal title={tr('Colores de la producción')} name={painting.title} parts={STUDIO_PARTS} original={STUDIO_ORIGINAL} palette={validColors(painting.palette)} busy={disabled}
       hint={tr('Los ve todo el equipo de esta producción. En las pestañas de trabajo sólo cambian los botones y el fondo, para que el arte se vea como es.')} label={tr('Así se verá el inicio de la producción')} fieldLabel={tr('Colores de la producción')}
       onPreview={setTrying} onSave={colors => saveColors(painting, colors)} onDismiss={() => { setTrying(null); setPainting(null); }} />}

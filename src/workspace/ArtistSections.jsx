@@ -14,6 +14,7 @@ import { AccountAvatar, SpaceAvatar } from './SpacesBar';
 import PersonalDocument from './PersonalDocument';
 import { WorkCover, useWorkColors } from './ArtistSharedWork';
 import { HomeOpen } from './HomeKit.jsx';
+import { CloudPanel, SavedInCloud } from './CloudStorage';
 import { dueDate as deadlineDate, locale, tr } from './i18n.mjs';
 
 const fileSize = bytes => bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} kB`;
@@ -44,7 +45,7 @@ function VersionRow({ space, version, number, chosen, busy, asking, onDecision, 
   </li>;
 }
 
-export function LibraryView({ space, project, busy, docId, stamps = {}, onOpenDocument, onNewDocument, onDocumentChange, onDeleteDocument, onAddVersion, onChooseVersion, onVersionNote, onMoments, onComments, onDownload, asking, onDecision, onSkipDecision }) {
+export function LibraryView({ cloud = null, space, project, busy, docId, stamps = {}, onOpenDocument, onNewDocument, onDocumentChange, onDeleteDocument, onAddVersion, onChooseVersion, onVersionNote, onMoments, onComments, onDownload, asking, onDecision, onSkipDecision }) {
   const picker = useRef(null);
   const documents = space.documents.filter(doc => doc.projectId === project.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const selected = documents.find(doc => doc.id === docId) || documents[0];
@@ -59,7 +60,7 @@ export function LibraryView({ space, project, busy, docId, stamps = {}, onOpenDo
       </div>
       <div className="ar-desk-editor">
         {selected ? <>
-          <PersonalDocument key={`${selected.id}:${stamps[selected.id] || 0}`} document={{ title: selected.title, content: selected.content }} onChange={changes => onDocumentChange(selected, changes)} />
+          <PersonalDocument key={`${selected.id}:${stamps[selected.id] || 0}`} document={{ title: selected.title, content: selected.content }} meta={cloud ? <SavedInCloud at={selected.updatedAt} /> : undefined} onChange={changes => onDocumentChange(selected, changes)} />
           <button type="button" className="ar-text-button ar-danger" onClick={() => onDeleteDocument(selected)}><Trash2 size={14} aria-hidden="true" />{tr('Quitar documento')}</button>
         </> : <button type="button" className="ar-blank-page" onClick={onNewDocument}><strong>{tr('Empieza a escribir')}</strong><span>{tr('Concepto, letras, guion o acuerdos.')}</span></button>}
       </div>
@@ -199,8 +200,10 @@ export function Modal({ title, subtitle, onClose, canClose, sizeKey, children, w
 }
 
 // Configuración: lo de la obra que tienes abierta y lo del espacio, cada cosa en su pestaña.
-export function SpaceSettings({ space, project, focus, busy, onIdentity, onProfile, onClose, onReopen, onDismiss }) {
-  const [tab, setTab] = useState(project ? 'work' : 'space');
+export function SpaceSettings({ space, project, focus, busy, cloud = null, onRestore, onForget, onIdentity, onProfile, onClose, onReopen, onDismiss }) {
+  const tabs = [project && ['work', project.title], ['space', tr('Tu espacio')], cloud && ['storage', tr('Almacenamiento')]].filter(Boolean);
+  const tabbed = tabs.length > 1;
+  const [tab, setTab] = useState(focus === 'storage' && cloud ? 'storage' : project ? 'work' : 'space');
   const dirty = useRef(false);
   // La pregunta va aquí adentro: hay navegadores que no muestran las ventanas del sistema y no dejaban cerrar.
   const [leaving, setLeaving] = useState(false);
@@ -212,12 +215,14 @@ export function SpaceSettings({ space, project, focus, busy, onIdentity, onProfi
   return <Modal title={tr('Configuración')} onClose={onDismiss} canClose={canClose} sizeKey={`${tab}${leaving}`}>{shut => <>
     {leaving && <div className="ar-leave" role="alertdialog" aria-label={tr('¿Salir sin guardar los cambios de la obra?')}><b>{tr('¿Salir sin guardar los cambios de la obra?')}</b>
       <div><button type="button" className="ar-secondary" onClick={shut}>{tr('Salir sin guardar')}</button><button type="button" className="ar-primary" autoFocus onClick={() => setLeaving(false)}>{tr('Seguir editando')}</button></div></div>}
-    {project && <div className="ar-tabs" role="tablist" aria-label={tr('Configuración')}>{[['work', project.title], ['space', tr('Tu espacio')]].map(([id, label]) =>
+    {tabbed && <div className="ar-tabs" role="tablist" aria-label={tr('Configuración')} data-three={tabs.length > 2 || undefined}>{tabs.map(([id, label], index) =>
       <button type="button" key={id} role="tab" id={`ar-tab-${id}`} aria-controls={`ar-panel-${id}`} aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} onClick={event => pick(id, event.currentTarget)}
-        onKeyDown={event => { if (['ArrowLeft', 'ArrowRight'].includes(event.key)) { const next = id === 'work' ? 'space' : 'work'; pick(next, event.currentTarget); document.getElementById(`ar-tab-${next}`)?.focus(); } }}>{label}</button>)}</div>}
+        onKeyDown={event => { if (['ArrowLeft', 'ArrowRight'].includes(event.key)) { const next = tabs[(index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length][0]; pick(next, event.currentTarget); document.getElementById(`ar-tab-${next}`)?.focus(); } }}>{label}</button>)}</div>}
     {project && <div role="tabpanel" id="ar-panel-work" aria-labelledby="ar-tab-work" hidden={tab !== 'work'}>
       <IdentityForm project={project} busy={busy} focus={focus} onDirty={value => { dirty.current = value; }} onSave={async (changes, cover) => { if (await onIdentity(changes, cover)) await shut(); }} /></div>}
-    <div role={project ? 'tabpanel' : undefined} id="ar-panel-space" aria-labelledby={project ? 'ar-tab-space' : undefined} hidden={tab !== 'space'}>
+    {cloud && <div role="tabpanel" id="ar-panel-storage" aria-labelledby="ar-tab-storage" hidden={tab !== 'storage'}>
+      {tab === 'storage' && <CloudPanel view={cloud} busy={busy} onRestore={onRestore} onForget={onForget} />}</div>}
+    <div role={tabbed ? 'tabpanel' : undefined} id="ar-panel-space" aria-labelledby={tabbed ? 'ar-tab-space' : undefined} hidden={tab !== 'space'}>
     <form className="ar-card" onSubmit={async event => {
       event.preventDefault();
       const fields = new FormData(event.currentTarget);
@@ -246,10 +251,11 @@ export function SpaceSettings({ space, project, focus, busy, onIdentity, onProfi
   </>}</Modal>;
 }
 
-export function AccountView({ name, initialsFrom = '', spaces, onSpace, onBack, onDismiss, security, focus = '', onMessage }) {
+export function AccountView({ storage = null, name, initialsFrom = '', spaces, onSpace, onBack, onDismiss, security, focus = '', onMessage }) {
   return <Modal title={tr('Tu cuenta')} subtitle={tr('Una sola identidad para todos tus espacios.')} onClose={onDismiss}>
     {onBack && <div className="ar-modal-row"><button type="button" className="ar-text-button" onClick={onBack}><ArrowLeft size={15} aria-hidden="true" />{tr('Volver a la bienvenida')}</button></div>}
     <section className="ar-card ar-account-card"><AccountAvatar name={initialsFrom} size={56} /><div><h2>{name}</h2><p className="ar-muted">{tr('GBA ID. Sin correo ni teléfono: entras con tu PIN.')}</p></div></section>
+    {storage}
     {security ? <AccountSecurityPanel security={security} focus={focus} onMessage={onMessage} />
       : <section className="ar-card"><h2>{tr('Seguridad')}</h2><p className="ar-muted">{tr('Tu PIN, tu tarjeta de recuperación y los aparatos donde entras se administran en tu página del GBA ID.')}</p>
         <a className="ar-secondary ar-link-button" href="https://gba.software/id" target="_blank" rel="noopener noreferrer">{tr('Abrir gba.software/id')}<ExternalLink size={14} aria-hidden="true" /></a></section>}

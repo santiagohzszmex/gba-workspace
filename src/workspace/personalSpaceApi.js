@@ -2,7 +2,7 @@
 // Dos versiones con la misma forma: la real (Supabase, protegida por RLS) y la de demostración (este navegador).
 import { EMPTY_DOCUMENT } from './documentModel';
 import { validColors } from './personalLook.mjs';
-import { uploadAccountFile } from './mediaUpload.js';
+import { accountFileUrl, uploadAccountFile } from './mediaUpload.js';
 
 const TASK_FIELDS = 'id,title,subject,notes,due_on,priority,done_at,grade,document_id,revision,created_at,updated_at';
 const SUBJECT_FIELDS = 'id,name,kind,color,teacher,room,grade_scale,schedule,revision,created_at,updated_at';
@@ -31,7 +31,7 @@ const friendly = error => {
 // La base devuelve la calificación como número o texto según el cliente; la interfaz siempre la quiere como número.
 const numericGrade = task => (task && task.grade != null ? { ...task, grade: Number(task.grade) } : task);
 
-// Las fotos de las tareas («la del pizarrón») van privadas a Cloudinary; cada una lleva el mismo id que su tarea.
+// Las fotos de las tareas («la del pizarrón») van privadas a Cloudflare R2; cada una lleva el mismo id que su tarea.
 const PHOTO_KEY = 'mi-espacio';
 const DESK_KEY = 'gba-workspace-home-desk';
 const outline = home => JSON.stringify((home || []).map(item => [item.id, item.size]));
@@ -67,8 +67,10 @@ export function personalSpaceApi(client, space = 'personal', storage = globalThi
       return validColors((await run(client.from('workspace_personal_preferences').upsert({ palette: validColors(palette), space_kind: space }, { onConflict: 'owner_id,space_kind' }).select('palette').single()))?.palette);
     },
     async photos() {
-      const { data, error } = await client.from('workspace_artist_files').select('id,url').eq('space_key', PHOTO_KEY);
-      return error ? {} : Object.fromEntries((data || []).map(row => [row.id, row.url]));
+      const { data, error } = await client.from('workspace_artist_files').select('id').eq('space_key', PHOTO_KEY);
+      if (error) return {};
+      const urls = await Promise.all((data || []).map(async row => [row.id, await accountFileUrl(client, row.id).catch(() => null)]));
+      return Object.fromEntries(urls.filter(([, url]) => url));
     },
     addPhoto: (task, file) => uploadAccountFile(client, PHOTO_KEY, { id: task.id, file }),
     async load() {

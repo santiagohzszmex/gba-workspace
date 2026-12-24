@@ -110,7 +110,7 @@ nombre en el tiempo («Se va la batería» en 0:44).
 - Traducido a inglés y portugués.
 
 **Decisiones de Santiago:**
-- Las fotos y los audios del espacio de artista van a Cloudinary.
+- Las fotos y los audios del espacio de artista van a Cloudinary. **Cambió el 23 de diciembre: van a Cloudflare R2 (ver `cloft.md`).**
 - Un artista nuevo entra solo, gratis y con un límite de espacio. El plan de 59 pesos al mes da más almacenamiento.
 - Los números exactos se deciden en el chat general de GBA.
 - Colaboradores reales queda para después.
