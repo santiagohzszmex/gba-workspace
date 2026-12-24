@@ -1,9 +1,9 @@
 {
-  "version": "2.1.0.1",
-  "nativeVersion": "2.1.1",
+  "version": "2.2.0",
+  "nativeVersion": "2.2.0",
   "codename": "Carmín",
   "minimumNativeVersion": "0.1.401",
   "mandatory": false,
-  "noticeTitle": "Grana 2.1.0.1 · Chat corregido y obras compartidas",
-  "notice": "El chat ya no pierde mensajes y las asignaciones del estudio son más claras. Si eres artista, puedes invitar a otras personas a una obra, los cambios de todas se juntan y cada pendiente puede tener a alguien a cargo."
+  "noticeTitle": "Grana 2.2.0 · Cloft: tu espacio en la nube",
+  "notice": "Tus fotos y audios se guardan en Cloft, la nube de GBA, con 2 GB gratis por persona. Mira cuánto llevas en Almacenamiento y recupera durante 30 días lo que quites de tu espacio de artista, tus documentos y tus diseños de Ultramar."
 }
