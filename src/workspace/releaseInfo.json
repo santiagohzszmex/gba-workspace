@@ -1,9 +1,9 @@
 {
-  "version": "2.1.0",
-  "nativeVersion": "2.1.0",
+  "version": "2.1.0.1",
+  "nativeVersion": "2.1.1",
   "codename": "Carmín",
   "minimumNativeVersion": "0.1.401",
   "mandatory": false,
-  "noticeTitle": "Grana 2.1.0 · Tus colores y un inicio nuevo",
-  "notice": "Cada espacio tiene un inicio nuevo que cambia según tu día, con tarjetas que se mueven y se estiran. Elige los colores de Mi espacio, de tus obras y de cada producción. Documentos y Calendario tienen pantalla propia, lo que escribes se guarda solo y ya puedes marcar todas las notificaciones como leídas. La app estrena el ícono de Grana."
+  "noticeTitle": "Grana 2.1.0.1 · Chat corregido y obras compartidas",
+  "notice": "El chat ya no pierde mensajes y las asignaciones del estudio son más claras. Si eres artista, puedes invitar a otras personas a una obra, los cambios de todas se juntan y cada pendiente puede tener a alguien a cargo."
 }
