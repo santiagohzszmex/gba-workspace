@@ -13,6 +13,7 @@ import { WorkView } from './ArtistTasks';
 import ArtistSharedWork from './ArtistSharedWork';
 import { PiecesView } from './ArtistPieces';
 import { PIECE_TEMPLATES, finishPiece, newPiece, reopenPiece } from './pieceModel.mjs';
+import { usePieceLinks } from './usePieceLinks.js';
 import { CloudMeter, useAccountCloud } from './CloudStorage';
 import { CLOUD_NAME, changeDesign, cloudPiece, demoCloudView, discard, discardDocument, forget, inWork, isCloudPiece, keepMine, restore, restoreToSpace, seedCloud, useNewer as takeNewer } from './cloudModel.mjs';
 import { EditionTabs, SectionBar } from './WorkspaceNavigation';
@@ -79,6 +80,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   const cloud = !live && samples ? cloudOf(space) : null;
   const account = useAccountCloud(live ? store : null, { moment: ready && (dialog || 'space'), onMessage: setNotice,
     place: (row, saved) => commit(current => restoreToSpace(current, row.id, saved), '') });
+  const ultramar = usePieceLinks(store.pieces, { watching: ready && section === 'pieces', onProblem: setNotice });
   const storage = live ? account.view : cloud && demoCloudView(space, cloud);
   const revision = useRef(0);
   const base = useRef(space); // Lo último que coincidía con lo guardado: con esto se junta lo que hizo alguien más.
@@ -353,11 +355,18 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
     if (await commit(current => ({ ...current, ideas: current.ideas.filter(item => item.id !== idea.id) }), tr('Idea quitada.')))
       setUndo(() => () => commit(current => ({ ...current, ideas: [...current.ideas.slice(0, at), idea, ...current.ideas.slice(at)] }), tr('Idea restaurada.')));
   }
-  // Piezas: se les da forma en Ultramar y vuelven listas. En la demo, Ultramar no se abre.
+  // Piezas: se les da forma en Ultramar. Primero viajan los datos; si eso falla, la obra no dice que la pieza está allá.
   const pieceName = piece => isCloudPiece(piece) ? piece.picture.title : tr(PIECE_TEMPLATES[piece.template].name);
-  async function createPiece(template) {
+  async function createPiece(template, { open: opening = true } = {}) {
     const piece = newPiece(project.id, template, now());
-    return commit(current => ({ ...current, pieces: [piece, ...(current.pieces || [])] }), '');
+    const sent = ultramar.enabled ? await ultramar.send(space, project, piece, opening) : { url: '', opened: false };
+    if (!sent) return null;
+    return await commit(current => ({ ...current, pieces: [piece, ...(current.pieces || [])] }), '') ? sent : null;
+  }
+  async function openPiece(piece) {
+    if (!ultramar.enabled) { setNotice(tr('En la demo, Ultramar no se abre: así se verá cuando esté conectado.')); return; }
+    const sent = await ultramar.send(space, project, piece, true);
+    if (sent && !sent.opened) setNotice(tr('Tu navegador no dejó abrir la pestaña. Permite las ventanas de Grana e intenta de nuevo.'));
   }
   const finishPieceNow = piece => commit(patch('pieces', piece.id, finishPiece(piece, now())), tr('Pieza lista: «{title}».', { title: pieceName(piece) }));
   const reopenPieceNow = piece => commit(patch('pieces', piece.id, reopenPiece(piece, now())), tr('De vuelta en Ultramar: «{title}».', { title: pieceName(piece) }));
@@ -448,8 +457,8 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
               }}
               onComments={saveComments}
               onAddVersion={addVersion} />}
-          {section === 'pieces' && <PiecesView space={space} project={project} busy={busy} cloud={cloud} cloudActions={cloudActions} onCreate={createPiece} onFinish={finishPieceNow} onReopen={reopenPieceNow} onRemove={removePiece}
-            onOpenUltramar={() => setNotice(tr('En la demo, Ultramar no se abre: así se verá cuando esté conectado.'))} />}
+          {section === 'pieces' && <PiecesView space={space} project={project} busy={busy} cloud={cloud} cloudActions={cloudActions} onCreate={createPiece} onFinish={finishPieceNow} onReopen={async piece => { if (ultramar.enabled) await openPiece(piece); await reopenPieceNow(piece); }} onRemove={removePiece}
+            links={ultramar.links} onOpenUltramar={openPiece} />}
           {section === 'people' && viewAs && <ArtistSharedWork key={viewAs} space={space} personId={viewAs} mode={live ? 'preview' : 'demo'} busy={busy} onDownload={download} onBack={() => setViewAs('')} onAnswer={status => answerInvite(space.collaborators.find(person => person.id === viewAs), status)}
             onToggle={toggleTask} onTaskComments={saveTaskComments} onVersionComments={saveComments} onDocumentChange={changeDocument} onAddVersion={file => addVersion('', file, viewAs)} />}
           {section === 'people' && !viewAs && <PeopleView key={project.id} space={space} project={project} live={live} inviting={inviting} busy={busy} onOpenTask={task => { setSection('work'); setTaskId(task.id); }} onViewAs={person => { setViewAs(person.id); window.scrollTo?.({ top: 0 }); }}

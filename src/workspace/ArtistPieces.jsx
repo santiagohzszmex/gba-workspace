@@ -6,6 +6,7 @@ import { PIECE_TEMPLATES, daysToRelease, pieceCredits, pieceIngredients, project
 import { dueDate, tr } from './i18n.mjs';
 import { CloudDesign, CloudInvite, CloudPicker, CloudPieceView } from './CloudDesigns';
 import { isCloudPiece, newerDesign } from './cloudModel.mjs';
+import { linkedPiece } from './pieceLink.mjs';
 import './ultramarShore.css';
 
 // La orilla de Ultramar dentro de una obra: aquí se le da forma (portada para redes, cartel, cuadernillo…). El mar,
@@ -64,7 +65,7 @@ export function PiecePreview({ template, project, space, width = 140 }) {
 // Darle forma: qué recibe Ultramar y, al confirmar, sube la marea y la pieza se va a Ultramar.
 function ShapeDialog({ template, project, space, busy, onCreate, onClose }) {
   const dialog = useRef(null);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState(null); // { url, opened } cuando ya se mandó.
   const kind = PIECE_TEMPLATES[template];
   const ingredients = pieceIngredients(space, project, template);
   // Ultramar es de computadora: desde el celular la pieza queda esperando ahí.
@@ -75,7 +76,8 @@ function ShapeDialog({ template, project, space, busy, onCreate, onClose }) {
     return () => { if (node?.open) node.close(); };
   }, []);
   async function send() {
-    if (await onCreate(template)) setSent(true);
+    const result = await onCreate(template, { open: !phone });
+    if (result) setSent(result);
   }
   return <dialog ref={dialog} className="ar-modal up-dialog" aria-labelledby="up-dialog-title" data-sent={sent || undefined}
     onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === dialog.current) onClose(); }}>
@@ -89,9 +91,12 @@ function ShapeDialog({ template, project, space, busy, onCreate, onClose }) {
         <p className="up-label">Ultramar</p>
         {sent ? <>
           <h2 id="up-dialog-title">{tr(phone ? '«{name}» te espera en Ultramar.' : '«{name}» ya está en Ultramar.', { name: tr(kind.name) })}</h2>
-          <p>{tr(phone ? 'Ábrela en tu computadora: lleva lo que tiene tu obra. Cuando la exportes, vuelve aquí lista para compartir.' : 'Lleva lo que tiene tu obra. Acomódala a tu gusto; cuando la exportes, vuelve aquí lista para compartir.')}</p>
-          <p className="up-demo-note">{tr('En la demo, Ultramar no se abre: así se verá cuando esté conectado.')}</p>
-          <div className="up-actions"><button type="button" className="up-primary" onClick={onClose} autoFocus>{tr('Entendido')}</button></div>
+          <p>{tr(phone ? 'Ábrela en tu computadora: ya lleva los datos de tu obra. Cuando la exportes, aquí aparecerá como lista.' : 'Ya lleva los datos de tu obra. Acomódala a tu gusto; cuando la exportes, aquí aparecerá como lista.')}</p>
+          {!sent.url && <p className="up-demo-note">{tr('En la demo, Ultramar no se abre: así se verá cuando esté conectado.')}</p>}
+          {sent.url && !sent.opened && !phone && <p className="up-demo-note">{tr('Tu navegador no dejó abrir la pestaña. Ábrela desde aquí.')}</p>}
+          <div className="up-actions">{sent.url && !sent.opened && !phone
+            ? <a className="up-primary" href={sent.url} target="_blank" rel="noopener noreferrer" onClick={onClose}>{tr('Abrir en Ultramar')}<ArrowUpRight size={16} aria-hidden="true" /></a>
+            : <button type="button" className="up-primary" onClick={onClose} autoFocus>{tr('Entendido')}</button>}</div>
         </> : <>
           <h2 id="up-dialog-title">{tr('Darle forma a «{name}»', { name: tr(kind.name) })}</h2>
           <p>{tr(kind.detail)}</p>
@@ -126,19 +131,19 @@ function ViewDialog({ piece, project, space, onReopen, onClose }) {
 }
 
 // `cloud`: lo guardado en la nube de GBA (sólo en la demo); sin él, todo queda como siempre.
-export function PiecesView({ space, project, busy, onCreate, onFinish, onReopen, onRemove, onOpenUltramar, cloud = null, cloudActions = {} }) {
+export function PiecesView({ space, project, busy, onCreate, onFinish, onReopen, onRemove, onOpenUltramar, links = null, cloud = null, cloudActions = {} }) {
   const [bringing, setBringing] = useState(false);
   const [shaping, setShaping] = useState('');
   const [viewing, setViewing] = useState(null);
   const templates = templatesFor(project);
-  const pieces = projectPieces(space, project.id);
+  const pieces = projectPieces(space, project.id).map(piece => linkedPiece(piece, links));
   return <div className="up-pieces">
     <section className="up-shore" style={tone(project)} aria-labelledby="up-shore-title">
       <i className="up-sun" aria-hidden="true" />
       <div className="up-shore-text">
         <p className="up-label">Ultramar</p>
         <h2 id="up-shore-title">{tr('Dale forma a')} <em>{project.title}.</em></h2>
-        <p>{tr('Cada pieza se arma con lo que ya tiene tu obra: portada, paleta, fecha y créditos. Cuando la exportas, vuelve aquí.')}</p>
+        <p>{tr('Cada pieza empieza con los datos de tu obra. Cuando la exportas, aquí aparece como lista.')}</p>
       </div>
       <div className="up-boats" aria-hidden="true">{templates.slice(0, 3).map((template, index) => <div key={template} className={`up-boat up-boat-${index}`} style={{ '--i': index }}>
         <div className="up-boat-float"><PiecePreview template={template} project={project} space={space} width={PIECE_TEMPLATES[template].ratio >= 1 ? 108 : 84} /></div></div>)}</div>
@@ -165,11 +170,11 @@ export function PiecesView({ space, project, busy, onCreate, onFinish, onReopen,
         return <li key={piece.id} data-ready={ready || undefined}>
           <span className="up-list-thumb"><PiecePreview template={piece.template} project={project} space={space} width={kind.ratio >= 1 ? 52 : 40} /></span>
           <div className="up-list-text"><strong>{tr(kind.name)}</strong>
-            <span className={ready ? 'up-status up-status-ready' : 'up-status'}>{ready ? tr('Lista {when}', { when: relativeTime(piece.readyAt) }) : tr('En Ultramar · {when}', { when: relativeTime(piece.updatedAt) })}</span></div>
+            <span className={ready ? 'up-status up-status-ready' : 'up-status'}>{ready ? tr('Lista {when}', { when: relativeTime(piece.readyAt) }) : tr('En Ultramar · {when}', { when: relativeTime(piece.savedAt || piece.updatedAt) })}</span></div>
           <div className="up-list-actions">
-            {ready ? <button type="button" className="up-secondary" onClick={() => setViewing(piece)}><Eye size={15} aria-hidden="true" />{tr('Ver')}</button>
-              : <><button type="button" className="up-secondary" onClick={() => onOpenUltramar(piece)}><ArrowUpRight size={15} aria-hidden="true" />{tr('Abrir en Ultramar')}</button>
-                <button type="button" className="ar-text-button" disabled={busy} onClick={() => onFinish(piece)}>{tr('Ya la terminé')}</button></>}
+            {ready && !piece.design ? <button type="button" className="up-secondary" onClick={() => setViewing(piece)}><Eye size={15} aria-hidden="true" />{tr('Ver')}</button>
+              : <><button type="button" className="up-secondary" disabled={busy} onClick={() => onOpenUltramar(piece)}><ArrowUpRight size={15} aria-hidden="true" />{tr('Abrir en Ultramar')}</button>
+                {!ready && <button type="button" className="ar-text-button" disabled={busy} onClick={() => onFinish(piece)}>{tr('Ya la terminé')}</button>}</>}
             <button type="button" className="ar-icon-button" aria-label={tr('Quitar «{title}»', { title: tr(kind.name) })} disabled={busy} onClick={() => onRemove(piece)}><X size={16} aria-hidden="true" /></button>
           </div>
         </li>;

@@ -290,6 +290,15 @@ Object.assign(EN, {
 Object.assign(EN, { 'ahora': 'just now' });
 Object.assign(EN, {
   // Piezas de Ultramar en el espacio de artista.
+  'Cada pieza empieza con los datos de tu obra. Cuando la exportas, aquí aparece como lista.': 'Each piece starts with your work’s details. When you export it, it shows as ready here.',
+  'Ábrela en tu computadora: ya lleva los datos de tu obra. Cuando la exportes, aquí aparecerá como lista.': 'Open it on your computer: it already carries your work’s details. When you export it, it will show as ready here.',
+  'Ya lleva los datos de tu obra. Acomódala a tu gusto; cuando la exportes, aquí aparecerá como lista.': 'It already carries your work’s details. Arrange it your way; when you export it, it will show as ready here.',
+  'Tu navegador no dejó abrir la pestaña. Ábrela desde aquí.': 'Your browser didn’t let the tab open. Open it from here.',
+  'Tu navegador no dejó abrir la pestaña. Permite las ventanas de Grana e intenta de nuevo.': 'Your browser didn’t let the tab open. Allow pop-ups from Grana and try again.',
+  'La foto de portada la agregas en Ultramar.': 'You add the cover photo in Ultramar.',
+  'Tu cuenta todavía no tiene acceso a Ultramar.': 'Your account doesn’t have access to Ultramar yet.',
+  'No pudimos preparar esta pieza.': 'We couldn’t prepare this piece.',
+  'Llegaste al máximo de 1000 piezas.': 'You reached the maximum of 1000 pieces.',
   'Faltan': 'In',
   'Ya salió': 'Out now',
   'Próximamente': 'Coming soon',
@@ -302,7 +311,6 @@ Object.assign(EN, {
   'Lista {when}': 'Ready {when}',
   'Seguir en Ultramar': 'Keep working in Ultramar',
   'Dale forma a': 'Give shape to',
-  'Cada pieza se arma con lo que ya tiene tu obra: portada, paleta, fecha y créditos. Cuando la exportas, vuelve aquí.': 'Each piece is built from what your work already has: cover, palette, date and credits. When you export it, it comes back here.',
   'Piezas de la obra': 'Pieces of this work',
   'En Ultramar · {when}': 'In Ultramar · {when}',
   'Ver': 'View',
@@ -311,8 +319,6 @@ Object.assign(EN, {
   'Quitar «{title}»': 'Remove «{title}»',
   '«{name}» te espera en Ultramar.': '«{name}» is waiting for you in Ultramar.',
   '«{name}» ya está en Ultramar.': '«{name}» is now in Ultramar.',
-  'Ábrela en tu computadora: lleva lo que tiene tu obra. Cuando la exportes, vuelve aquí lista para compartir.': 'Open it on your computer: it carries what your work has. When you export it, it comes back here ready to share.',
-  'Lleva lo que tiene tu obra. Acomódala a tu gusto; cuando la exportes, vuelve aquí lista para compartir.': 'It carries what your work has. Arrange it your way; when you export it, it comes back here ready to share.',
   'Mandar a Ultramar': 'Send to Ultramar',
   'Empieza otra pieza': 'Start another piece',
   'Empieza una pieza': 'Start a piece',

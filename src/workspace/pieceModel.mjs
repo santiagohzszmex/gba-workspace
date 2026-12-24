@@ -1,5 +1,5 @@
 // Piezas de una obra: lo que se le da forma en Ultramar (portada para redes, cartel, cuadernillo…). Ultramar recibe lo
-// que la obra ya tiene —portada, título, paleta, fecha y créditos— y la pieza terminada vuelve aquí. Sin DOM.
+// que la obra ya tiene —portada, título, paleta, fecha y créditos— y aquí se ve cuándo quedó lista (ver pieceLink.mjs). Sin DOM.
 import { COLLABORATOR_ROLES } from './artistModel.mjs';
 import { tr } from './i18n.mjs';
 
@@ -37,7 +37,8 @@ export function pieceIngredients(space, project, template) {
   const credits = pieceCredits(space, project.id);
   const people = credits.reduce((sum, row) => sum + row.names.length, 0);
   const all = {
-    cover: project.coverId ? { ok: true, text: tr('Portada') } : { ok: false, text: tr('Sin portada: se usa el color de la obra.') },
+    // Ultramar todavía no guarda en la cuenta diseños con fotos: la portada no viaja.
+    cover: project.coverId ? { ok: false, text: tr('La foto de portada la agregas en Ultramar.') } : { ok: false, text: tr('Sin portada: se usa el color de la obra.') },
     title: { ok: true, text: tr('Título: «{title}»', { title: project.title }) },
     palette: project.palette?.length ? { ok: true, text: tr(project.palette.length === 1 ? 'Paleta de 1 color' : 'Paleta de {n} colores', { n: project.palette.length }) } : { ok: false, text: tr('Sin paleta: se usa el color de la obra.') },
     date: project.releaseOn ? { ok: true, text: tr('Fecha de lanzamiento') } : { ok: false, text: tr('Sin fecha de lanzamiento.') },

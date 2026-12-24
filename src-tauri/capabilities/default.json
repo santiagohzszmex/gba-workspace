@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Workspace con comprobaci\u00f3n y actualizaci\u00f3n firmada; sin acceso general al sistema de archivos ni shell; abre s\u00f3lo enlaces de asignaci\u00f3n de Ultramar",
+  "description": "Workspace con comprobaci\u00f3n y actualizaci\u00f3n firmada; sin acceso general al sistema de archivos ni shell; abre s\u00f3lo Ultramar",
   "windows": [
     "main"
   ],
@@ -20,6 +20,9 @@
         },
         {
           "url": "ultramar://workspace/asignacion/*"
+        },
+        {
+          "url": "https://ultramar.gba.software/*"
         }
       ]
     }

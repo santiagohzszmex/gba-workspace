@@ -37,7 +37,7 @@ check(() => {
   const story = pieceIngredients(space, { ...space.projects[1], releaseOn: '' }, 'story');
   assert.equal(story.find(item => item.key === 'date').ok, false);
   const press = pieceIngredients(space, { ...album, coverId: 'c1', concept: '  ' }, 'press');
-  assert.deepEqual(press.map(item => [item.key, item.ok]), [['title', true], ['concept', false], ['credits', true], ['cover', true]]);
+  assert.deepEqual(press.map(item => [item.key, item.ok]), [['title', true], ['concept', false], ['credits', true], ['cover', false]], 'la foto todavía no viaja a Ultramar');
   assert.match(pieceIngredients(space, { ...album, palette: ['#000000'] }, 'post').find(item => item.key === 'palette').text, /1 color/);
   assert.deepEqual(pieceIngredients(space, album, 'nada'), []);
 });

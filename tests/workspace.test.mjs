@@ -28,6 +28,7 @@ import {applyArtistSharing, runArtistSharingAcceptance} from './workspace-artist
 import {applyCloudStorage, runCloudStorageAcceptance} from './gba-cloud-storage.test.mjs';
 import { applyGranaFiles, runGranaFilesAcceptance } from './grana-files.test.mjs';
 import { applyCloftUltramar, runCloftUltramarAcceptance } from './cloft-ultramar.test.mjs';
+import { applyGbaPieces, runGbaPiecesAcceptance } from './gba-pieces.test.mjs';
 import {applyPersonalDesk, runPersonalDeskAcceptance} from './workspace-personal-desk.test.mjs';
 import {applyProductionPalette, runProductionPaletteAcceptance} from './workspace-production-palette.test.mjs';
 import {applyPersonalPalette, runPersonalPaletteAcceptance} from './workspace-personal-palette.test.mjs';
@@ -426,6 +427,8 @@ await applyGranaFiles(db);
 checks += await runGranaFilesAcceptance(db, { id, session });
 await applyCloftUltramar(db);
 checks += await runCloftUltramarAcceptance(db, { id, session });
+await applyGbaPieces(db);
+checks += await runGbaPiecesAcceptance(db, { id, session });
 const authUi=await runWorkspaceAuthAcceptance();
 if(process.env.WORKSPACE_SCHEMA_PROOF){await db.exec('reset role');fs.writeFileSync(process.env.WORKSPACE_SCHEMA_PROOF,JSON.stringify({sourceCommit:process.env.GITHUB_SHA,assertions:checks,authUi,evidence:(await db.query(CUARZO_SCHEMA_QUERY)).rows[0].evidence}));}
 console.log(`PASS: ${checks} Workspace assertions: direct API denial, scopes, full editorial cycle, suspension, delegation expiry, immutable versions, self approval, licenses, recovery and session revocation.`);

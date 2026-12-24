@@ -254,3 +254,22 @@ Sustituye al inicio con «Dónde te quedaste» y «Lo importante» descrito arri
 **Estilo de lo compartido (23 de diciembre):** quien colabora ve la obra como su artista: paleta en toda la pantalla, portada, «Te toca…» con
 su fecha, quiénes la hacen, de qué trata, camino al estreno, la versión de hoy y los documentos como hojas. La invitación es un cartel con la
 portada en grande. Todo sale de `useWorkColors`; no pongas fondos blancos ni grises fijos ahí, salvo en las hojas (`.sw-sheet`).
+
+## Abrir una pieza en Ultramar (24 de diciembre de 2026, SIN publicar)
+
+Santiago pidió que desde «Piezas» se abra Ultramar de verdad.
+
+- Al dar «Abrir en Ultramar», Grana guarda en la cuenta los datos de la obra (`gba_piece_send`) y abre
+  `https://ultramar.gba.software/#pieza=<id>`. En el enlace sólo va un id al azar, nunca datos de la obra.
+- Ultramar pide los datos con ese id (`gba_piece_open`), dice en qué diseño quedó y si ya se exportó (`gba_piece_save`).
+  Grana lo lee (`gba_pieces`) al volver a la ventana: «En Ultramar · hoy» o «Lista hoy». Abrir otra vez lleva al mismo diseño.
+- Viajan título, tipo de obra, nombre artístico, colores, fecha, concepto y créditos de quien aceptó. No viajan GBA ID,
+  contactos ni archivos. **La foto de portada tampoco**, porque Ultramar en la web aún no guarda en Cloft diseños con fotos.
+- Forma de los datos (versión 1): `pieceData` en `src/workspace/pieceLink.mjs`. Si cambia, sube `v` y avisa a Ultramar.
+- Demo: `scripts/ultramar-dev-pieces.mjs` atiende las mismas funciones en `http://localhost:1430/__gba_demo/rpc/`.
+- **Orden para publicar:** 1) migración `20261224200000_gba_pieces.sql`; 2) Ultramar con su parte; 3) web de Grana.
+  Antes de eso, el enlace abriría Ultramar en su inicio, sin la pieza. Escritorio necesita una versión nueva (permiso para abrir ese enlace).
+- Ultramar hizo su parte (`156f80b` y `a88126a`, rama `fase-1`, sin publicar). **Probado de ida y vuelta en la demo el 24 de
+  diciembre:** abrir, cambiar, guardado automático, exportar PNG y PDF, «Lista hoy» en Grana y volver al mismo diseño.
+- Falta: probar con cuentas reales, en un teléfono y en escritorio, y que la pestaña se abra con el clic de una persona (el panel de
+  pruebas bloquea las ventanas). Ultramar exporta como «Sin título»; ya lo sabe.

@@ -2,6 +2,7 @@
 // fotos y los audios en Cloudflare R2, privados. Misma forma que el almacén de la demo (ver artistStore.js).
 // Para subir un archivo ver mediaUpload.js. Sólo cuando ya quedó registrado se guarda el espacio que lo menciona.
 import { accountFileUrl, uploadAccountFile } from './mediaUpload.js';
+import { ULTRAMAR_WEB } from './pieceLink.mjs';
 import { tr } from './i18n.mjs';
 
 const CONFLICT = 'Tu espacio cambió en otra ventana. Se cargó la última versión.';
@@ -46,6 +47,12 @@ export function accountArtistStore(client) {
       restoreDesign: id => call('gba_cloud_restore_design', { p_id: id }),
       restorePersonal: id => call('gba_cloud_restore_personal', { p_id: id }),
       forget: ids => call('gba_cloud_forget', { p_ids: ids }),
+    },
+    // Piezas en Ultramar: los datos van por la cuenta, no por el enlace.
+    pieces: {
+      base: ULTRAMAR_WEB,
+      send: (id, data) => call('gba_piece_send', { p_piece: id, p_data: data }),
+      list: () => call('gba_pieces'),
     },
     // Invitar por GBA ID: { person, revision, can_enter } o { error } con el motivo en palabras.
     invite: (key, { projectId, gbaId, role, access, personId = null }) => call('workspace_artist_invite', { p_key: key, p_project: projectId, p_handle: gbaId, p_role: role, p_access: access, p_person: personId }),
