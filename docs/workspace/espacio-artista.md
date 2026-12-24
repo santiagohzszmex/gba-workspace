@@ -255,7 +255,7 @@ Sustituye al inicio con «Dónde te quedaste» y «Lo importante» descrito arri
 su fecha, quiénes la hacen, de qué trata, camino al estreno, la versión de hoy y los documentos como hojas. La invitación es un cartel con la
 portada en grande. Todo sale de `useWorkColors`; no pongas fondos blancos ni grises fijos ahí, salvo en las hojas (`.sw-sheet`).
 
-## Abrir una pieza en Ultramar (24 de diciembre de 2026, SIN publicar)
+## Abrir una pieza en Ultramar (publicado en web el 24 de diciembre de 2026)
 
 Santiago pidió que desde «Piezas» se abra Ultramar de verdad.
 
@@ -267,9 +267,9 @@ Santiago pidió que desde «Piezas» se abra Ultramar de verdad.
   contactos ni archivos. **La foto de portada tampoco**, porque Ultramar en la web aún no guarda en Cloft diseños con fotos.
 - Forma de los datos (versión 1): `pieceData` en `src/workspace/pieceLink.mjs`. Si cambia, sube `v` y avisa a Ultramar.
 - Demo: `scripts/ultramar-dev-pieces.mjs` atiende las mismas funciones en `http://localhost:1430/__gba_demo/rpc/`.
-- **Orden para publicar:** 1) migración `20261224200000_gba_pieces.sql` (**aplicada en producción el 24 dic**, versión `20261224164916`, comprobada en sólo lectura); 2) Ultramar con su parte; 3) web de Grana.
+- **Orden en que se publicó:** 1) migración `20261224200000_gba_pieces.sql` (**aplicada en producción el 24 dic**, versión `20261224164916`, comprobada en sólo lectura); 2) Ultramar con su parte; 3) web de Grana.
   Antes de eso, el enlace abriría Ultramar en su inicio, sin la pieza. Escritorio necesita una versión nueva (permiso para abrir ese enlace).
-- Ultramar hizo su parte (`156f80b` y `a88126a`, rama `fase-1`, sin publicar). **Probado de ida y vuelta en la demo el 24 de
+- Ultramar hizo su parte (`156f80b`, `a88126a` y `4520fbe`, rama `fase-1`, publicada el 24 dic). **Probado de ida y vuelta en la demo el 24 de
   diciembre:** abrir, cambiar, guardado automático, exportar PNG y PDF, «Lista hoy» en Grana y volver al mismo diseño.
 - Falta: probar con cuentas reales, en un teléfono y en escritorio, y que la pestaña se abra con el clic de una persona (el panel de
-  pruebas bloquea las ventanas). Ultramar exporta como «Sin título»; ya lo sabe.
+  pruebas bloquea las ventanas). Ultramar corrigió el nombre «Sin título» de los archivos (`4520fbe`; aquí no se repitió la prueba).

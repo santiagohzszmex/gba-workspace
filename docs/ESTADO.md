@@ -2,7 +2,7 @@
 
 Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publicación.
 
-**Última actualización: 24 de diciembre de 2026 (Grana 2.2.0 Carmín con Cloft, en web y escritorio).**
+**Última actualización: 24 de diciembre de 2026 (abrir una pieza de una obra en Ultramar, en web).**
 
 | Pieza | Versión publicada | Dónde | Notas |
 |---|---|---|---|
@@ -10,11 +10,20 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 | App de escritorio · Windows (actualizador) | **2.2.0** Carmín (nativa 2.2.0), publicada el 24 dic | `latest-windows.json` | Antes: 2.1.0.1 (23 dic). Prueba de actualización en Windows de CI ([run 51615871281](https://github.com/santiagohzszmex/gba-workspace/actions/runs/51615871281)): 1.6.6.3 → 2.2.0 conservando datos |
 | Canal compartido (instalaciones antiguas) | 1.6.6.3 puente | `latest.json` (17 oct) | Lleva a las Mac antiguas a Lapislázuli |
 | Página pública de descargas | 1.5.0 base | `gba.software/workspace` (`public/gba/workspace/releases.json`) | Intencionalmente fija; los scripts de publicación exigen que no cambie |
-| Web | **Grana 2.2.0 · Carmín** (`main` `64a3a9e` más notas, 24 dic; antes `52778b0`) | `workspace.gba.software` (Vercel `gba-workspace`) | Para volver atrás, `dpl_EuGvJ1ZGR9YopczVsomGsQKEEdQu` (`52778b0`, ya con Cloft) |
+| Web | **Grana 2.2.0 · Carmín** con piezas en Ultramar (`main` `08d9269`, 24 dic; antes `012c88f`) | `workspace.gba.software` (Vercel `gba-workspace`) | Para volver atrás, `dpl_JC3DvdHKhnHHWYqs7AN7CbtzuBwm` (`012c88f`, 2.2.0 sin las piezas) |
 | Pasarela de archivos (Worker `workspace-originals`) | 1.7.5 · versión `20d761b4` | `workspace-originals.gba-vista.workers.dev` | 11 nov: acepta `workspace.gba.software` (mismo código que `b49b83d0`). Antes: 1.7.0 (`937db032`, 17 oct) |
 | Archivos personales (Worker `grana-files`) | versión `55dfa447` (24 dic) | `grana-files.gba-vista.workers.dev`, almacén privado `grana-files` | Limpieza cada hora (minuto 23). Detener subidas: `update workspace_private.artist_storage_policy set uploads_enabled=false` |
-| Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.1.0 Carmín** (colores de Mi espacio y de producciones, «Marcar todas como leídas», 23 dic) · **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic; acomodo de Mi espacio `workspace_personal_desk`, 22 dic; invitaciones entre artistas `workspace_artist_sharing`, 23 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
+| Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.1.0 Carmín** (colores de Mi espacio y de producciones, «Marcar todas como leídas», 23 dic) · **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic; acomodo de Mi espacio `workspace_personal_desk`, 22 dic; invitaciones entre artistas `workspace_artist_sharing`, 23 dic; piezas para Ultramar `gba_pieces`, 24 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
+
+## Publicado en web el 24 de diciembre de 2026: abrir una pieza de una obra en Ultramar
+
+- Autorizado por Santiago. Commits `d29b440` y `08d9269` en `main`. Despliegue Vercel `dpl_7GmaJYSpdzjmNjERbr1sth13z6rw`, READY.
+- Migración `gba_pieces` aplicada antes (versión `20261224164916`): las seis funciones coinciden con el archivo, `anon` no las ejecuta y la tabla es privada. Es aditiva y se puede quedar si se vuelve atrás.
+- Ultramar publicó su parte antes, con el sí de Santiago en su chat: `4520fbe`, despliegue `dpl_CwBLR8onhwKADqgdMG8JVbwy17DS`, en `ultramar.gba.software`.
+- Comprobado: 47 pruebas de `test:workspace`, `test:desktop` y las dos compilaciones; ida y vuelta completa en la demo (abrir, cambiar, exportar PNG y PDF, «Lista hoy», reabrir el mismo diseño); en producción, los paquetes de las dos webs traen la conexión y Ultramar pide entrar si no hay sesión.
+- No verificado: una pieza con una cuenta real en producción, que la pestaña se abra con el clic de una persona, y un teléfono.
+- Escritorio sigue en 2.2.0, sin esto: necesita una versión nueva (permiso para abrir `ultramar.gba.software`).
 
 ## Grana 2.2.0 Carmín en escritorio y web, 24 de diciembre de 2026
 
