@@ -31,6 +31,7 @@ end;$$;
 
 -- Un diseño que crece cuenta contra los 2 GB. El tamaño lo mide la base: lo que declare la app no puede ser menor.
 -- Achicar, quitar o restaurar un diseño siempre se puede, aunque la cuenta esté llena.
+-- Ultramar reconoce estos avisos por su texto («espacio en tu cuenta», «demasiado grande»): no cambiarlos sin avisarle.
 create function workspace_private.cloud_design_space()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare v_real integer := octet_length(new.contenido::text); v_before integer := 0; v_limit bigint;

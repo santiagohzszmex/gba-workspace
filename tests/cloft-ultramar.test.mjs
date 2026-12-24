@@ -47,10 +47,10 @@ export async function runCloftUltramarAcceptance(db, { id, session }) {
   const used = async () => Number((await rows('select workspace_private.cloud_used($1) as n', [mar]))[0].n);
   const limit = value => db.query('update workspace_private.artist_storage_policy set account_bytes = $1', [value]);
   await limit(await used() + real - 1);
-  await rejects(save(9603, { t: text }, real), /no te queda espacio/, 'ni un byte más, con el mismo límite que las fotos');
+  await rejects(save(9603, { t: text }, real), /espacio en tu cuenta/, 'ni un byte más, con el mismo límite que las fotos');
   await limit(await used() + real);
   await save(9603, { t: text }, real);
-  await rejects(db.query('update public.gloud_documentos set contenido = $2, bytes = 6000 where id = $1', [doc(9603), { t: `${text}más` }]), /no te queda espacio/, 'tampoco al crecer');
+  await rejects(db.query('update public.gloud_documentos set contenido = $2, bytes = 6000 where id = $1', [doc(9603), { t: `${text}más` }]), /espacio en tu cuenta/, 'tampoco al crecer');
   await db.query("update public.gloud_documentos set titulo = 'Otro' where id = $1", [doc(9603)]);
   await db.query('update public.gloud_documentos set contenido = $2, bytes = 10 where id = $1', [doc(9603), { t: 'poco' }]);
   eq(await size(9603) < 100, true, 'con la cuenta llena todavía se puede achicar');
