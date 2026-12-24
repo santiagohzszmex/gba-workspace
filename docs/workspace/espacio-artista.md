@@ -267,7 +267,7 @@ Santiago pidió que desde «Piezas» se abra Ultramar de verdad.
   contactos ni archivos. **La foto de portada tampoco**, porque Ultramar en la web aún no guarda en Cloft diseños con fotos.
 - Forma de los datos (versión 1): `pieceData` en `src/workspace/pieceLink.mjs`. Si cambia, sube `v` y avisa a Ultramar.
 - Demo: `scripts/ultramar-dev-pieces.mjs` atiende las mismas funciones en `http://localhost:1430/__gba_demo/rpc/`.
-- **Orden para publicar:** 1) migración `20261224200000_gba_pieces.sql`; 2) Ultramar con su parte; 3) web de Grana.
+- **Orden para publicar:** 1) migración `20261224200000_gba_pieces.sql` (**aplicada en producción el 24 dic**, versión `20261224164916`, comprobada en sólo lectura); 2) Ultramar con su parte; 3) web de Grana.
   Antes de eso, el enlace abriría Ultramar en su inicio, sin la pieza. Escritorio necesita una versión nueva (permiso para abrir ese enlace).
 - Ultramar hizo su parte (`156f80b` y `a88126a`, rama `fase-1`, sin publicar). **Probado de ida y vuelta en la demo el 24 de
   diciembre:** abrir, cambiar, guardado automático, exportar PNG y PDF, «Lista hoy» en Grana y volver al mismo diseño.
