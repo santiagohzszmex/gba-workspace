@@ -2,7 +2,7 @@
 
 Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publicación.
 
-**Última actualización: 26 de diciembre de 2026 (sólo la base: semana de Mi espacio, lista de espera y avisos más rápidos; la web que los usa no está publicada).**
+**Última actualización: 26 de diciembre de 2026 (bienvenida cerrada, Mi espacio para toda la semana, editor y PDF, y lista de espera, en web).**
 
 | Pieza | Versión publicada | Dónde | Notas |
 |---|---|---|---|
@@ -10,18 +10,25 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 | App de escritorio · Windows (actualizador) | **2.2.0** Carmín (nativa 2.2.0), publicada el 24 dic | `latest-windows.json` | Antes: 2.1.0.1 (23 dic). Prueba de actualización en Windows de CI ([run 51615871281](https://github.com/santiagohzszmex/gba-workspace/actions/runs/51615871281)): 1.6.6.3 → 2.2.0 conservando datos |
 | Canal compartido (instalaciones antiguas) | 1.6.6.3 puente | `latest.json` (17 oct) | Lleva a las Mac antiguas a Lapislázuli |
 | Página pública de descargas | 1.5.0 base | `gba.software/workspace` (`public/gba/workspace/releases.json`) | Intencionalmente fija; los scripts de publicación exigen que no cambie |
-| Web | **Grana 2.2.0 · Carmín** con piezas en Ultramar (`main` `08d9269`, 24 dic; antes `012c88f`) | `workspace.gba.software` (Vercel `gba-workspace`) | Para volver atrás, `dpl_JC3DvdHKhnHHWYqs7AN7CbtzuBwm` (`012c88f`, 2.2.0 sin las piezas) |
+| Web | **Grana 2.2.0 · Carmín** con lo del 26 de diciembre (`main` `9cc89b6`; antes `08d9269`) | `workspace.gba.software` (Vercel `gba-workspace`) | Para volver atrás, `dpl_7GmaJYSpdzjmNjERbr1sth13z6rw` (`08d9269`). La base se puede quedar como está |
 | Pasarela de archivos (Worker `workspace-originals`) | 1.7.5 · versión `20d761b4` | `workspace-originals.gba-vista.workers.dev` | 11 nov: acepta `workspace.gba.software` (mismo código que `b49b83d0`). Antes: 1.7.0 (`937db032`, 17 oct) |
 | Archivos personales (Worker `grana-files`) | versión `55dfa447` (24 dic) | `grana-files.gba-vista.workers.dev`, almacén privado `grana-files` | Limpieza cada hora (minuto 23). Detener subidas: `update workspace_private.artist_storage_policy set uploads_enabled=false` |
-| Base de datos (Supabase `wgihpztgwsovhykboyru`) | **26 dic**: `workspace_personal_habits`, `gba_app_waitlist` y `workspace_notifications_speed` (su web, sin publicar) · **2.1.0 Carmín** (colores de Mi espacio y de producciones, «Marcar todas como leídas», 23 dic) · **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic; acomodo de Mi espacio `workspace_personal_desk`, 22 dic; invitaciones entre artistas `workspace_artist_sharing`, 23 dic; piezas para Ultramar `gba_pieces`, 24 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
+| Base de datos (Supabase `wgihpztgwsovhykboyru`) | **26 dic**: `workspace_personal_habits`, `gba_app_waitlist` y `workspace_notifications_speed` (con su web) · **2.1.0 Carmín** (colores de Mi espacio y de producciones, «Marcar todas como leídas», 23 dic) · **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic; acomodo de Mi espacio `workspace_personal_desk`, 22 dic; invitaciones entre artistas `workspace_artist_sharing`, 23 dic; piezas para Ultramar `gba_pieces`, 24 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
 
-## 26 de diciembre de 2026 · Base para «publicar todo junto» (web sin publicar)
+## Publicado en web el 26 de diciembre de 2026: bienvenida, Mi espacio para toda la semana, editor y PDF
+
+- Autorizado por Santiago. Commit `9cc89b6` en `main`. Despliegue Vercel `dpl_4RTrcT6dU4skggJ87YrzxWiUfYnA`, READY. Antes salió el aviso de privacidad en `gba.software/privacy` (versión del 26 de diciembre), con el sí de Santiago en el chat de GBA.
+- Trae: bienvenida sin pasos repetidos, preguntas para armar la semana, áreas y actividades, «Anotar», horario con recesos, inicio que se acomoda en el teléfono, título del editor y PDF corregidos, lista de espera y menos consultas de seguridad.
+- Apagado: crear estudios (falta su migración). Mentis no está en el paquete ni en el repositorio (sus archivos sólo están en la Mac).
+- Probado en una copia limpia del commit: 49 de 49 pruebas, `test:desktop` y las dos compilaciones. En el sitio real, sin cuenta y con Chrome: los tres perfiles hasta el nombre del GBA ID (teléfono y computadora), sin errores, y la app instalable queda activa.
+- Sin verificar: cuentas reales, iPhone y Android reales, y la rapidez de los avisos con uso real. Escritorio sigue en 2.2.0, sin estos cambios.
+
+## 26 de diciembre de 2026 · Base para «publicar todo junto»
 
 - Autorizado por Santiago. Aplicadas en orden: `workspace_personal_habits` (versión `20261227000042`), `gba_app_waitlist` (`20261227000207`) y `workspace_notifications_speed` (`20261227000223`).
 - Comprobado en sólo lectura: las 11 funciones coinciden con los archivos, los datos existentes no cambiaron, `anon` no ejecuta nada nuevo y no hay errores nuevos de la app.
 - Falta medir los avisos con uso real (antes: 264 ms en promedio). Para volver atrás: las funciones anteriores siguen en `workspace_private` con `_before_speed`.
-- La web publicada (`08d9269`) sigue igual. Orden de lo que falta: `docs/workspace/publicar-todo.md`.
 
 ## Publicado en web el 24 de diciembre de 2026: abrir una pieza de una obra en Ultramar
 

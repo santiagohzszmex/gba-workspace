@@ -206,7 +206,7 @@ abre con una frase que dice cómo vas y qué conviene hacer, con su botón. Deba
   ella, todo va a la cuenta.
 - **No hay aviso al teléfono** al terminar la clase: la pregunta aparece al abrir la app.
 
-## Para toda la semana (25 de diciembre de 2026; base aplicada el 26 de diciembre, web SIN publicar)
+## Para toda la semana (25 de diciembre de 2026; base y web publicadas el 26 de diciembre)
 
 Santiago pidió que Mi espacio sirva para toda la vida de la persona (gimnasio, correr, trabajo, casa), no sólo la escuela. Para eso
 las materias se habían convertido en áreas.
@@ -272,7 +272,7 @@ fáciles de registrar, que el inicio se personalice también en el teléfono y q
 - **Fuera de alcance:** widgets en la pantalla de inicio del teléfono, fuera de Grana. La app instalada desde la web no puede; haría falta una app nativa.
 - Falta: probarlo en un teléfono real (arrastrar con el dedo) y con una cuenta real.
 
-## Bienvenida cerrada y arreglos del editor (26 de diciembre de 2026, sólo demo local, SIN publicar)
+## Bienvenida cerrada y arreglos del editor (publicado en web el 26 de diciembre de 2026)
 
 **Bienvenida.** Santiago pidió que no repitiera lo del día anterior y dejarla cerrada. Quedó así:
 - Mi día a día: saludo, perfil, «Anota en una línea», «Tus apuntes y tus notas», GBA ID (nombre, PIN y tarjeta) y las preguntas de la semana.

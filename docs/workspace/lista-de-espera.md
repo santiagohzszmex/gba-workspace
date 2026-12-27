@@ -1,4 +1,4 @@
-# Prepararse para mucha gente (25 de diciembre de 2026; base aplicada el 26 de diciembre, web SIN publicar)
+# Prepararse para mucha gente (25 de diciembre de 2026; base y web publicadas el 26 de diciembre)
 
 Antes de la publicidad con la consejera. Pedido por Santiago a través del chat de GBA. Tres partes independientes.
 

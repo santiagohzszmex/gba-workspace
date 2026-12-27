@@ -1,6 +1,6 @@
 # Publicar todo junto (26 de diciembre de 2026)
 
-Santiago decidió que los arreglos del editor y del PDF salgan junto con lo demás. **Base aplicada el 26 de diciembre; la web y el escritorio, sin publicar.** Cada paso lleva su sí.
+Santiago decidió que los arreglos del editor y del PDF salgan junto con lo demás. **Base y web publicadas el 26 de diciembre (`9cc89b6`); falta el escritorio.** Cada paso lleva su sí.
 
 ## Qué sale
 
@@ -17,10 +17,10 @@ Santiago decidió que los arreglos del editor y del PDF salgan junto con lo dem�
 
 1. **Base (HECHO el 26 de diciembre, con el sí de Santiago)**, en este orden: `20261225160000_workspace_personal_habits`, `20261225170000_gba_app_waitlist`, `20261225171000_workspace_notifications_speed`. La versión publicada hoy sigue funcionando igual con ellas.
 2. **(HECHO, salvo la rapidez con uso real)** Comprobar en sólo lectura: tabla y columnas nuevas, permisos, y que los avisos responden y cuánto tardan (antes: 264 ms en promedio).
-3. **Avisar al chat de GBA antes de la web**: el aviso de privacidad debe decir lista de espera, qué días hiciste cada actividad, horario de la escuela y nombres de docentes. Sale junto con la web.
-   El texto ya está listo en GBA-Site (rama local `claude/lista-de-espera-privacidad`, sin publicar). Va **primero el aviso y enseguida la web**; Santiago da el sí del aviso
+3. **(HECHO)** **Avisar al chat de GBA antes de la web**: el aviso de privacidad debe decir lista de espera, qué días hiciste cada actividad, horario de la escuela y nombres de docentes. Sale junto con la web.
+   El texto ya está listo en GBA-Site (publicado el 26 de diciembre). Va **primero el aviso y enseguida la web**; Santiago da el sí del aviso
    en el chat de GBA. Para coincidir con él, la app dice «Tu equipo no ve este espacio» (no «sólo tú») y no sugiere actividades de salud ni religión («Meditar» pasó a «Cocinar»).
-4. **Web**: commit archivo por archivo (sin los seis archivos de la demo de Astra ni los de Mentis), `git push origin HEAD:main`, comprobar Vercel y anotar en `docs/ESTADO.md`.
+4. **Web (HECHO)**: commit archivo por archivo (sin los seis archivos de la demo de Astra ni los de Mentis), `git push origin HEAD:main`, comprobar Vercel y anotar en `docs/ESTADO.md`.
 5. Avisar a Ultramar que ya existen las funciones de la lista de espera.
 6. **Escritorio**, en una versión nueva y con su prueba en Windows. Mientras tanto, 2.2.0 abre bien, pero si alguien reacomoda ahí su inicio se pierde el acomodo que hizo en el teléfono.
 
