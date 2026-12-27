@@ -287,7 +287,8 @@ export const common = [
   ['Ayer', 'Yesterday', 'Ontem'],
   ['Completada', 'Done', 'Concluída'],
   ['Normal', 'Normal', 'Normal'],
-  ['Tus tareas, documentos y fechas, sólo para ti.', 'Your tasks, documents and dates, just for you.', 'Suas tarefas, documentos e datas, só para você.'],
+  ['Tus tareas, documentos y fechas, en un solo lugar.', 'Your tasks, documents and dates, all in one place.', 'Suas tarefas, documentos e datas, em um só lugar.'],
+  ['Ya hay una versión nueva de {name}.', 'There’s a new version of {name}.', 'Já há uma versão nova do {name}.'],
   ['Paso {step} de {total}', 'Step {step} of {total}', 'Etapa {step} de {total}'],
 
 
@@ -337,9 +338,8 @@ export const common = [
   ['Con su horario verás tus clases del día, podrás anotar tareas «para la próxima clase» y llevar tu promedio.', 'With a schedule you can see today’s classes, add tasks for the next class and track your average.', 'Com o horário você pode ver as aulas do dia, anotar tarefas para a próxima aula e acompanhar sua média.'],
   ['Lo hago después', 'I’ll do it later', 'Faço depois'], ['¿Qué materias o grupos das?', 'What subjects or groups do you teach?', 'Quais matérias ou turmas você ensina?'],
   ['¿Qué materias llevas?', 'What subjects are you taking?', 'Quais matérias você está cursando?'],
-  ['Escribe cada una y presiona Enter, o toca las que te sirvan. Luego podrás anotar tareas con «#materia».', 'Type each one and press Enter, or tap the ones you want. Then use #subject to add tasks.', 'Digite uma por vez e pressione Enter, ou toque nas que quiser. Depois, use #matéria para anotar tarefas.'],
   ['Nombre de la materia', 'Subject name', 'Nome da matéria'], ['Materias elegidas', 'Selected subjects', 'Matérias escolhidas'],
-  ['Materias frecuentes', 'Common subjects', 'Matérias frequentes'], ['Siguiente: horario', 'Next: schedule', 'A seguir: horário'],
+  ['Materias frecuentes', 'Common subjects', 'Matérias frequentes'],
   ['¿Cuándo son tus clases?', 'When are your classes?', 'Quando são suas aulas?'],
   ['Marca los días y la hora de cada materia. Si todavía no lo sabes, déjala vacía y la completas después en «Materias».', 'Set the days and times for each subject. You can fill them in later under Subjects.', 'Defina os dias e horários de cada matéria. Você pode completar depois em Matérias.'],
   ['Paleta: {colors}', 'Palette: {colors}', 'Paleta: {colors}'],

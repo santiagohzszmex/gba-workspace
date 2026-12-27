@@ -104,6 +104,25 @@ export const COMMON_SUBJECTS = ['Matemáticas', 'Español', 'Historia', 'Biolog�
 // Día de la semana de un día del calendario: lunes = 1 … domingo = 7.
 export const weekday = day => ((calendarDate(day).getUTCDay() + 6) % 7) + 1;
 export const minutes = time => { const [h, m] = String(time).split(':').map(Number); return h * 60 + m; };
+// En un reloj de 12 horas, escribir «12» o «1» con «a.m.» puesto da la madrugada, y «9:30» con «p.m.» puesto, la noche. Estas reglas
+// sólo corrigen lo que casi nadie quiso decir; una hora dudosa (7 de la mañana o de la noche) se queda como se escribió.
+const later = time => `${String(Number(time.slice(0, 2)) + 12).padStart(2, '0')}${time.slice(2)}`;
+const earlier = time => `${String(Number(time.slice(0, 2)) - 12).padStart(2, '0')}${time.slice(2)}`;
+const hoursOf = (start, end) => (minutes(end) - minutes(start)) / 60;
+// Antes de `dawn` nadie entra a clase: es de la tarde.
+export const startHour = (time, dawn = '06:00') => time && time < dawn ? later(time) : time;
+// `most`: lo más que puede durar, en horas. Si termina antes de empezar, prueba en la tarde; si dura demasiado, prueba en la mañana.
+export function endHour(start, time, most = 14) {
+  if (!start || !time) return time;
+  if (time <= start) return time < '12:00' && later(time) > start && hoursOf(start, later(time)) <= most ? later(time) : time;
+  return hoursOf(start, time) > most && time >= '12:00' && earlier(time) > start ? earlier(time) : time;
+}
+// Al terminar de escribir una de las dos horas. Un horario larguísimo que empieza de madrugada también era al mediodía.
+export function tidyHours(value, field, dawn) {
+  if (field === 'end') return { ...value, end: endHour(value.start, value.end) };
+  const start = startHour(value.start, dawn), long = start && value.end && start < '04:00' && hoursOf(start, value.end) > 12 && later(start) < value.end;
+  return { ...value, start: long ? later(start) : start };
+}
 export const validSlot = slot => Number.isInteger(slot?.day) && slot.day >= 1 && slot.day <= 7
   && /^([01]\d|2[0-3]):[0-5]\d$/.test(slot.start || '') && /^([01]\d|2[0-3]):[0-5]\d$/.test(slot.end || '') && slot.start < slot.end;
 export const subjectByName = (subjects, name) => (subjects || []).find(item => normalize(item.name) === normalize(name));

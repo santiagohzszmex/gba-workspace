@@ -19,3 +19,5 @@
 @media (max-width: 760px) {
   .gw-personal-space[data-home], .gw-artist, .gw:has(.gw-opal-save-orb) { --notice-lift: 64px; }
 }
+/* El aviso de versión nueva vive fuera de los espacios: no ocupa lugar. */
+.gw.gw-new-version { display: contents; }

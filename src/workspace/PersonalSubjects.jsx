@@ -5,7 +5,7 @@ import { HabitWhen, WeekMarks, timesText } from './PersonalHabits.jsx';
 import { habitWeek, weeklyGoal } from './personalHabits.mjs';
 import { BRAND } from './brand.mjs';
 import { validSchool } from './daySetup.mjs';
-import { AREA_KINDS, COLOR_ORDER, KIND_ORDER, areasByKind, hasGrades, kindOf, SUBJECT_COLORS, WEEKDAYS, WEEKDAYS_SHORT, classesOn, gradeText, minutes, nextColor, normalize, scheduleText, subjectStats, weekday } from './personalModel.mjs';
+import { AREA_KINDS, COLOR_ORDER, KIND_ORDER, areasByKind, hasGrades, kindOf, SUBJECT_COLORS, WEEKDAYS, WEEKDAYS_SHORT, classesOn, gradeText, minutes, nextColor, normalize, scheduleText, subjectStats, tidyHours, weekday } from './personalModel.mjs';
 
 // Espacio personal · Materias (y otras áreas: trabajo, deportes, lo personal) con su horario: se capturan al empezar (o después) y alimentan
 // «Hoy tienes clase», «próxima clase» al registrar tareas y el promedio de cada materia.
@@ -22,7 +22,14 @@ function toGroups(schedule = []) {
 }
 export const toSlots = groups => groups.flatMap(group => group.days.map(day => ({ day, start: group.start, end: group.end })));
 
-export function ScheduleEditor({ value, onChange }) {
+// Una hora de inicio o de fin. Al terminar de escribirla se corrige si salió de madrugada (ver `tidyHours`).
+function HourInput({ value, field, dawn, onChange }) {
+  return <input type="time" value={value[field]} onChange={event => onChange({ ...value, [field]: event.target.value })}
+    onBlur={() => { const tidy = tidyHours(value, field, dawn); if (tidy.start !== value.start || tidy.end !== value.end) onChange(tidy); }}
+    onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />;
+}
+
+export function ScheduleEditor({ value, onChange, dawn = '04:00' }) {
   const groups = value.length ? value : [];
   const set = (index, changes) => onChange(groups.map((group, i) => i === index ? { ...group, ...changes } : group));
   return <div className="gw-ps-schedule">
@@ -31,9 +38,9 @@ export function ScheduleEditor({ value, onChange }) {
         const day = i + 1, on = group.days.includes(day);
         return <button type="button" key={day} aria-pressed={on} aria-label={WEEKDAYS[i]} onClick={() => set(index, { days: on ? group.days.filter(d => d !== day) : [...group.days, day].sort() })}>{DAY_KEYS[i]}</button>;
       })}</div>
-      <label><span className="gw-sr-only">{tr("Empieza")}</span><input type="time" value={group.start} onChange={event => set(index, { start: event.target.value })} /></label>
+      <label><span className="gw-sr-only">{tr("Empieza")}</span><HourInput value={group} field="start" dawn={dawn} onChange={next => set(index, next)} /></label>
       <span aria-hidden="true">a</span>
-      <label><span className="gw-sr-only">{tr("Termina")}</span><input type="time" value={group.end} onChange={event => set(index, { end: event.target.value })} /></label>
+      <label><span className="gw-sr-only">{tr("Termina")}</span><HourInput value={group} field="end" dawn={dawn} onChange={next => set(index, next)} /></label>
       <button type="button" className="gw-ps-icon" aria-label={tr("Quitar este horario")} onClick={() => onChange(groups.filter((_, i) => i !== index))}><X size={16} aria-hidden="true" /></button>
     </div>)}
     <button type="button" className="gw-edu-text-button" onClick={() => onChange([...groups, { days: [], start: groups.at(-1)?.end || '08:00', end: groups.at(-1)?.end ? addMinutes(groups.at(-1).end, 60) : '09:00' }])}><Plus size={15} aria-hidden="true" />{groups.length ? tr("Otro horario") : tr("Agregar horario")}</button>
@@ -66,7 +73,7 @@ export function SubjectEditor({ subject, startName = '', subjects, school = true
     </div>}
     {kind.grades && <fieldset className="gw-ps-scale"><legend>{tr("Calificaciones")}</legend>{[10, 100].map(value => <label key={value}><input type="radio" name="gw-ps-scale" value={value} aria-label={`De 0 a ${value}`} checked={Number(draft.grade_scale) === value} onChange={set('grade_scale')} className="gw-sr-only" /><span>De 0 a {value}</span></label>)}</fieldset>}
     {counts && <div className="gw-ps-field-block"><span>{tr('¿Cuándo?')}</span><HabitWhen fixed={fixed} weekly={draft.weekly} canFix={kind.schedule} canSkip={draft.kind === 'personal'} onFixed={value => setDraft(current => ({ ...current, fixed: value, weekly: current.weekly || 3 }))} onWeekly={weekly => setDraft(current => ({ ...current, weekly }))} /></div>}
-    {fixed && <div className="gw-ps-field-block">{!counts && <span>{tr("Horario")}</span>}<ScheduleEditor value={draft.groups} onChange={groups => setDraft(current => ({ ...current, groups }))} />
+    {fixed && <div className="gw-ps-field-block">{!counts && <span>{tr("Horario")}</span>}<ScheduleEditor value={draft.groups} dawn={materia ? '06:00' : draft.kind === 'trabajo' ? '00:00' : undefined} onChange={groups => setDraft(current => ({ ...current, groups }))} />
       {!groupsValid(draft.groups) && <p className="gw-ps-field-error">{tr("La hora de fin debe ser después de la de inicio.")}</p>}</div>}
     <div className="gw-ps-detail-actions">
       {subject && (confirm ? <span className="gw-ps-danger"><span>{tr('¿Eliminar {name}? Sus tareas se quedan.', { name: subject.name })}</span><button type="button" onClick={() => setConfirm(false)}>{tr("Cancelar")}</button><button type="button" className="gw-ps-delete" disabled={busy} onClick={() => onDelete(subject)}>{tr("Eliminar")}</button></span>
@@ -99,12 +106,12 @@ export function WeekSchedule({ subjects, today = null, onOpen }) {
 
 // A qué hora entras y sales de la escuela. Con esto Grana sabe que estás ahí aunque no tenga cada clase.
 const dayList = days => days.join() === '1,2,3,4,5' ? tr('Lunes a viernes') : days.map(day => WEEKDAYS_SHORT[day - 1]).join(', ');
-export function HoursEditor({ value, onChange }) {
-  const { days, start, end } = value;
+export function HoursEditor({ value, onChange, dawn }) {
+  const { days } = value;
   return <div className="gw-ps-schedule-row">
     <div className="gw-ps-days" role="group" aria-label={tr('Días')}>{DAY_KEYS.map((label, i) => <button type="button" key={label} aria-pressed={days.includes(i + 1)} aria-label={WEEKDAYS[i]} onClick={() => onChange({ ...value, days: days.includes(i + 1) ? days.filter(day => day !== i + 1) : [...days, i + 1].sort() })}>{label}</button>)}</div>
-    <label className="gw-ps-hour"><span>{tr('Entras')}</span><input type="time" value={start} onChange={event => onChange({ ...value, start: event.target.value })} /></label>
-    <label className="gw-ps-hour"><span>{tr('Sales')}</span><input type="time" value={end} onChange={event => onChange({ ...value, end: event.target.value })} /></label>
+    <label className="gw-ps-hour"><span>{tr('Entras')}</span><HourInput value={value} field="start" dawn={dawn} onChange={onChange} /></label>
+    <label className="gw-ps-hour"><span>{tr('Sales')}</span><HourInput value={value} field="end" dawn={dawn} onChange={onChange} /></label>
   </div>;
 }
 function SchoolHours({ value, busy, onSave }) {

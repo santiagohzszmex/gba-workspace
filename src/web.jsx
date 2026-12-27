@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { AuthProvider } from './context/AuthContext';
 import WorkspaceEntry from './workspace/WorkspaceEntry';
+import NewVersion from './workspace/NewVersion.jsx';
 import { startWorkspacePwa } from './workspace/pwa.mjs';
 import './index.css';
 import './workspace/workspace.css';
@@ -15,5 +16,5 @@ if (isGrana) import('./workspace/grana/grana.css');
 startWorkspacePwa();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode><AuthProvider productName={BRAND.name}><WorkspaceEntry /></AuthProvider></React.StrictMode>
+  <React.StrictMode><AuthProvider productName={BRAND.name}><WorkspaceEntry /></AuthProvider><NewVersion /></React.StrictMode>
 );

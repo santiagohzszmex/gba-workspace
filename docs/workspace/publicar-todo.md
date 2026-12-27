@@ -22,6 +22,10 @@ Santiago decidió que los arreglos del editor y del PDF salgan junto con lo dem�
    en el chat de GBA. Para coincidir con él, la app dice «Tu equipo no ve este espacio» (no «sólo tú») y no sugiere actividades de salud ni religión («Meditar» pasó a «Cocinar»).
 4. **Web (HECHO)**: commit archivo por archivo (sin los seis archivos de la demo de Astra ni los de Mentis), `git push origin HEAD:main`, comprobar Vercel y anotar en `docs/ESTADO.md`.
 5. Avisar a Ultramar que ya existen las funciones de la lista de espera.
+   **Pendiente (SIN publicar):** aviso «Ya hay una versión nueva de Grana · Actualizar» (`newVersion.mjs`, `NewVersion.jsx`). Quien tenía la web abierta seguía con la vieja: le
+   pasó a Santiago al crear una cuenta minutos después de publicar. Pregunta al volver a la ventana, cada 2 min como mucho, y nunca recarga sola. Sólo ayuda desde la publicación que siga.
+   **También pendiente (SIN publicar):** en los horarios no se podía terminar una clase a las 12: con «a.m.» puesto, «12» es medianoche y la app la rechazaba. Ahora se
+   corrige al terminar de escribir (`startHour`, `endHour`, `tidyHours` en `personalModel.mjs`), en la bienvenida y en «Áreas». Una hora dudosa no se cambia.
 6. **Escritorio**, en una versión nueva y con su prueba en Windows. Mientras tanto, 2.2.0 abre bien, pero si alguien reacomoda ahí su inicio se pierde el acomodo que hizo en el teléfono.
 
 ## Comprobado el 26 de diciembre

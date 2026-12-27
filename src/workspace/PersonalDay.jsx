@@ -49,7 +49,7 @@ export function DayOpen({ day, today, minute, name, school = true, busy, hello, 
   const starts = () => opening.first ? tr('Tu día empieza con {name} a las {time}.', { name: called(slot.subject), time: clockText(slot.start) }) : freeBefore(opening.free, called(slot.subject));
 
   let title, sub = '', body = null;
-  if (hello) { title = name ? tr('Hola, {name}.', { name }) : tr('Mi espacio'); sub = tr('Tus tareas, documentos y fechas, sólo para ti.'); }
+  if (hello) { title = name ? tr('Hola, {name}.', { name }) : tr('Mi espacio'); sub = tr('Tus tareas, documentos y fechas, en un solo lugar.'); }
   else if (kind === 'sweep') {
     title = tr('Antes de cerrar el día, ¿te dejaron algo?'); sub = tr('Toca y listo. Lo que digas que sí queda para tu próxima clase.');
     body = <ul className="gd-sweep">{opening.slots.map(item => <li key={item.key} style={subjectStyle(item.subject.color)}><b>{item.subject.name}</b><YesNo slot={item} onAnswer={onAnswer} busy={busy} big /></li>)}</ul>;

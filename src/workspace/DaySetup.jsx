@@ -133,7 +133,7 @@ export default function DaySetup({ profile, name, draftKey = '', habits = false,
     work: () => [teacher ? tr('¿Tienes otro trabajo?') : tr('¿Trabajas?'), tr('También cuenta un negocio propio o un proyecto con horario.'), yesNo('work', answers.work)],
     shift: () => [tr('¿Dónde y a qué hora?'), tr('Si tu horario cambia cada semana, no marques días.'), <>
       <input className="ds-name" value={answers.shift.name} maxLength={80} placeholder={tr('Ej. Cafetería')} aria-label={tr('Nombre de tu trabajo')} onChange={event => change({ shift: { ...answers.shift, name: event.target.value } })} />
-      <HoursEditor value={answers.shift} onChange={shift => change({ shift })} /></>],
+      <HoursEditor dawn="00:00" value={answers.shift} onChange={shift => change({ shift })} /></>],
     more: () => [tr('¿Qué más haces en la semana?'), tr('Ejercicio, clases por la tarde, leer, lo que sea tuyo.'),
       <Pick chosen={answers.more} label={tr('Actividades')} placeholder={tr('Escribe otra actividad')} options={['actividad', 'personal'].flatMap(kind => COMMON_AREAS[kind].map(item => ({ name: tr(item), kind })))} onAdd={add('more', { kind: 'actividad', groups: [{ days: [], start: '16:00', end: '17:00' }], fixed: true, weekly: 3 })} onRemove={remove('more')} />],
     when: () => [tr('¿Cuándo?'), tr('Ponle días y hora, o cuántas veces por semana.'),

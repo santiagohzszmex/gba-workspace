@@ -312,6 +312,13 @@ try{
  const antes=m.moveClass(dias[1],2,'06:00',regla);
  eq([antes.index,horasDe(antes.list)],[0,['Inglés 06:00-06:50','Fund 07:00-08:30','Cálculo 08:45-09:30']],'más temprano se acomoda en su hueco');
  eq([m.endClass(dias[1],0,'08:20',regla)[0].length,m.endClass(dias[1],0,'06:50',regla)],[80,null],'la hora de fin también decide cuánto dura');
+ // «12» o «1» con «a.m.» puesto: el reloj de 12 horas da la madrugada, pero era en la tarde.
+ eq([m.endHour('10:10','00:30',6),m.endHour('10:10','01:20',6),m.endHour('10:10','11:30',6),m.endHour('10:10','09:30',6)],['12:30','13:20','11:30','09:30'],'la clase puede terminar a las 12 o a la 1; un error de verdad se sigue avisando');
+ eq([m.startHour('00:00'),m.startHour('01:15'),m.startHour('07:00'),m.startHour('12:00'),m.startHour(''),m.startHour('04:30','04:00')],['12:00','13:15','07:00','12:00','','04:30'],'nadie entra a clase de madrugada; correr a las 4:30 sí');
+ eq([m.tidyHours({days:[1],start:'07:00',end:'02:00'},'end'),m.tidyHours({start:'00:00',end:'18:00'},'start','00:00'),m.tidyHours({start:'00:00',end:'08:00'},'start','00:00'),m.tidyHours({start:'16:00',end:'05:30'},'end')],[{days:[1],start:'07:00',end:'14:00'},{start:'12:00',end:'18:00'},{start:'00:00',end:'08:00'},{start:'16:00',end:'17:30'}],'salida a las 2, entrada al mediodía, turno de noche y actividad de la tarde');
+ eq([m.endHour('10:10','23:30',6),m.endHour('10:10','21:30',6),m.endHour('18:00','21:00',6),m.endHour('16:00','23:00',6)],['11:30','21:30','21:00','23:00'],'con «p.m.» puesto, 11:30 vuelve a la mañana; una clase de noche se respeta');
+ eq([m.tidyHours({start:'06:00',end:'19:00'},'start','00:00').start,m.tidyHours({start:'08:00',end:'22:00'},'end').end,m.tidyHours({start:'07:00',end:'23:00'},'end').end],['06:00','22:00','11:00'],'una jornada larga de verdad no se cambia');
+ eq([m.tidyHours({start:'07:00',end:''},'end').end,m.tidyHours({start:'18:00',end:'17:00'},'start').end],['','17:00'],'vacía o a medias no se inventa nada');
  eq(horasDe(m.sizeClass(antes.list,0,120)),['Inglés 06:00-08:00','Fund 08:20-09:50','Cálculo 10:05-10:50'],'si crece, empuja a las que siguen con todo y receso; nunca se enciman');
  eq(m.classesFromCells(dobles,uni,[1,2])[1],[{name:'Mate',length:120,at:'07:00'},{name:'Arte',length:60,at:'09:20'}],'lo que ya estaba en cuadros pasa tal cual');
  const semanaDe={school:true,hours:escuela,length:50,after:null,loose:false,cells:{'1-0':'Mate','1-1':'Mate','3-4':'Mate','6-0':'Mate'},subjects:[{name:'Mate',color:'grana',teacher:' Luz ',room:''}],
