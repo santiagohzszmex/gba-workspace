@@ -2,7 +2,7 @@
 
 Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publicación.
 
-**Última actualización: 26 de diciembre de 2026 (bienvenida cerrada, Mi espacio para toda la semana, editor y PDF, y lista de espera, en web).**
+**Última actualización: 26 de diciembre de 2026 (bienvenida cerrada, Mi espacio para toda la semana, editor y PDF, y lista de espera, en web; después, las 12 del día en los horarios y el aviso de versión nueva).**
 
 | Pieza | Versión publicada | Dónde | Notas |
 |---|---|---|---|
@@ -10,11 +10,19 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 | App de escritorio · Windows (actualizador) | **2.2.0** Carmín (nativa 2.2.0), publicada el 24 dic | `latest-windows.json` | Antes: 2.1.0.1 (23 dic). Prueba de actualización en Windows de CI ([run 51615871281](https://github.com/santiagohzszmex/gba-workspace/actions/runs/51615871281)): 1.6.6.3 → 2.2.0 conservando datos |
 | Canal compartido (instalaciones antiguas) | 1.6.6.3 puente | `latest.json` (17 oct) | Lleva a las Mac antiguas a Lapislázuli |
 | Página pública de descargas | 1.5.0 base | `gba.software/workspace` (`public/gba/workspace/releases.json`) | Intencionalmente fija; los scripts de publicación exigen que no cambie |
-| Web | **Grana 2.2.0 · Carmín** con lo del 26 de diciembre (`main` `9cc89b6`; antes `08d9269`) | `workspace.gba.software` (Vercel `gba-workspace`) | Para volver atrás, `dpl_7GmaJYSpdzjmNjERbr1sth13z6rw` (`08d9269`). La base se puede quedar como está |
+| Web | **Grana 2.2.0 · Carmín** con lo del 26 de diciembre (`main` `3f7614d`; antes `9cc89b6`) | `workspace.gba.software` (Vercel `gba-workspace`) | Para volver atrás, `dpl_4RTrcT6dU4skggJ87YrzxWiUfYnA` (`9cc89b6`). La base se puede quedar como está |
 | Pasarela de archivos (Worker `workspace-originals`) | 1.7.5 · versión `20d761b4` | `workspace-originals.gba-vista.workers.dev` | 11 nov: acepta `workspace.gba.software` (mismo código que `b49b83d0`). Antes: 1.7.0 (`937db032`, 17 oct) |
 | Archivos personales (Worker `grana-files`) | versión `55dfa447` (24 dic) | `grana-files.gba-vista.workers.dev`, almacén privado `grana-files` | Limpieza cada hora (minuto 23). Detener subidas: `update workspace_private.artist_storage_policy set uploads_enabled=false` |
 | Base de datos (Supabase `wgihpztgwsovhykboyru`) | **26 dic**: `workspace_personal_habits`, `gba_app_waitlist` y `workspace_notifications_speed` (con su web) · **2.1.0 Carmín** (colores de Mi espacio y de producciones, «Marcar todas como leídas», 23 dic) · **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic; acomodo de Mi espacio `workspace_personal_desk`, 22 dic; invitaciones entre artistas `workspace_artist_sharing`, 23 dic; piezas para Ultramar `gba_pieces`, 24 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
+
+## Publicado en web el 26 de diciembre de 2026 (18:29): las 12 en los horarios y aviso de versión nueva
+
+- Autorizado por Santiago. Commit `3f7614d` en `main`, sin migración. Despliegue Vercel `dpl_5pzzVjMfee8zPQmKRjT55GUzi16c`, READY.
+- Horarios: al escribir «12» o «1» con «a.m.» puesto (o una hora de la mañana con «p.m.») se corrige al terminar; antes la clase no podía acabar a las 12. Vale para la bienvenida y «Áreas».
+- Aviso «Ya hay una versión nueva de Grana · Actualizar» para quien tiene la web abierta. Funciona desde la siguiente publicación. El saludo de Mi espacio ya no dice «sólo para ti».
+- Probado en una copia limpia: 50 de 50 pruebas, `test:desktop` y las dos compilaciones. Las horas se escribieron con el teclado en Chrome, en la demo local. En el sitio real: archivos y bienvenida hasta el nombre del GBA ID, sin errores.
+- Sin verificar: las horas en el sitio real con una cuenta, y en iPhone o Android reales. Escritorio sigue en 2.2.0, sin estos cambios.
 
 ## Publicado en web el 26 de diciembre de 2026: bienvenida, Mi espacio para toda la semana, editor y PDF
 
