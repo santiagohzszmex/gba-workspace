@@ -4,6 +4,7 @@ import { documentMarkdown, taskIsMine } from './documentModel';
 import { referencePermission } from './referenceModel';
 import { calendarDate, calendarDay, calendarMonth } from './calendarModel.mjs';
 import { mexicoInstant } from './deadlines.mjs';
+import { FUNCTION_AREAS, productionKind } from './productionKinds.mjs';
 export const DEMO_ACTORS = {
  researcher: { id: 'demo-researcher', name: 'Investigador', role: 'gimg_contributor', area: 'research-demo', projects: ['halloween-demo'] },
  lead: { id: 'demo-lead', name: 'Responsable de Investigación', role: 'gimg_area_lead', area: 'research-demo', projects: ['halloween-demo'] },
@@ -218,6 +219,14 @@ export function runWorkflowDemo(state, actor, action, payload, revision) {
     if(payload.from_legacy_brief){const project=next.projects.find(item=>item.id===payload.project_id);next.referenceHistory[reference.id]=[{revision:0,created_at:new Date().toISOString(),snapshot:{content_markdown:project.brief}}];}
     next.referenceHistory[reference.id]=[{revision:reference.revision,created_at:reference.updated_at,snapshot:reference},...(next.referenceHistory[reference.id] || [])];
     next.references = [...next.references.filter(item => item.id !== reference.id), reference]; emitMentions(reference.content_document,old?.content_document,'reference',reference);return {state:next,result:reference};
+  }
+  if(action==='project.create'){
+    if(!demoPermissions(actor,'')['project.create'])throw Error('Esta función corresponde a otra persona del equipo.');
+    const project={id:uid('project'),unit_id:payload.unit_id,title:payload.title.trim(),kind:payload.kind||'publication',brief:'',status:'active',starts_at:payload.starts_at||null,ends_at:payload.ends_at||null,revision:1};
+    next.projects.push(project);
+    const seen=new Set();
+    for(const [specialty,name] of Object.values(FUNCTION_AREAS[productionKind(project)]))if(!seen.has(name)){seen.add(name);next.areas.push({id:uid('area'),project_id:project.id,name,specialty});}
+    return {state:next,result:project};
   }
   if(action==='project.palette'){
     require('project.update');const project=next.projects.find(item=>item.id===payload.project_id);

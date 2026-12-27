@@ -50,7 +50,11 @@ function firstSpot(list, size) {
   return { ...size, x: 0, y: deskRows(list) };
 }
 export const addToDesk = (list, id, rules) => !rules[id] || list.some(item => item.id === id) ? list : [...list, firstSpot(list, fitWidget({ id }, rules[id]))];
-export const removeFromDesk = (list, id) => list.filter(item => item.id !== id);
+// Un recién llegado a todo lo ancho bajó a los demás; al quitarlo, vuelven a subir.
+export function removeFromDesk(list, id) {
+  const gone = isNewcomer(id) && list.find(item => item.id === id && item.w === DESK.cols);
+  return list.filter(item => item.id !== id).map(item => gone && item.y >= gone.y + gone.h ? { ...item, y: item.y - gone.h } : item);
+}
 export const deskRows = list => list.reduce((rows, item) => Math.max(rows, item.y + item.h), 0);
 export const readingOrder = list => [...list].sort((a, b) => a.y - b.y || a.x - b.x);
 
@@ -88,18 +92,35 @@ export function stretchRows(list, heights, least = 7) {
   return list.map(item => done[item.id]);
 }
 
+// Widgets que llegan a todos, también a quien ya acomodó su inicio. Si alguien lo quita, queda una marca y no regresa solo.
+const NEWCOMERS = { mentis: 'sinmentis', habits: 'sinhabits' };
+export const isNewcomer = id => Object.entries(NEWCOMERS).some(pair => pair.includes(id));
+// Mentis entra en un hueco de la primera fila o, si no hay, en una franja hasta arriba: lo demás baja parejo y conserva su orden.
+// «Actividades» toma el primer hueco o el final: no mueve nada de lo que la persona acomodó.
+export function welcomeNew(list, saved, rules, available) {
+  return Object.entries(NEWCOMERS).reduce((all, [id, mark]) => {
+    if (!rules[id] || !available.includes(id) || saved.some(item => [id, mark].includes(item?.id))) return all;
+    const spot = firstSpot(all, fitWidget({ id }, rules[id]));
+    if (id === 'habits' || (all.length && spot.y === 0)) return [...all, spot];
+    const strip = fitWidget({ id, w: DESK.cols, h: 5 }, rules[id]);
+    return [all.length ? strip : spot, ...all.map(item => ({ ...item, y: item.y + strip.h }))];
+  }, list);
+}
+
 // Lo que se ve: lo guardado (sólo lo que hoy tiene algo que mostrar) o, si nunca se ha personalizado, el acomodo inicial.
 // Lo guardado sin lugar (apareció después) va al final, para no mover nada de lo que la persona acomodó.
 export function arrangeDesk(saved, rules, available, initial) {
   if (!Array.isArray(saved)) return widen(deskFromList(initial.filter(item => available.includes(item.id)), rules));
   const known = saved.filter(item => available.includes(item?.id));
   const placed = normalizeDesk(known.filter(item => Number.isFinite(item.x) && Number.isFinite(item.y)), rules);
-  return known.filter(item => rules[item.id] && !placed.some(other => other.id === item.id))
+  const list = known.filter(item => rules[item.id] && !placed.some(other => other.id === item.id))
     .reduce((list, item) => list.some(other => other.id === item.id) ? list : [...list, fitWidget({ id: item.id, x: 0, y: deskRows(list) }, rules[item.id])], placed);
+  return welcomeNew(list, saved, rules, available);
 }
 // Lo que se guarda: el acomodo nuevo, en orden de lectura, y lo que hoy no se ve (por ejemplo, «Decisiones» sin decisiones).
 export const keepHidden = (next, saved, available, initial) => [...readingOrder(next),
-  ...(Array.isArray(saved) ? saved : initial.map(({ id }) => ({ id }))).filter(item => item && !available.includes(item.id) && !next.some(other => other.id === item.id))];
+  ...Object.entries(NEWCOMERS).filter(([id]) => available.includes(id) && !next.some(item => item.id === id)).map(([, id]) => ({ id, size: 'small' })),
+  ...(Array.isArray(saved) ? saved : initial.map(({ id }) => ({ id }))).filter(item => item && !available.includes(item.id) && !Object.entries(NEWCOMERS).some(([id, mark]) => mark === item.id && available.includes(id)) && !next.some(other => other.id === item.id))];
 
 // Lo guardado, limpio: sin widgets desconocidos ni repetidos, dentro de la cuadrícula y sin encimarse. null = sin personalizar.
 export function normalizeDesk(saved, rules) {

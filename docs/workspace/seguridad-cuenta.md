@@ -39,9 +39,14 @@ El servidor ya existe: `gba_id_account` en VISTA, migración `20261212150841_gba
 | `src/auth/identityRequest.mjs` | `requestAccount` manda `account_overview`, `approve`, `deny`, `revoke_device` o `new_card`. La sesión va en el encabezado `Authorization`, nunca en el cuerpo. Una acción desconocida o la falta de sesión no se mandan. |
 | `src/auth/identityGateway.js` | `gbaIdAccount` toma la sesión abierta de este aparato. |
 | `src/workspace/accountSecurity.mjs` | Arma los avisos y la lista de aparatos a partir del resumen del servidor. Guarda los «Fui yo» en este aparato. Tiene la cuenta de ejemplo de la demo. |
-| `src/workspace/AccountSecurity.jsx` | `useAccountSecurity` consulta la cuenta cada minuto y al volver a la pestaña. Contiene el aviso de la campana y el panel de la cuenta. Con `preview`, todo pasa en la memoria de la demo (código `KTR 4QM`). |
+| `src/workspace/AccountSecurity.jsx` | `useAccountSecurity` consulta la cuenta sólo cuando hace falta (ver «Cuándo se consulta»). Contiene el aviso de la campana y el panel de la cuenta. Con `preview`, todo pasa en la memoria de la demo (código `KTR 4QM`). |
 
-Pruebas: `tests/account-security.test.mjs` tiene 13 comprobaciones y está encadenada en `test:workspace`. `test:workspace`, `test:desktop`, `web:build` y `workspace:build` pasan.
+**Cuándo se consulta** (`src/workspace/accountRefresh.mjs`, 25 de diciembre de 2026, sin publicar). Cada consulta gasta una función de Vercel,
+así que ya no hay un reloj permanente: al entrar; al volver a la ventana, como mucho cada 5 minutos; al abrir la campana o el menú de la
+cuenta; y cada 15 segundos con «Tu cuenta» abierta (máximo 10 minutos), que es donde se aprueba un aparato nuevo. Con la pestaña oculta, nada.
+El aparato nuevo que espera aprobación (`WorkspaceAuth.jsx`) pregunta cada 3 segundos el primer minuto y luego cada 10; oculto, nada.
+
+Pruebas: `tests/account-security.test.mjs` tiene 15 comprobaciones y está encadenada en `test:workspace`. `test:workspace`, `test:desktop`, `web:build` y `workspace:build` pasan.
 
 `src/context/AuthContext.jsx` no se tocó.
 

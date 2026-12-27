@@ -10,7 +10,10 @@ import { DecisionTile, DecisionsCard, WhyForm } from './ArtistDecisions';
 import { firstName, taskPerson, waitsForReply } from './artistTeam.mjs';
 import { TeamAvatar } from './ArtistTasks';
 import HomeDesk, { HomeOpen, Tile, Tint } from './HomeKit.jsx';
-import { arrangeDesk, keepHidden } from './deskLayout.mjs';
+import { useMentis } from './mentisContext.mjs';
+import { brief } from './personalDay.mjs';
+import { normalizePhone } from './phoneHome.mjs';
+import { arrangeDesk, isNewcomer, keepHidden } from './deskLayout.mjs';
 import { dayMonth, longDay, monthName, nearDay } from './homeDates.mjs';
 import { locale, tr } from './i18n.mjs';
 import './artistDay.css';
@@ -18,7 +21,7 @@ import './artistDay.css';
 // Inicio de una obra: la paleta tiñe la pantalla, una frase dice qué falta y las tarjetas enseñan el camino al estreno,
 // cómo suena hoy, las ideas y lo que sigue. La nota para retomar y las decisiones siguen aquí; la identidad se cambia en Configuración.
 
-const quoted = text => `«${text}»`;
+const quoted = text => `«${brief(text, 48)}»`;
 
 // La portada es el atajo a la identidad de la obra, que vive en Configuración.
 function Cover({ project, onEdit }) {
@@ -159,8 +162,10 @@ export const ARTIST_DESK = {
   direction: { label: 'Dirección y referencias', w: 12, h: 8, minW: 5, minH: 5 }
 };
 const ARTIST_START = ['road', 'listen', 'ideas', 'next', 'decisions'].map(id => ({ id }));
+// Con Mentis: él y el camino al estreno comparten la primera fila, así que nada baja.
+const MENTIS_START = [{ id: 'mentis' }, { id: 'road', w: 14 }, ...ARTIST_START.slice(1)];
 
-export default function ArtistProductionHome({ space, project, busy, onLayout, onEdit, onNote, onToggleTask, onSection, onOpenTask, onOpenDocument, onNewDocument, onCapture, onOpenIdeas, onAssign, onComments, asking, onDecision, onSkipDecision, onEditDecision, onRemoveDecision }) {
+export default function ArtistProductionHome({ space, project, busy, onLayout, onPhone, onEdit, onNote, onToggleTask, onSection, onOpenTask, onOpenDocument, onNewDocument, onCapture, onOpenIdeas, onAssign, onComments, asking, onDecision, onSkipDecision, onEditDecision, onRemoveDecision }) {
   const today = calendarDay(new Date());
   const theme = useMemo(() => workTheme(project), [project.palette?.join(), project.accent]);
   const tones = useMemo(() => tileTones(project, theme), [project, theme]);
@@ -169,9 +174,11 @@ export default function ArtistProductionHome({ space, project, busy, onLayout, o
   const references = space.ideas.filter(idea => idea.projectIds?.includes(project.id) && ['link', 'photo'].includes(idea.kind)).length;
   const road = releaseRoad({ project, tasks, today }), sound = currentVersion(space, project, isIndependentAudio);
   const decided = projectDecisions(space, project.id);
-  const available = Object.keys(ARTIST_DESK).filter(id => id === 'road' ? road : id === 'listen' ? sound : id === 'decisions' ? decided.length : true);
-  const layout = Array.isArray(space.homeLayout) && space.homeLayout.every(item => ARTIST_DESK[item?.id]) ? space.homeLayout : null;
+  const mentis = useMentis(), rules = useMemo(() => mentis ? { mentis: mentis.rule, ...ARTIST_DESK } : ARTIST_DESK, [mentis]), start = mentis ? MENTIS_START : ARTIST_START;
+  const available = Object.keys(rules).filter(id => id === 'road' ? road : id === 'listen' ? sound : id === 'decisions' ? decided.length : true);
+  const layout = Array.isArray(space.homeLayout) && space.homeLayout.every(item => isNewcomer(item?.id) || ARTIST_DESK[item?.id]) ? space.homeLayout : null;
   const widgets = {
+    ...(mentis && { mentis: mentis.widget }),
     road: { forms: ['s', 'm', 'l'], narrow: 'l', render: form => <RoadCard key={project.id} form={form} tint={tones[0]} project={project} road={road} today={today} onOpenTask={onOpenTask} onSection={onSection} /> },
     listen: { forms: ['s', 'm', 'l'], narrow: 'l', render: form => <ListenCard key={sound.version.id} form={form} tint={tones[1]} space={space} version={sound.version} chosen={sound.chosen} onComments={onComments} onSection={onSection} /> },
     ideas: { render: form => <IdeasCard form={form} tint={tones[2]} space={space} project={project} busy={busy} onOpenIdeas={onOpenIdeas} onAssign={onAssign} onCapture={onCapture} /> },
@@ -183,7 +190,8 @@ export default function ArtistProductionHome({ space, project, busy, onLayout, o
   return <div className="gh ga" data-dark={dark || undefined} style={Object.fromEntries(Object.entries(colors).map(([key, value]) => [`--${key}`, value]))}>
     <WorkOpen key={`open-${project.id}`} space={space} project={project} today={today} busy={busy} onNote={onNote} onOpenTask={onOpenTask} onEdit={onEdit} onCapture={onCapture} onSection={onSection} />
     {asking && <div className="ar-card ar-why-card"><WhyForm label={tr('¿Por qué cambiaste el concepto?')} busy={busy} onSave={onDecision} onSkip={onSkipDecision} /></div>}
-    <HomeDesk key={`desk-${project.id}`} widgets={widgets} rules={ARTIST_DESK} available={available} natural={!layout} layout={arrangeDesk(layout, ARTIST_DESK, available, ARTIST_START)}
-      onChange={next => onLayout(keepHidden(next, layout, available, ARTIST_START))} onReset={() => onLayout(null)} />
+    <HomeDesk key={`desk-${project.id}`} widgets={widgets} rules={rules} available={available} natural={!layout} layout={arrangeDesk(layout, rules, available, start)}
+      onChange={next => onLayout(keepHidden(next, layout, available, start))} onReset={() => onLayout(null)}
+      phone={normalizePhone(space.phoneLayout, ['mentis', ...Object.keys(ARTIST_DESK)])} onPhone={onPhone} />
   </div>;
 }

@@ -1,0 +1,30 @@
+/* Mi espacio · Actividades de la semana. Sobre una tarjeta usa sus colores (--tone y --on); en Áreas, los de la actividad. */
+.hb-rows { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.hb-rows li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
+.hb-rows li > span { flex: 1 1 96px; min-width: 0; }
+.hb-rows b { display: block; font-size: 16px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-rows small { display: block; font-size: 14px; opacity: .85; }
+.hb-week { display: flex; gap: 5px; }
+.gw .hb-week button { position: relative; display: grid; place-items: center; width: 32px; min-width: 0; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--faint); color: var(--on); font-size: 13px; font-weight: 600; box-shadow: none; }
+.gw .hb-week button[data-planned]:not([aria-pressed=true]) { box-shadow: inset 0 0 0 1.5px var(--half); }
+.gw .hb-week button[data-today]:not([aria-pressed=true]) { box-shadow: inset 0 0 0 2px var(--on); }
+.gw .hb-week button[aria-pressed=true] { background: var(--on); color: var(--tone); }
+.gw .hb-week button[data-skip] span { text-decoration: line-through; }
+.gw .hb-week button:disabled { opacity: 1; cursor: default; }
+.gw .hb-week button:disabled span { opacity: .6; }
+.gw .hb-week button:not(:disabled):hover { filter: brightness(1.12); }
+.gw .hb-week button:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
+.hb-light { --on: var(--subject); --tone: #fff; --faint: var(--subject-soft); --half: color-mix(in srgb, var(--subject) 45%, #fff); }
+.hb-pips { display: grid; grid-auto-rows: minmax(0, 9px); gap: 5px; align-content: end; height: 100%; }
+.hb-pips p { display: flex; gap: 5px; min-height: 0; margin: 0; }
+.hb-pips i { flex: 1; max-width: 34px; border-radius: 5px; background: var(--faint); }
+.hb-pips i[data-on] { background: var(--on); }
+
+.hb-when { display: grid; gap: 10px; }
+.hb-switch, .hb-times > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.hb-times { display: grid; gap: 6px; }
+.hb-times > span { color: var(--edu-muted); font-size: 13px; }
+.gw .hb-switch button, .gw .hb-times button { min-width: 38px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--edu-line); border-radius: 99px; background: var(--edu-panel, #fff); color: var(--edu-ink); font-size: 14px; font-weight: 600; box-shadow: none; }
+.gw .hb-switch button[aria-pressed=true], .gw .hb-times button[aria-pressed=true] { border-color: var(--subject, var(--edu-blue)); background: var(--subject, var(--edu-blue)); color: #fff; }
+@media (max-width: 560px) { .hb-rows li > span { flex-basis: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .hb-week { width: 100%; justify-content: space-between; } .gw .hb-week button { width: 38px; height: 38px; } }
+@media (max-width: 560px) { .gw .hb-times button { flex: 1 0 30px; min-width: 30px; padding: 4px 0; } .gw .hb-times button[data-skip] { flex: 0 0 auto; margin-right: 60%; padding: 4px 14px; } }

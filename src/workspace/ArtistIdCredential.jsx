@@ -14,7 +14,7 @@ export default function ArtistIdCredential({ handle, profile }) {
     const target = seal(name);
     const paint = shape => {
       currentShape.current = shape;
-      sealPaths(shape).forEach((path, index) => figure.current.children[index].setAttribute('d', path));
+      sealPaths(shape).forEach((path, index) => figure.current?.children[index].setAttribute('d', path));
     };
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) {
       paint(target);

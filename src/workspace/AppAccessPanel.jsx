@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import SaveNotice from './SaveNotice';
 import { tr } from './i18n.mjs';
 import { appAccessAdmin } from './appAccess';
@@ -14,6 +14,71 @@ export const demoSuggestions = text => {
 };
 const hasText = (person, apps) => apps.filter(app => person[app]).map(app => APPS[app]).join(' y ');
 const dateText = value => new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' }).format(new Date(value));
+
+// Lista de ejemplo para la demo: 42 personas en Grana y 6 en Ultramar.
+const DEMO_NAMES = ['abril', 'bruno', 'camila', 'diego', 'elena', 'fer', 'gael', 'hanna', 'ivan', 'jimena', 'kevin', 'lucia', 'mateo', 'noemi'];
+const demoWaiting = (count, start) => Array.from({ length: count }, (_, n) => ({ user_id: `espera-${start + n}`, handle: `${DEMO_NAMES[n % DEMO_NAMES.length]}.${start + n}`, name: null,
+  joined_at: new Date(Date.UTC(2026, 11, 20 + Math.floor(n / 9), 15, n)).toISOString(), removed: n === 3 && count > 10 }));
+
+// Lista de espera: cuántos esperan, en orden de llegada, y dar acceso a varios de una vez. Antes de dar acceso se
+// confirma con cuántas personas y cuáles; el servidor sólo acepta a esas, si siguen en la lista.
+export function WaitlistPanel({ previewMode = false, api, onGranted }) {
+  const [app, setApp] = useState('grana');
+  const [lists, setLists] = useState(() => previewMode ? { grana: { total: 42, people: demoWaiting(42, 101) }, ultramar: { total: 6, people: demoWaiting(6, 301) } } : {});
+  const [amount, setAmount] = useState('30');
+  const [confirming, setConfirming] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const yes = useRef(null);
+  useEffect(() => { if (confirming) yes.current?.focus(); }, [confirming]);
+
+  async function load() {
+    if (previewMode) return;
+    try { const [grana, ultramar] = await Promise.all([api.waiting('grana'), api.waiting('ultramar')]); setLists({ grana, ultramar }); }
+    catch (error) { setMessage(error.message); setLists(current => ({ grana: { total: 0, people: [] }, ultramar: { total: 0, people: [] }, ...current })); }
+  }
+  useEffect(() => { void load(); }, [previewMode]);
+
+  const list = lists[app];
+  // A quien ya se le quitó el acceso no entra en grupo: hay que decidirlo por separado.
+  const next = (list?.people || []).filter(person => !person.removed);
+  const wanted = Math.min(Math.max(Math.floor(Number(amount)) || 0, 0), next.length);
+
+  async function give() {
+    const people = confirming; setBusy(true); setMessage('');
+    try {
+      let granted = people.length;
+      if (previewMode) setLists(current => ({ ...current, [app]: { total: current[app].total - granted, people: current[app].people.filter(person => !people.includes(person)) } }));
+      else { granted = (await api.grantWaiting(app, people.map(person => person.user_id))).granted; await load(); onGranted?.(); }
+      setMessage(!granted ? tr('Nadie recibió acceso: ya no estaban en la lista.') : granted === 1 ? tr('Listo: 1 persona ya puede entrar a {app}.', { app: APPS[app] }) : tr('Listo: {n} personas ya pueden entrar a {app}.', { n: granted, app: APPS[app] }));
+    } catch (error) { setMessage(error.message); } finally { setConfirming(null); setBusy(false); }
+  }
+
+  return <section className="gw-waitlist" aria-labelledby="gw-waitlist-title">
+    <h3 id="gw-waitlist-title">{tr('Lista de espera')}</h3>
+    <p>{tr('En orden de llegada. Aquí decides a cuántos abrirles la puerta.')}</p>
+    <div className="gw-waitlist-apps" role="group" aria-label={tr('Apps')}>{Object.entries(APPS).map(([key, label]) =>
+      <button type="button" key={key} aria-pressed={app === key} disabled={busy} onClick={() => { setApp(key); setConfirming(null); setMessage(''); }}>{label}{lists[key] && <small>{tr('{n} esperando', { n: lists[key].total })}</small>}</button>)}</div>
+    <SaveNotice message={message} onDismiss={() => setMessage('')} />
+    {!list ? <p role="status">{tr('Revisando la lista…')}</p> : !list.total ? <p>{tr('Nadie espera por ahora.')}</p> : <>
+      {confirming ? <div className="gw-waitlist-confirm" role="group" aria-label={tr('Dar acceso')}>
+        <p>{confirming.length === 1 ? tr('¿Dar acceso a {app} a @{handle}?', { app: APPS[app], handle: confirming[0].handle })
+          : tr('¿Dar acceso a {app} a {n} personas? De @{first} a @{last}, en orden de llegada.', { app: APPS[app], n: confirming.length, first: confirming[0].handle, last: confirming.at(-1).handle })}</p>
+        <div><button type="button" ref={yes} className="gw-waitlist-yes" disabled={busy} onClick={() => void give()}>{tr('Sí, dar acceso')}</button>
+          <button type="button" disabled={busy} onClick={() => setConfirming(null)}>{tr('Cancelar')}</button></div>
+      </div> : next.length > 0 && <form className="gw-waitlist-next" onSubmit={event => { event.preventDefault(); if (wanted) setConfirming(next.slice(0, wanted)); }}>
+        <label>{tr('Cuántos')}<input type="number" inputMode="numeric" min="1" max={next.length} value={amount} onChange={event => setAmount(event.target.value)} /></label>
+        <button type="submit" disabled={busy || !wanted}>{tr('Dar acceso a los siguientes {n}', { n: wanted })}</button>
+      </form>}
+      <ol className="gw-app-access-list gw-waitlist-people">{list.people.map(person => <li key={person.user_id}>
+        <strong>@{person.handle}</strong>{person.name && person.name !== person.handle && <span>{person.name}</span>}
+        <small>{tr('Desde el {date}', { date: dateText(person.joined_at) })}{person.removed ? ` · ${tr('Le habías quitado el acceso')}` : ''}</small>
+        <button type="button" disabled={busy} aria-label={tr('¿Dar acceso a {app} a @{handle}?', { app: APPS[app], handle: person.handle })} onClick={() => setConfirming([person])}>{tr('Dar acceso')}</button>
+      </li>)}</ol>
+      {list.total > list.people.length && <p>{tr('Se muestran los primeros {n}.', { n: list.people.length })}</p>}
+    </>}
+  </section>;
+}
 
 // Beta cerrada: el dueño de la plataforma invita GBA ID a Grana o a Ultramar. El equipo con cargo ya entra a Grana.
 export default function AppAccessPanel({ previewMode = false, api = appAccessAdmin() }) {
@@ -70,6 +135,8 @@ export default function AppAccessPanel({ previewMode = false, api = appAccessAdm
   return <section aria-labelledby="gw-app-access-title">
     <h2 id="gw-app-access-title">{tr('Acceso a la beta')}</h2>
     <p>{tr('Grana y Ultramar están en beta cerrada. Quien tiene un cargo en un equipo ya entra a Grana; aquí invitas a cualquier otro GBA ID.')}</p>
+    <WaitlistPanel previewMode={previewMode} api={api} onGranted={() => void load()} />
+    <h3>{tr('Invitar por GBA ID')}</h3>
     <form className="gw-form" onSubmit={grant}>
       <div className="gw-app-access-who">
         <label>{tr('GBA ID')}<input required autoComplete="off" spellCheck={false} maxLength={64} placeholder={tr('Escribe su nombre o su GBA ID')} value={handle}

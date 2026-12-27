@@ -70,6 +70,8 @@ check(() => {
   assert.deepEqual(view.trash.map(row => row.name), ['Portada de Marea', 'Documento sin título', 'x.wav']);
   assert.deepEqual(view.trash.map(canRestore), [true, true, false]);
   assert.deepEqual(accountCloudView({}).trash, []);
+  const talks = accountCloudView({ grana: 10, mentis: '5', trash: 2, items: [{ id: 't', key: '', app: 'mentis', kind: 'talk', name: '', bytes: 2 }] });
+  assert.deepEqual([talks.usage.mentis, talks.usage.used, talks.trash[0].name, canRestore(talks.trash[0])], [5, 17, 'Plática', true], 'las pláticas de Mentis cuentan y se restauran');
   const removed = { ...space.documents[0], projectId: 'ya-no-existe' };
   const back = restoreToSpace({ ...space, documents: [] }, removed.id, { kind: 'document', item: removed });
   assert.equal(back.documents[0].projectId, album.id, 'sin su obra, queda en la primera');

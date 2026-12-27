@@ -29,8 +29,12 @@ import {applyCloudStorage, runCloudStorageAcceptance} from './gba-cloud-storage.
 import { applyGranaFiles, runGranaFilesAcceptance } from './grana-files.test.mjs';
 import { applyCloftUltramar, runCloftUltramarAcceptance } from './cloft-ultramar.test.mjs';
 import { applyGbaPieces, runGbaPiecesAcceptance } from './gba-pieces.test.mjs';
+import { applyAppWaitlist, runAppWaitlistAcceptance } from './gba-app-waitlist.test.mjs';
+import { applyNotificationsSpeed, runNotificationsSpeedAcceptance } from './workspace-notifications-speed.test.mjs';
+import { applyStudios, runStudiosAcceptance } from './workspace-studios.test.mjs';
 import {applyPersonalDesk, runPersonalDeskAcceptance} from './workspace-personal-desk.test.mjs';
 import {applyProductionPalette, runProductionPaletteAcceptance} from './workspace-production-palette.test.mjs';
+import {applyPersonalHabits, runPersonalHabitsAcceptance} from './workspace-personal-habits.test.mjs';
 import {applyPersonalPalette, runPersonalPaletteAcceptance} from './workspace-personal-palette.test.mjs';
 import {mandateText} from '../src/workspace/people/model.js';
 import {runNotificationsReadAllAcceptance} from './workspace-notifications-read-all.test.mjs';
@@ -429,6 +433,20 @@ await applyCloftUltramar(db);
 checks += await runCloftUltramarAcceptance(db, { id, session });
 await applyGbaPieces(db);
 checks += await runGbaPiecesAcceptance(db, { id, session });
+await applyPersonalHabits(db);
+checks += await runPersonalHabitsAcceptance(db, { id, session });
+await applyAppWaitlist(db);
+checks += await runAppWaitlistAcceptance(db, { id, session });
+await applyNotificationsSpeed(db);
+checks += await runNotificationsSpeedAcceptance(db, { id });
+await applyStudios(db);
+checks += await runStudiosAcceptance(db, { id, session });
+// La base de Mentis se prueba sólo donde están sus archivos: todavía no se publica.
+if (fs.existsSync(new URL('./gba-mentis.test.mjs', import.meta.url))) {
+  const mentis = await import('./gba-mentis.test.mjs');
+  await mentis.applyGbaMentis(db);
+  checks += await mentis.runGbaMentisAcceptance(db, { id, session });
+}
 const authUi=await runWorkspaceAuthAcceptance();
 if(process.env.WORKSPACE_SCHEMA_PROOF){await db.exec('reset role');fs.writeFileSync(process.env.WORKSPACE_SCHEMA_PROOF,JSON.stringify({sourceCommit:process.env.GITHUB_SHA,assertions:checks,authUi,evidence:(await db.query(CUARZO_SCHEMA_QUERY)).rows[0].evidence}));}
 console.log(`PASS: ${checks} Workspace assertions: direct API denial, scopes, full editorial cycle, suspension, delegation expiry, immutable versions, self approval, licenses, recovery and session revocation.`);

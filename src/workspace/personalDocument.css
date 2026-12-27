@@ -1,16 +1,22 @@
 .gw-personal-document { max-width: 900px; margin: 19px auto 0; }
 .gw-personal-doc-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .gw-personal-doc-editor { min-width: 0; overflow: hidden; border: 1px solid #e0e5ed; border-radius: 12px; background: #fff; }
-.gw .gw-personal-doc-title input { width: 100%; min-height: 60px; margin: 0; border: 0; border-radius: 0; padding: 15px 22px; color: #19283c; background: transparent; font-size: clamp(21px, 4vw, 27px); font-weight: 680; }
-.gw .gw-personal-doc-title input:focus { outline-offset: -3px; }
+.gw .gw-personal-doc-title { display: grid; }
+.gw-personal-doc-title::after { content: attr(data-title) ' '; visibility: hidden; pointer-events: none; }
+.gw .gw-personal-doc-title textarea, .gw .gw-personal-doc-title::after { grid-area: 1 / 1; box-sizing: border-box; width: 100%; min-width: 0; min-height: 60px; margin: 0; border: 0; border-radius: 0; padding: 15px 22px; color: #19283c; background: transparent; font-family: inherit; font-size: clamp(21px, 4vw, 27px); font-weight: 680; line-height: 1.22; white-space: pre-wrap; overflow-wrap: anywhere; }
+.gw .gw-personal-doc-title textarea { height: 100%; overflow: hidden; resize: none; }
+.gw .gw-personal-doc-title textarea:focus { outline-offset: -3px; }
 .gw-personal-doc-editor .gw-writing-paper .tiptap { min-height: 360px; }
 .gw-personal-paper { color: #1c2636; background: #fff; font: 11pt/1.55 Inter, Arial, sans-serif; overflow-wrap: anywhere; }
 .gw-personal-document > .gw-personal-paper { box-sizing: border-box; max-width: 816px; min-height: 750px; margin: 0 auto; padding: clamp(23px, 6vw, 70px); border: 1px solid #e0e5ed; }
 .gw-personal-paper > h1 { margin: 0 0 20pt; color: #142235; font-size: 24pt; letter-spacing: -.025em; line-height: 1.16; }
 .gw-personal-paper .gw-document-content { font-size: 11pt; line-height: 1.55; }
 .gw-personal-paper .gw-document-content p, .gw-personal-paper .gw-document-content li { color: inherit; }
-.gw-personal-paper .gw-document-content h1, .gw-personal-paper .gw-document-content h2 { font-size: 16pt; }
+.gw-personal-paper .gw-document-content h1 { font-size: 19pt; line-height: 1.25; }
+.gw-personal-paper .gw-document-content h2 { font-size: 15.5pt; }
 .gw-personal-paper .gw-document-content h3 { font-size: 13pt; }
+.gw-personal-paper :is(h1, h2, h3, h4) { font-weight: 700; }
+.gw-personal-print-help { max-width: 816px; margin: 0 auto 16px; color: #5b5b66; font-size: 14px; line-height: 1.5; }
 .gw-personal-print { display: none; }
 
 @media print {

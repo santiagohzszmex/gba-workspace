@@ -34,6 +34,33 @@
 .gw-desk-handle:hover svg, .gw-desk-widget[data-live*=s] .gw-desk-handle svg { transform: scale(1.1); }
 @media (prefers-reduced-motion: reduce) { .gw-desk[data-editing] .gw-desk-widget { transition: none; } .gw-desk-handle svg { transition: none; } }
 
+/* En el teléfono: lista en orden y, al personalizar, los controles de cada widget abajo de él. */
+.gw-phone { display: grid; gap: 12px; min-width: 0; scroll-margin-top: 8px; }
+.gw .gw-phone-help { margin: 0; color: inherit; font-size: 15px; line-height: 1.45; }
+.gw-phone-bar { position: sticky; top: 8px; z-index: 12; display: flex; justify-content: space-between; gap: 8px; padding: 6px; border-radius: 28px; background: #fff; box-shadow: 0 0 0 1px #dddde3, 0 12px 28px -18px rgba(30, 30, 40, .5); }
+.gw.gw-editions .gw-phone :is(.gw-phone-bar, .gw-phone-tools, .gw-phone-more) button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; background: none; color: #2a2726; font-size: 15px; font-weight: 600; cursor: pointer; }
+.gw.gw-editions .gw-phone .gw-phone-bar button { padding: 0 18px; border-radius: 22px; }
+.gw.gw-editions .gw-phone .gw-phone-bar button:disabled { opacity: .4; }
+.gw.gw-editions .gw-phone .gw-phone-bar .gw-phone-done { background: #2a2726; color: #fff; }
+.gw-phone[data-editing] .gw-phone-widget { display: grid; grid-template-rows: 140px 48px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px rgba(60, 60, 70, .22); overflow: hidden; }
+.gw-phone[data-editing] .gw-phone-body { overflow: hidden; pointer-events: none; user-select: none; }
+.gw-phone[data-editing] .gw-phone-widget[data-live] { position: relative; z-index: 8; box-shadow: 0 0 0 2px #2a2726, 0 24px 44px -18px rgba(30, 30, 40, .6); }
+.gw-phone-tools { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
+.gw.gw-editions .gw-phone .gw-phone-tools button { min-width: 44px; padding: 0; }
+.gw.gw-editions .gw-phone .gw-phone-tools .gw-phone-size { flex: 1; }
+.gw.gw-editions .gw-phone .gw-phone-tools .gw-phone-grip { touch-action: none; cursor: grab; }
+.gw.gw-editions .gw-phone button:focus-visible { outline: 3px solid #2a2726; outline-offset: -3px; box-shadow: none; }
+.gw-phone-more { display: grid; gap: 14px; margin-top: 10px; }
+.gw .gw-phone-more h2 { margin: 0 0 8px; color: inherit; font-size: 17px; }
+.gw.gw-editions .gw-phone .gw-phone-more button { width: 100%; }
+.gw.gw-editions .gw-phone .gw-phone-more [role=group] button { justify-content: space-between; min-height: 60px; margin-bottom: 8px; padding: 8px 16px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px #dddde3; text-align: left; }
+.gw-phone-more button b { display: block; font-size: 16px; }
+.gw .gw-phone-more button small { color: #55555e; font-size: 14px; font-weight: 400; }
+.gw.gw-editions .gw-phone .gw-phone-more .gw-phone-reset { color: inherit; }
+.gw.gw-editions .gw-phone .gw-desk-bar .gw-desk-customize { min-height: 44px; padding: 0 4px; font-size: 15px; }
+/* Mientras acomodas, los botones flotantes no tapan nada. */
+.gw:has(.gw-phone[data-editing]) :is(.gd-note, .ar-idea-button), .mx-app:has(.gw-phone[data-editing]) + .mx-ask { display: none; }
+
 /* Widget bajito: menos aire y sólo lo esencial, para que lo importante quepa sin desplazarse. */
 .gw .gw-desk-widget[data-short] .gw-ps-counts-grid { gap: 5px; }
 .gw .gw-desk-widget[data-short] .gw-ps-counts-grid span { display: flex; align-items: baseline; gap: 6px; padding: 4px 8px; }

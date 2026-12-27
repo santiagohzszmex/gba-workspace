@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AudioLines, Cloud, FileAudio, FileText, Image, Lightbulb, RotateCcw, Shapes, Trash2 } from 'lucide-react';
+import { AudioLines, Cloud, FileAudio, FileText, Image, Lightbulb, MessageCircle, RotateCcw, Shapes, Trash2 } from 'lucide-react';
 import { relativeTime } from './artistModel.mjs';
 import { CLOUD_NAME, TRASH_DAYS, accountCloudView, canRestore, daysLeft, restoreToSpace, sizeText } from './cloudModel.mjs';
 import { BRAND } from './brand.mjs';
@@ -12,12 +12,13 @@ export function CloudMeter({ usage }) {
   return <div className="cl-meter">
     <p className="cl-total"><Cloud size={22} aria-hidden="true" /><strong>{sizeText(usage.used)}</strong><span>{tr('de {size}', { size: sizeText(usage.limit) })}</span></p>
     <div className="cl-bar" role="img" aria-label={tr('Usas {used} de {limit}', { used: sizeText(usage.used), limit: sizeText(usage.limit) })}>
-      {['grana', 'ultramar', 'trash'].map(app => usage[app] > 0 && <i key={app} data-app={app} style={{ width: `${usage[app] / Math.max(usage.limit, usage.used) * 100}%` }} />)}</div>
+      {['grana', 'ultramar', 'mentis', 'trash'].map(app => usage[app] > 0 && <i key={app} data-app={app} style={{ width: `${usage[app] / Math.max(usage.limit, usage.used) * 100}%` }} />)}</div>
     {usage.share >= .9 && <p className="cl-low" role="status">{tr(usage.free ? 'Te queda poco espacio. Vaciar la papelera ayuda.' : 'Ya no cabe otro archivo. Vacía la papelera o quita algo que no uses.')}</p>}
   </div>;
 }
 
-const KIND = { document: FileText, personal: FileText, design: Shapes, file: FileAudio, idea: Lightbulb, version: AudioLines, cover: Image, photo: Image };
+const KIND = { document: FileText, personal: FileText, design: Shapes, file: FileAudio, idea: Lightbulb, version: AudioLines, cover: Image, photo: Image, talk: MessageCircle };
+const APPS = { grana: BRAND.name, ultramar: 'Ultramar', mentis: 'Mentis' };
 
 export function CloudPanel({ view, busy, onRestore, onForget }) {
   const [asking, setAsking] = useState(''); // Lo que se está por borrar para siempre: un id o «all».
@@ -25,6 +26,7 @@ export function CloudPanel({ view, busy, onRestore, onForget }) {
   const rows = [
     ['grana', BRAND.name, tr('Obras, audios, fotos y documentos')],
     ['ultramar', 'Ultramar', tr('Diseños guardados')],
+    ...(usage.mentis > 0 ? [['mentis', 'Mentis', tr('Pláticas y recuerdos')]] : []),
     ['trash', tr('Papelera'), tr(trash.length === 1 ? '1 cosa' : '{n} cosas', { n: trash.length })],
   ];
   const confirm = async ids => { if (await onForget(ids) !== false) setAsking(''); };
@@ -41,7 +43,7 @@ export function CloudPanel({ view, busy, onRestore, onForget }) {
       {trash.length ? <ul className="cl-trash">{trash.map(row => {
         const Icon = KIND[row.kind] || FileText, left = daysLeft(row);
         return <li key={row.id}><span className="cl-kind" data-app={row.app}><Icon size={17} aria-hidden="true" /></span>
-          <span className="cl-trash-text"><b>{row.name}</b><small>{row.app === 'ultramar' ? 'Ultramar' : BRAND.name} · {sizeText(row.bytes)} · {tr('quitado {when}', { when: relativeTime(row.removedAt) })}</small>
+          <span className="cl-trash-text"><b>{row.name}</b><small>{APPS[row.app] || BRAND.name} · {sizeText(row.bytes)} · {tr('quitado {when}', { when: relativeTime(row.removedAt) })}</small>
             <small data-soon={left <= 5 || undefined}>{tr(left === 1 ? 'Se borra mañana' : 'Se borra en {n} días', { n: left })}</small></span>
           <span className="cl-trash-actions">{canRestore(row) && <button type="button" className="ar-secondary" disabled={busy} onClick={() => onRestore(row)}><RotateCcw size={14} aria-hidden="true" />{tr('Restaurar')}</button>}
             <button type="button" className="ar-icon-button" aria-label={tr('Borrar «{title}» para siempre', { title: row.name })} disabled={busy} onClick={() => setAsking(row.id)}><Trash2 size={16} aria-hidden="true" /></button></span>
@@ -84,8 +86,9 @@ export function useAccountCloud(store, { moment = 'open', place, onMessage = () 
     restore: row => run(async () => {
       if (row.kind === 'design') return api.restoreDesign(row.id);
       if (row.kind === 'personal') return api.restorePersonal(row.id);
+      if (row.kind === 'talk') return api.restoreTalk(row.id);
       return putBack(row, await api.item(row.key, row.id));
-    }, tr(row.kind === 'design' ? '«{title}» volvió a Ultramar.' : '«{title}» volvió a su lugar.', { title: row.name })),
+    }, tr(row.kind === 'design' ? '«{title}» volvió a Ultramar.' : row.kind === 'talk' ? '«{title}» volvió a tus pláticas.' : '«{title}» volvió a su lugar.', { title: row.name })),
     forget: ids => run(() => api.forget(ids), tr(ids.length === 1 ? 'Borrado para siempre.' : 'Papelera vacía.')) };
 }
 // Si alguien guarda al mismo tiempo, se lee otra vez y se vuelve a intentar: no se pisa nada.

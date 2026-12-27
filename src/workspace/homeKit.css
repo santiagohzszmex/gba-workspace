@@ -53,9 +53,9 @@
 .gw .gh .gh-card .gh-tile time[data-late] { color: var(--hot); }
 .gw .gh .gh-card .gh-tile:not(.gh-solid) h2 { flex: none; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gh-fig { display: flex; flex: none; align-items: baseline; gap: 8px; }
-.gh-fig .gh-big { font-size: 42px; }
+.gh-fig .gh-big { flex: none; font-size: 42px; }
 .gw.gw-editions .gh-fig > .gh-plain { width: auto; flex: none; }
-.gh-word { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 23px; font-weight: 650; line-height: 1.15; letter-spacing: -.03em; overflow: hidden; overflow-wrap: anywhere; }
+.gh-word { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: clamp(16px, 12cqi, 23px); font-weight: 650; line-height: 1.15; letter-spacing: -.03em; overflow: hidden; overflow-wrap: break-word; hyphens: auto; hyphenate-limit-chars: 13 5 4; }
 .gh-fig .gh-word + .gh-say { white-space: nowrap; }
 .gh-pic { display: flex; flex: 1 1 0; align-items: flex-end; min-height: 0; overflow: hidden; }
 .gh-pic > * { flex: 1; }
@@ -93,7 +93,7 @@
 }
 @container wd (max-height: 130px) { .gh-tile { padding: 12px 16px; gap: 4px 16px; } .gh-tile > .gh-foot { display: none; } .gh-fig .gh-big { font-size: 34px; } .gh-word { font-size: 19px; } }
 
-/* En computadora: escritorio libre. En el celular: fijo, los chicos de dos en dos. */
+/* En computadora: escritorio libre. En el teléfono: en orden, los chicos de dos en dos. */
 .gh .gw-desk { --desk-accent: var(--lit); gap: 10px; }
 .gh .gw-desk-body { overflow: hidden; border-radius: 14px; }
 .gw .gh .gw-desk-body > .gh-card { flex: 1 1 0; min-height: 0; container: wd / size; }
@@ -106,8 +106,11 @@
 .gh .gw-desk-board[data-measure] .gh-detail { overflow: visible; }
 .gh .gw-desk-board[data-measure] .gh-in { height: auto; }
 .gh-fixed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.gh-fixed > .gh-card { grid-column: span 2; container: wd / inline-size; }
-.gh-fixed > .gh-card[data-form=s] { grid-column: span 1; height: 190px; }
+.gh-fixed > .gw-phone-widget { min-width: 0; border-radius: 14px; }
+.gh-fixed > .gw-phone-widget[data-wide] { grid-column: span 2; }
+.gh-fixed .gh-card { container: wd / inline-size; }
+/* Los chicos miden siempre lo mismo, digan lo que digan. */
+.gh-fixed .gh-card[data-form=s] { height: 190px; container: wd / size; }
 
 @media (max-width: 760px) {
   .gh { padding-top: 24px; padding-bottom: 130px; }

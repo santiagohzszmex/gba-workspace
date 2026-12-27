@@ -34,26 +34,9 @@ export function useTyping(text, active, { delay = 450, speed = 48, onDone } = {}
   return shown;
 }
 
-// Cuenta de 0 al valor cuando la escena se vuelve activa.
-function useCount(target, active, decimals = 1) {
-  const [value, setValue] = useState(target);
-  useEffect(() => {
-    if (!active || reducedMotion() || typeof requestAnimationFrame !== 'function') { setValue(target); return undefined; }
-    let frame, start;
-    const step = time => {
-      start ??= time;
-      const t = Math.min(1, (time - start) / 900);
-      setValue(target * (1 - (1 - t) ** 3));
-      if (t < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [target, active]);
-  return value.toFixed(decimals);
-}
-
-// Anotar en una línea: la línea se escribe sola, se vuelve tarea y luego te toca a ti.
-export function CaptureScene({ active, line, seed, today = todayDay() }) {
+// Anotar en una línea: la línea se escribe sola, se vuelve tarea y luego te toca a ti. Como en la app, si estás en una clase
+// la tarea ya queda en ella sin escribirla.
+export function CaptureScene({ active, line, where, seed, today = todayDay() }) {
   const [items, setItems] = useState(() => [{ id: 'seed', ...seed }]);
   const [draft, setDraft] = useState('');
   const [touched, setTouched] = useState(false);
@@ -61,7 +44,7 @@ export function CaptureScene({ active, line, seed, today = todayDay() }) {
   const add = text => {
     const task = quickTask(text, today);
     if (!task.title) return;
-    setItems(list => [{ id: uid(), title: task.title, subject: task.subject, day: task.day, fresh: true }, ...list].slice(0, 3));
+    setItems(list => [{ id: uid(), title: task.title, subject: task.subject || where, day: task.day, fresh: true }, ...list].slice(0, 3));
   };
   const typed = useTyping(line, active && !touched && !demoDone, { onDone: () => { add(line); setDemoDone(true); } });
   const value = touched ? draft : demoDone ? '' : typed;
@@ -75,8 +58,8 @@ export function CaptureScene({ active, line, seed, today = todayDay() }) {
       {!touched && !demoDone && active && <span className="gw-ob-caret" aria-hidden="true" />}
       <button type="submit" tabIndex={active ? 0 : -1} aria-label={tr("Anotar")}><CornerDownLeft size={15} aria-hidden="true" /></button>
     </form>
-    <div className="gw-ob-parse" aria-hidden="true">
-      {preview.subject && <span className="gw-ob-chip" key={`s-${preview.subject}`}>{preview.subject}</span>}
+    <div className="gw-ob-parse">
+      <span className="gw-ob-chip" key={`s-${preview.subject}`}>{preview.subject || tr('Estás en {name}', { name: tr(where) })}</span>
       {preview.day != null && <span className="gw-ob-chip gw-ob-chip-date" key={`d-${preview.day}`}><CalendarDays size={12} />{dayLabel(preview.day, today)}</span>}
     </div>
     <ul className="gw-ob-list">
@@ -90,21 +73,9 @@ function TaskItem({ item, today }) {
   return <li className="gw-ob-task" data-fresh={item.fresh || undefined} data-done={done || undefined}>
     <button type="button" className="gw-ob-tick" aria-pressed={done} aria-label={done ? tr("Marcar pendiente") : tr("Marcar lista")} onClick={() => setDone(value => !value)}>{done && <Check size={12} aria-hidden="true" />}</button>
     <b>{item.title}</b>
-    {item.subject && <span className="gw-ob-chip">{item.subject}</span>}
+    {item.subject && <span className="gw-ob-chip">{tr(item.subject)}</span>}
     <small>{item.label || dayLabel(item.day, today)}</small>
   </li>;
-}
-
-// Tu horario: las clases caen en su día y la que sigue late.
-export function ScheduleScene({ active, rows }) {
-  const [picked, setPicked] = useState(1);
-  return <div className="gw-ob-scene gw-ob-schedule" data-scene="schedule">
-    <div className="gw-ob-week" aria-hidden="true">{['Lu', 'Ma', 'Mi', 'Ju', 'Vi'].map(day => <span key={day}>{day}</span>)}</div>
-    {rows.map(([name, days, at], i) => <button type="button" tabIndex={active ? 0 : -1} key={name} className="gw-ob-class" style={{ '--i': i }} data-picked={picked === i || undefined} onClick={() => setPicked(i)}>
-      <span className="gw-ob-time">{at}</span><b>{name}</b><small>{days}</small>
-    </button>)}
-    <p className="gw-ob-badge" key={picked}><Sparkles size={14} aria-hidden="true" />Hoy tienes clase · {rows[picked]?.[0]} · {rows[picked]?.[2]}</p>
-  </div>;
 }
 
 // Escribir: el documento está listo para que empieces, sin botones de por medio.
@@ -117,19 +88,6 @@ export function WriteScene({ active, title, meta }) {
       <strong>{title}</strong>
       <textarea aria-label={tr("Escribe aquí")} tabIndex={active ? 0 : -1} value={text ?? typed} placeholder={tr("Escribe aquí…")} onFocus={() => text == null && setText('')} onChange={event => setText(event.target.value)} />
     </div>
-  </div>;
-}
-
-// Calificaciones: las barras crecen y los promedios cuentan.
-export function GradesScene({ active, rows }) {
-  return <div className="gw-ob-scene gw-ob-grades" data-scene="grades">
-    {rows.map(([name, avg], i) => <Grade key={name} name={name} avg={Number(avg)} i={i} active={active} />)}
-  </div>;
-}
-function Grade({ name, avg, i, active }) {
-  const value = useCount(avg, active);
-  return <div className="gw-ob-grade" style={{ '--i': i, '--w': `${avg * 10}%` }}>
-    <b>{name}</b><span className="gw-ob-bar"><i /></span><small><strong>{value}</strong> de 10</small>
   </div>;
 }
 

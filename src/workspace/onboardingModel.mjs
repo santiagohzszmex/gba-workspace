@@ -1,10 +1,12 @@
 // El perfil adapta la experiencia de Workspace. Los cargos y permisos se gestionan por separado.
 
 export const PROFILES = {
+  // El espacio personal de cualquiera: vaya a la escuela, trabaje o las dos. Por dentro conserva la clave «student», que es
+  // la que ya guardaron las cuentas y la que conocen las apps instaladas. Si vas a la escuela lo dicen tus respuestas.
   student: {
-    label: 'Estudiante', hint: 'Clases, tareas y calificaciones', tone: '#2f62d8', tagline: 'Anota tus tareas, ten tu horario a la mano y lleva tus calificaciones.',
+    label: 'Mi día a día', hint: 'Escuela, trabajo, ejercicio y lo tuyo', tone: '#2f62d8', tagline: 'Ten tu semana a la mano y anota lo que sea en segundos.',
     example: 'tu proyecto de clase', who: 'tu profesor, profesora o quien coordina el proyecto',
-    highlights: ['Anota una tarea en una línea, en segundos.', 'Ten tu horario y tu próxima clase a la mano.', 'Ve cómo vas en cada materia.']
+    highlights: ['Anota algo en una línea, en segundos.', 'Ten tu semana a la mano: escuela, trabajo y lo demás.', 'Ve cómo vas en cada cosa.']
   },
   teacher: {
     label: 'Docente', hint: 'Grupos, materiales y fechas', tone: '#13856e', tagline: 'Organiza tus clases, grupos, materiales y fechas.',
@@ -35,17 +37,15 @@ export const TOUR = [
   { id: 'library', label: 'Consulta', title: 'Todo lo aprobado, a la mano', text: () => 'Las entregas aceptadas y las referencias quedan en la Biblioteca para todo el equipo.' }
 ];
 
-// Estudiantes y docentes: el recorrido enseña Mi espacio (anotar, horario, documentos), no producciones.
+// Tu día a día y docentes: el recorrido enseña Mi espacio (anotar y escribir), no producciones. El horario no: es lo primero que
+// se arma al entrar, con las preguntas.
 const SCHOOL_TOURS = {
   student: [
-    { id: 'capture', label: 'Anota', title: 'Anota en una línea', text: 'Escribe «Ensayo #historia viernes» y queda con su materia y su fecha. Si estás en clase, la materia ya viene puesta.' },
-    { id: 'schedule', label: 'Tu horario', title: 'Tu horario, a la mano', text: 'Registra tus materias y sus horas una sola vez. «Para la próxima clase» ya sabe qué día es.' },
-    { id: 'write', label: 'Escribe', title: 'Tus apuntes y trabajos', text: 'Escribe apuntes y borradores junto a su materia, en el mismo lugar que tus tareas.' },
-    { id: 'grades', label: 'Calificaciones', title: 'Cómo vas en cada materia', text: 'Anota la calificación de cada tarea y mira tu promedio por materia.' },
+    { id: 'capture', label: 'Anota', title: 'Anota en una línea', text: 'Escribe «Llevar bata jueves» y queda con su fecha. Si estás en Química, ya viene puesta.' },
+    { id: 'write', label: 'Escribe', title: 'Tus apuntes y tus notas', text: 'Escribe junto a lo que toca, en el mismo lugar que tus pendientes.' },
   ],
   teacher: [
-    { id: 'capture', label: 'Anota', title: 'Anota en una línea', text: 'Escribe «Calificar ensayos #3B viernes» y queda con su grupo y su fecha.' },
-    { id: 'schedule', label: 'Tu horario', title: 'Tus clases, a la mano', text: 'Registra tus materias o grupos y su horario. «Para la próxima clase» ya sabe qué día es.' },
+    { id: 'capture', label: 'Anota', title: 'Anota en una línea', text: 'Escribe «Calificar ensayos viernes» y queda con su fecha. Si estás en 3B, ya viene puesto.' },
     { id: 'write', label: 'Prepara', title: 'Tus materiales', text: 'Escribe guías, instrucciones y ejercicios en tus documentos.' },
     { id: 'calendar', label: 'Calendario', title: 'Tus fechas de un vistazo', text: 'Clases, entregas y exámenes en un mismo calendario.' },
   ],
@@ -53,8 +53,8 @@ const SCHOOL_TOURS = {
 
 export const isPersonalProfile = profile => profile === 'student' || profile === 'teacher';
 export const PERSONAL_PROFILES = ['student', 'teacher', 'freelance'];
-// Lo que se ofrece hoy (decisión de Santiago, 15 dic 2026): estudiantes, artistas independientes y estudios
-// creativos. «Docente» y «Empresa o marca» siguen siendo válidos para cuentas que ya los guardaron, pero no se ofrecen.
+// Lo que se ofrece hoy: tu día a día (antes «Estudiante»; Santiago lo abrió a toda la vida el 25 dic 2026), artistas
+// independientes y estudios creativos. «Docente» y «Empresa o marca» siguen siendo válidos para cuentas que ya los guardaron, pero no se ofrecen.
 export const WELCOME_PROFILES = ['student', 'freelance', 'studio'];
 export const OFFERED_PERSONAL_PROFILES = PERSONAL_PROFILES.filter(profile => WELCOME_PROFILES.includes(profile));
 

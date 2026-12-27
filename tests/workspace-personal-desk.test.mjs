@@ -56,6 +56,19 @@ export async function runPersonalDeskAcceptance(db, { id, session }) {
       layout = await send(placeWidget(layout, widget, { x: 0, w: 99, h: 99 }, m.DESK_RULES));
     }
     layout = await send(placeWidget(layout, all[0], { y: 9999 }, m.DESK_RULES));
+
+    // El widget de Mentis: su lugar se guarda en la cuenta, quitarlo se recuerda y apagar Mentis no lo pierde.
+    const rules = { mentis: { w: 10, h: 14, minW: 5, minH: 4 }, ...m.DESK_RULES }, withMentis = ['mentis', ...all];
+    const first = m.homeToDesk(home, withMentis, rules, [{ id: 'mentis' }, { id: 'classes', w: 14 }]);
+    const moved = m.deskToHome(placeWidget(first, 'mentis', { x: 3, y: 30, w: 7 }, rules), home, withMentis);
+    const kept = m.normalizeHome((await save(moved)).home), spot = list => list.find(item => item.id === 'mentis');
+    eq(spot(m.homeToDesk(kept, withMentis, rules)), { id: 'mentis', x: 3, y: 30, w: 7, h: 14 }, 'Mentis vuelve a donde lo dejaste');
+    const off = m.homeToDesk(kept, all);
+    eq([spot(off), spot(m.deskToHome(off, kept, all)).x], [undefined, 3], 'apagado no se ve, pero conserva su lugar');
+    const without = m.normalizeHome((await save(m.deskToHome(first.filter(item => item.id !== 'mentis'), kept, withMentis))).home);
+    eq(spot(m.homeToDesk(without, withMentis, rules)), undefined, 'si lo quitaste, no regresa solo');
+    const before = m.normalizeHome((await save(home.map((item, i) => ({ ...item, x: 0, y: i * 10, w: 24, h: 10 })))).home);
+    eq(spot(m.homeToDesk(before, withMentis, rules)).y, 0, 'a quien ya acomodó su inicio también le sale, hasta arriba');
   } finally { await vite.close(); }
   await save(desk);
 

@@ -71,13 +71,12 @@ export function SpaceSettingsButton({ onClick }) {
 
 export function spaceToAdd(profile) {
   return profile === 'freelance' ? { label: tr('Espacio de artista'), hint: tr('Tu obra, de la idea al estreno') }
-    : profile === 'student' ? { label: tr('Mi espacio de estudiante'), hint: tr('Clases, tareas y calificaciones') }
-      : { label: tr(PROFILES[profile].label), hint: tr(PROFILES[profile].hint) };
+    : { label: tr(PROFILES[profile].label), hint: tr(PROFILES[profile].hint) };
 }
 
 export function WorkspaceNavigation({ screen, onScreenChange, context, name, loading, onRefresh, blocked, notifications, closedCount = 0, teamOnlyPreview = false,
   personalProfiles = [], activePersonalProfile, onPersonalProfile, unitId, onUnit, accountArtist, onAddPersonalProfile, profileSaving = false, onSignOut,
-  onAccount, security = null, onSecurity, artistNav = null, sharedWorks = [] }) {
+  onAccount, security = null, onSecurity, artistNav = null, sharedWorks = [], onNewStudio, onInvitation }) {
   const units = context?.units || [];
   const spaces = workspaceSpaces({ name, units, personalProfiles, accountArtist, teamOnly: teamOnlyPreview, sharedWorks });
   const inStudio = ['editions', 'closed', 'keynotes'].includes(screen);
@@ -102,6 +101,9 @@ export function WorkspaceNavigation({ screen, onScreenChange, context, name, loa
   const addSpaces = teamOnlyPreview || !onAddPersonalProfile ? [] : OFFERED_PERSONAL_PROFILES
     .filter(profile => !personalProfiles.includes(profile) && !(profile === 'student' && personalProfiles.includes('teacher')))
     .map(profile => ({ id: profile, ...spaceToAdd(profile), disabled: profileSaving, action: () => { onAddPersonalProfile(profile); onPersonalProfile(profile); } }));
+  // Las invitaciones a un estudio van primero; crear uno sólo aparece si la base dice que puedes.
+  if (!teamOnlyPreview && onInvitation) addSpaces.unshift(...(context?.studio_invitations || []).map(item => ({ id: `invitation:${item.unit_id}`, label: item.name, hint: tr('Te invita {name}', { name: item.from || `@${item.handle}` }), action: () => onInvitation(item) })));
+  if (!teamOnlyPreview && onNewStudio && context?.can_create_studio) addSpaces.push({ id: 'studio', label: tr('Crear un estudio'), hint: tr('Para producir con tu equipo'), action: onNewStudio });
   const nav = current?.kind === 'studio' ? [
     { id: 'editions', label: tr('Producciones'), icon: Layers, current: screen === 'editions', action: () => onScreenChange('editions') },
     { id: 'closed', label: tr('Cerradas'), icon: Archive, count: closedCount, current: screen === 'closed', action: () => onScreenChange('closed') },

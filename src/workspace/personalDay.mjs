@@ -1,6 +1,7 @@
 // Mi espacio · El día: qué clase acaba de terminar, cuánto tiempo libre queda, qué se entrega y qué falta por decir.
 // Sólo reglas, sin interfaz. Las horas van en minutos del día (Ciudad de México) y los días, en números de calendario.
 import { calendarDay } from './calendarModel.mjs';
+import { markOf, weeklyGoal } from './personalHabits.mjs';
 import { classesOn, compareTasks, hasGrades, kindOf, mexicoMinutes, minutes, nextClassDay, normalize, subjectStats } from './personalModel.mjs';
 
 export const EVENING = 19 * 60;
@@ -20,14 +21,15 @@ export const isExam = task => /^(examen|parcial|prueba|quiz|exam|midterm|final e
 
 // ¿Ya se anotó algo de esta materia hoy, desde que empezó la clase?
 const notedToday = (subject, start, tasks, today) => tasks.some(task => {
-  if (!same(task.subject, subject.name) || !task.created_at) return false;
+  if (![subject.name, ...(subject.covers || [])].some(name => same(task.subject, name)) || !task.created_at) return false;
   const when = new Date(task.created_at);
   return calendarDay(when) === today && mexicoMinutes(when) >= start;
 });
 
 // Las clases de hoy con su estado y, en las materias que ya terminaron, la pregunta: «ask», «yes» o «no».
 // `no` trae las materias en las que contestaste que no dejaron nada. Si una materia va dos veces, pregunta en la última.
-export function daySlots({ subjects = [], tasks = [], today, minute, no = [], ask = true }) {
+// En una actividad (gimnasio, futbol) la pregunta es otra, `visit`: si la hiciste. Sin `checkins` no se pregunta.
+export function daySlots({ subjects = [], tasks = [], today, minute, no = [], ask = true, checkins = null }) {
   const slots = classesOn(subjects, today).map(item => ({ key: `${item.subject.id}-${item.start}`, subject: item.subject, start: minutes(item.start), end: minutes(item.end) }));
   const next = slots.find(slot => slot.start > minute);
   const open = tasks.filter(task => !task.done_at && task.day === today).sort(compareTasks);
@@ -36,9 +38,11 @@ export function daySlots({ subjects = [], tasks = [], today, minute, no = [], as
     const lastDone = state === 'past' && !slots.some((other, i) => i > index && other.subject.id === slot.subject.id && other.end <= minute);
     const question = !ask || !lastDone || kindOf(slot.subject) !== 'materia' ? null
       : notedToday(slot.subject, slot.start, tasks, today) ? 'yes' : no.includes(slot.subject.id) ? 'no' : 'ask';
+    const mark = checkins && weeklyGoal(slot.subject) ? markOf(checkins, slot.subject, today) : null;
+    const visit = !checkins || !weeklyGoal(slot.subject) ? null : mark || (lastDone ? 'ask' : null);
     // Lo que se entrega se ve dentro de su clase; si va dos veces, en la primera que no ha terminado.
     const first = !slots.some((other, i) => i < index && other.subject.id === slot.subject.id && other.end > minute);
-    return { ...slot, state, question, due: state !== 'past' && first ? open.filter(task => same(task.subject, slot.subject.name)) : [] };
+    return { ...slot, state, question, visit, due: state !== 'past' && first ? open.filter(task => same(task.subject, slot.subject.name)) : [] };
   });
 }
 
@@ -128,6 +132,8 @@ export function dayOpening({ tasks = [], today, minute, slots = [], photos = {} 
   const base = { late, follow, followLate: Boolean(late.length) };
   if (evening && asking.length > 1) return { ...base, kind: 'sweep', slots: asking };
   if (asking.length) { const slot = asking.at(-1); return { ...base, kind: 'ask', slot, recent: minute - slot.end <= 12, next: nextClassDay(slot.subject, today) }; }
+  const went = slots.filter(slot => slot.visit === 'ask');
+  if (went.length) return { ...base, kind: 'went', slot: went.at(-1) };
   const half = evening && open.find(task => needsDetail(task, photos));
   if (half) return { ...base, kind: 'what', task: half };
   if (now) return { ...base, kind: 'inclass', slot: now, task: now.due[0] || dueToday[0] || null, here: Boolean(now.due.length) };
@@ -157,4 +163,12 @@ export function documentTail(content, title = '', limit = 260) {
   if (text.length <= limit) return text;
   const cut = text.slice(-limit), space = cut.indexOf(' ');
   return `…${cut.slice(space < 0 ? 0 : space + 1)}`;
+}
+
+// Un nombre largo dentro de una frase se corta en una palabra completa, para que el saludo no crezca ni empuje lo de abajo.
+export function brief(text, most = 40) {
+  const value = String(text || '').trim();
+  if (value.length <= most) return value;
+  const cut = value.slice(0, most), space = cut.lastIndexOf(' ');
+  return `${(space > most / 2 ? cut.slice(0, space) : cut).replace(/(\s+(y|e|o|a|de|del|la|el|los|las|en|con|para|por))*[\s,.;:·-]*$/i, '')}…`;
 }

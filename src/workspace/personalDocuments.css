@@ -30,6 +30,7 @@
 .gw.gw-editions .gw-docs .gw-opal-toolbar { grid-column: 1; align-content: center; padding: 8px 12px 8px 20px; }
 .gw.gw-editions .gw-docs .gw-opal-toolbar button { min-width: 34px; min-height: 34px; justify-content: center; }
 .gw.gw-editions .gw-docs .gw-opal-toolbar select { font-size: 13px; }
+.gw.gw-editions .gw-docs .gw-opal-font select { width: 98px; text-overflow: ellipsis; }
 .gw-docs .gw-personal-doc-actions { grid-column: 2; flex-wrap: nowrap; align-items: center; gap: 12px; padding: 8px var(--gw-edge-r, 24px) 8px 8px; }
 .gw-docs .gw-personal-doc-lead { display: inline-flex; align-items: center; gap: 10px; }
 .gw .gw-docs .gw-personal-doc-actions .gw-edu-primary { min-height: 36px; padding: 6px 13px; border: 1px solid var(--edu-line); background: #fff; color: var(--edu-ink); font-size: 13px; }
@@ -38,7 +39,7 @@
 .gw .gw-docs-trash:hover { background: #fbeeec; color: #a03527; }
 .gw-docs .gw-personal-doc-title, .gw-docs .gw-docs-meta, .gw-docs .gw-writing-paper, .gw-docs .gw-opal-editor-foot, .gw-docs .gw-opal-paste-notice { grid-column: 1 / -1; box-sizing: border-box; width: 100%; max-width: 808px; margin: 0 auto; }
 .gw-docs .gw-personal-doc-title { grid-row: 2; padding: 38px 24px 0; }
-.gw .gw-docs .gw-personal-doc-title input { min-height: 48px; padding: 0; font-size: clamp(26px, 3vw, 34px); font-weight: 700; letter-spacing: -.025em; outline: 0; box-shadow: none; }
+.gw .gw-docs .gw-personal-doc-title textarea, .gw .gw-docs .gw-personal-doc-title::after { min-height: 48px; padding: 6px 0; font-size: clamp(27px, 3vw, 34px); font-weight: 700; letter-spacing: -.025em; outline: 0; box-shadow: none; }
 .gw-docs-meta { grid-row: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 24px 0; }
 .gw .gw-docs-meta label { display: inline-flex; align-items: center; margin: 0; color: var(--edu-muted); }
 .gw-docs-meta label:not([data-set]) i { background: none; box-shadow: inset 0 0 0 1.5px #b9b9c2; }
@@ -63,6 +64,8 @@
 }
 /* Celular: la lista se vuelve una tira para cambiar de documento y la hoja sigue abierta debajo. */
 @media (max-width: 760px) {
+  /* En un renglón angosto, los títulos del texto van por debajo del nombre del documento. */
+  .gw .gw-docs .gw-writing-paper .tiptap h1 { font-size: 24px; } .gw .gw-docs .gw-writing-paper .tiptap h2 { font-size: 21px; } .gw .gw-docs .gw-writing-paper .tiptap h3 { font-size: 18px; }
   .gw-docs { grid-template-columns: minmax(0, 1fr); align-content: start; background: #fff; }
   .gw-docs-side { position: static; flex-direction: row; gap: 8px; max-height: none; padding: 10px 16px; background: var(--ground, #faf9f8); border-bottom: 1px solid var(--edu-line); overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none; }
   .gw-docs-start { display: contents; }
@@ -77,7 +80,7 @@
   .gw-docs-side li small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .gw-docs .gw-personal-doc-actions { padding: 6px 16px 0; }
   .gw.gw-editions .gw-docs .gw-opal-toolbar { padding: 4px 8px; }
-  .gw .gw-docs .gw-personal-doc-title input { font-size: 23px; }
+  .gw .gw-docs .gw-personal-doc-title textarea, .gw .gw-docs .gw-personal-doc-title::after { font-size: 27px; }
   .gw-docs .gw-personal-doc-title { padding: 18px 16px 0; } .gw-docs-meta { padding: 4px 16px 0; }
   .gw-docs .gw-personal-doc-editor .gw-writing-paper .tiptap { min-height: 44dvh; padding: 12px 16px 48px; }
   .gw .gw-docs .gw-writing-paper[data-empty=true]::before { left: 16px; top: 24px; }

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ExternalLink, Laptop, ShieldAlert, ShieldCheck, Smartphone, Tablet, X } from 'lucide-react';
 import { accountDevices, demoOverview, deviceKind, readSeen, rememberSeen, securityNotices, since } from './accountSecurity.mjs';
+import { createAccountRefresh } from './accountRefresh.mjs';
 import { approvalCodeLabel } from '../auth/workspaceIdentity.mjs';
 import { tr } from './i18n.mjs';
 
@@ -9,7 +10,7 @@ import { tr } from './i18n.mjs';
 const DEMO_CODE = 'KTR 4QM';
 const DEMO_CARD = ['nopal', 'faro', 'cometa', 'lima', 'tambor'];
 
-export function useAccountSecurity({ preview = false, refreshMs = 60000 } = {}) {
+export function useAccountSecurity({ preview = false } = {}) {
   const [overview, setOverview] = useState(() => preview ? demoOverview() : null);
   const [state, setState] = useState(preview ? 'ready' : 'loading');
   const [seen, setSeen] = useState(() => readSeen());
@@ -24,14 +25,18 @@ export function useAccountSecurity({ preview = false, refreshMs = 60000 } = {}) 
     try { setOverview(await call('account_overview')); setState('ready'); }
     catch (error) { setState(error.unavailable ? 'unavailable' : error.status === 401 ? 'signed-out' : 'error'); }
   }, [call, preview]);
+  const timing = useRef(null);
   useEffect(() => {
     if (preview) return undefined;
-    refresh();
-    const timer = setInterval(refresh, refreshMs);
-    const visible = () => { if (document.visibilityState === 'visible') refresh(); };
-    document.addEventListener('visibilitychange', visible);
-    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
-  }, [preview, refresh, refreshMs]);
+    const schedule = createAccountRefresh(refresh); timing.current = schedule;
+    void schedule.enter();
+    const back = () => schedule.back();
+    document.addEventListener('visibilitychange', back); window.addEventListener('focus', back);
+    return () => { schedule.dispose(); timing.current = null; document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back); };
+  }, [preview, refresh]);
+  // `open`: se abrió la campana o el menú de la cuenta. `watch`: «Tu cuenta» está abierta; devuelve cómo dejar de mirar.
+  const open = useCallback(() => timing.current?.open(), []);
+  const watch = useCallback(() => timing.current?.watch(), []);
 
   // Cada acción devuelve el mensaje para la persona; un error se lanza con el texto del servidor.
   const local = change => setOverview(current => ({ ...current, ...change(current) }));
@@ -72,8 +77,16 @@ export function useAccountSecurity({ preview = false, refreshMs = 60000 } = {}) 
       return tr('Tu tarjeta nueva ya sirve. La anterior dejó de servir.');
     },
   };
-  const notices = useMemo(() => securityNotices(overview, { seen }), [overview, seen]);
-  return { overview, state, notices, refresh, preview, demoCode: preview ? DEMO_CODE : '', ...actions };
+  // Una solicitud vencida se quita sola, sin preguntar al servidor.
+  const [expired, setExpired] = useState(0);
+  useEffect(() => {
+    const next = Math.min(...(overview?.approvals || []).map(item => Date.parse(item.expires_at || '')).filter(at => at > Date.now()));
+    if (!Number.isFinite(next)) return undefined;
+    const timer = setTimeout(() => setExpired(value => value + 1), next - Date.now() + 500);
+    return () => clearTimeout(timer);
+  }, [overview, expired]);
+  const notices = useMemo(() => securityNotices(overview, { seen }), [overview, seen, expired]);
+  return { overview, state, notices, refresh, open, watch, preview, demoCode: preview ? DEMO_CODE : '', ...actions };
 }
 
 const DeviceIcon = ({ label }) => {
@@ -122,6 +135,8 @@ export function AccountSecurityPanel({ security, focus = '', onMessage }) {
     finally { setBusy(''); }
   };
   const panel = useRef(null);
+  const { watch } = security;
+  useEffect(() => watch?.(), [watch]);
   useEffect(() => { if (focus === 'card' && !card) startCard(); }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
   // Al llegar desde la campana, el cursor va directo a lo que hay que hacer (la ventana pone el foco en «Cerrar»).
   useEffect(() => {

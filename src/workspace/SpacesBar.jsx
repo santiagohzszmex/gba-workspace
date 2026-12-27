@@ -21,7 +21,7 @@ export function SpaceAvatar({ name, imageId, size = 26, square = false }) {
   </span>;
 }
 
-function Dropdown({ className, summary, label, children }) {
+function Dropdown({ className, summary, label, onOpen, children }) {
   const details = useRef(null);
   const trigger = useRef(null);
   useEffect(() => {
@@ -30,7 +30,7 @@ function Dropdown({ className, summary, label, children }) {
     return () => document.removeEventListener('pointerdown', outside);
   }, []);
   const close = () => { if (details.current) details.current.open = false; trigger.current?.focus(); };
-  return <details className={`gw-bar-menu ${className || ''}`} ref={details} onKeyDown={event => {
+  return <details className={`gw-bar-menu ${className || ''}`} ref={details} onToggle={event => { if (event.target === details.current && details.current.open) onOpen?.(); }} onKeyDown={event => {
     if (event.key === 'Escape' && details.current.open) { event.preventDefault(); close(); }
   }}>
     <summary ref={trigger} aria-label={label}>{summary}</summary>
@@ -80,7 +80,7 @@ export default function SpacesBar({ spaces, currentSpace, onSpace, nav = [], acc
         {close => <><p className="gw-bar-menu-title">{tr('Tu GBA ID')}</p><ul className="gw-security-notices">{alerts.map(notice => <li key={notice.id}>
           <SecurityNotice notice={notice} security={security} onReview={(item, outcome) => { if (outcome !== 'error') close(); onSecurity?.(item, outcome); }} /></li>)}</ul></>}
       </Dropdown>}
-      {notificationsSlot || <Dropdown className="gw-bar-notices" label={unread ? tr('Avisos: {n} nuevos', { n: unread }) : tr('Avisos')} summary={<><Bell size={16} aria-hidden="true" />{unread > 0 && <i className="gw-bar-dot" data-urgent={alerts.some(item => item.urgent) || undefined} aria-hidden="true" />}</>}>
+      {notificationsSlot || <Dropdown className="gw-bar-notices" onOpen={security?.open} label={unread ? tr('Avisos: {n} nuevos', { n: unread }) : tr('Avisos')} summary={<><Bell size={16} aria-hidden="true" />{unread > 0 && <i className="gw-bar-dot" data-urgent={alerts.some(item => item.urgent) || undefined} aria-hidden="true" />}</>}>
         {close => <>
           <p className="gw-bar-menu-title">{tr('Avisos de GBA')}</p>
           {alerts.length > 0 && <ul className="gw-security-notices">{alerts.map(notice => <li key={notice.id}>
@@ -90,7 +90,7 @@ export default function SpacesBar({ spaces, currentSpace, onSpace, nav = [], acc
         </>}
       </Dropdown>}
       <button type="button" className="gw-refresh" aria-label={tr('Actualizar {name}', { name: BRAND.name })} title={tr('Actualizar {name}', { name: BRAND.name })} disabled={refreshing} onClick={onRefresh}><RefreshCw size={16} aria-hidden="true" /></button>
-      <Dropdown className="gw-bar-account" label={tr('Tu cuenta: {name}', { name: account.name })} summary={<AccountAvatar name={account.initialsFrom} size={28} />}>
+      <Dropdown className="gw-bar-account" onOpen={security?.open} label={tr('Tu cuenta: {name}', { name: account.name })} summary={<AccountAvatar name={account.initialsFrom} size={28} />}>
         {close => <>
           <div className="gw-bar-account-head"><AccountAvatar name={account.initialsFrom} size={36} /><span className="gw-space-names"><strong>{account.name}</strong><small>GBA ID</small></span></div>
           <ul>{account.entries.map(entry => <li key={entry.id}><button type="button" aria-current={entry.current ? 'page' : undefined} onClick={() => { close(); onAccount(entry.id); }}>{entry.label}</button></li>)}

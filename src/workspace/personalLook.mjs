@@ -6,8 +6,8 @@ export const validColors = list => (Array.isArray(list) ? list : []).filter(colo
 
 // Los originales, para enseñarlos junto a las paletas: el fondo y los tonos de las tarjetas, en el orden de sus nombres.
 const original = (...tones) => ({ ground: '#f6f5f4', ink: '#2a2726', tones: tones.map(tone => ({ tone, on: tone === '#e2ab3d' ? '#2b1d05' : '#ffffff' })) });
-export const PERSONAL_PARTS = ['Cómo vas', 'Te quedaste aquí', 'Lo que viene', 'Pendientes', 'Tu día'];
-export const PERSONAL_ORIGINAL = original('#6b2f73', '#e2ab3d', '#2a2726', '#9b1b34', '#1f6b52');
+export const PERSONAL_PARTS = ['Cómo vas', 'Te quedaste aquí', 'Lo que viene', 'Pendientes', 'Tu día', 'Actividades'];
+export const PERSONAL_ORIGINAL = original('#6b2f73', '#e2ab3d', '#2a2726', '#9b1b34', '#1f6b52', '#8a4a24');
 export const STUDIO_PARTS = ['Quién tiene qué', 'Fecha de salida', 'Lo que viene', 'Dónde va cada pieza'];
 export const STUDIO_ORIGINAL = original('#244586', '#1f6b52', '#e2ab3d', '#9b1b34');
 
@@ -15,12 +15,12 @@ export const STUDIO_ORIGINAL = original('#244586', '#1f6b52', '#e2ab3d', '#9b1b3
 export function personalLook(list) {
   const palette = validColors(list);
   if (!palette.length) return null;
-  const theme = workTheme({ palette }), { dark, ...colors } = theme, [grades, docs, upcoming, counts, classes] = tileTones({ palette }, theme, 5);
+  const theme = workTheme({ palette }), { dark, ...colors } = theme, [grades, docs, upcoming, counts, classes, habits] = tileTones({ palette }, theme, 6);
   const style = { ...Object.fromEntries(Object.entries(colors).map(([key, value]) => [`--${key}`, value])),
     '--edu-ink': theme.ink, '--edu-muted': theme.mute, '--edu-line': theme.line, '--edu-blue': theme.lit, '--edu-soft': theme.soft, '--edu-panel': theme.panel, '--edu-on': theme.onlit, '--edu-tint': theme.soft, '--edu-rim': theme.rim,
     // Para lo que sigue en papel blanco: la hoja donde se escribe y las ventanas.
     '--paper-lit': workColor({ palette }) };
-  return { mode: dark ? 'dark' : 'light', style, tints: { grades, docs, upcoming, counts, classes } };
+  return { mode: dark ? 'dark' : 'light', style, tints: { grades, docs, upcoming, counts, classes, habits } };
 }
 
 // Una producción de estudio. El inicio (`home`, `tints`) se pinta completo; en las demás pestañas (`style`) sólo cambian los

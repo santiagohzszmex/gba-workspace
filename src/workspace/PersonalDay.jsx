@@ -1,9 +1,9 @@
 import { locale, tr } from './i18n.mjs';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Plus } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { clockText, dayMonth, dayOfMonth, longDay, shortDay, spanText, weekdayName } from './homeDates.mjs';
 import { SUBJECT_COLORS, kindOf, subjectByName } from './personalModel.mjs';
-import { dayHours, dayOpening, dayRange, documentTail, freeGaps, gradesView, isExam, needsDetail, slotLanes } from './personalDay.mjs';
+import { brief, dayHours, dayOpening, dayRange, documentTail, freeGaps, gradesView, isExam, needsDetail, slotLanes } from './personalDay.mjs';
 import { subjectStyle } from './PersonalSubjects.jsx';
 import { GOLD, HomeOpen, MiniWeek, Tile, Tint } from './HomeKit.jsx';
 import './personalDay.css';
@@ -15,35 +15,38 @@ const oneHour = total => Math.round(total) === 60;
 export const forDay = (day, today, long = false) => day === today ? tr('para hoy') : day === today + 1 ? tr('para mañana')
   : tr('para el {day}', { day: long || day > today + 6 ? `${weekdayName(day)} ${dayOfMonth(day)}` : weekdayName(day) });
 const onDay = (day, today) => day === today + 1 ? tr('mañana') : tr('el {day}', { day: day > today + 6 ? `${weekdayName(day)} ${dayOfMonth(day)}` : weekdayName(day) });
-const quoted = task => `«${task.title}»`;
+const quoted = task => `«${brief(task.title, 48)}»`;
 
+const asks = slot => slot.question === 'ask' || slot.visit === 'ask';
 function YesNo({ slot, onAnswer, busy, big, loose }) {
-  const name = slot.subject.name;
+  const name = slot.subject.name, visit = slot.visit === 'ask';
   const buttons = <>
-    <button type="button" className={big ? 'gh-btn' : undefined} disabled={busy} aria-label={tr('Sí, dejaron tarea de {name}', { name })} onClick={() => onAnswer(slot.subject, true)}>{tr('Sí')}</button>
-    <button type="button" className={big ? 'gh-btn' : undefined} data-alt={big || undefined} disabled={busy} aria-label={tr('No dejaron tarea de {name}', { name })} onClick={() => onAnswer(slot.subject, false)}>{tr('No')}</button>
+    <button type="button" className={big ? 'gh-btn' : undefined} disabled={busy} aria-label={visit ? tr('Sí hice {name}', { name }) : tr('Sí, dejaron tarea de {name}', { name })} onClick={() => onAnswer(slot.subject, true)}>{tr('Sí')}</button>
+    <button type="button" className={big ? 'gh-btn' : undefined} data-alt={big || undefined} disabled={busy} aria-label={visit ? tr('Hoy no hice {name}', { name }) : tr('No dejaron tarea de {name}', { name })} onClick={() => onAnswer(slot.subject, false)}>{tr('No')}</button>
   </>;
   return big ? buttons : <div className="gd-ask" data-loose={loose || undefined}>{buttons}</div>;
 }
 
 // Arriba: una frase, lo que la acompaña y como mucho dos botones.
-export function DayOpen({ day, today, minute, name, school = true, busy, hello, undoTask, onAnswer, onNote, onTask, onToggle }) {
-  const { tasks, slots, photos } = day;
+export function DayOpen({ day, today, minute, name, school = true, busy, hello, undoTask, onAnswer, onTask, onToggle }) {
+  const { tasks, slots, photos, school: ofSchool = () => true, week } = day;
   const opening = dayOpening({ tasks, today, minute, slots, photos });
   const { kind, slot, task, follow, followLate, late } = opening;
-  const asking = slots.some(item => item.question === 'ask');
+  // Una tarea de la escuela se entrega; lo demás (pagar la luz, comprar algo) sólo «te toca».
+  const dueSay = (row, school, other, exam) => tr(exam && isExam(row) ? exam : ofSchool(row) ? school : other, { what: quoted(row) });
   const when = `${longDay(today)}, ${clockText(minute)}`;
-  const note = <button type="button" className="gd-note" data-soft={asking || undefined} disabled={busy} onClick={onNote}><Plus size={18} aria-hidden="true" />{asking ? tr('Anotar otra cosa') : school ? tr('Me dejaron tarea') : tr('Nueva tarea')}</button>;
   const actions = (...items) => <div className="gh-acts">{items.filter(Boolean)}</div>;
   const doIt = row => <button key="do" type="button" className="gh-btn" onClick={() => onTask(row, true)}>{tr('Hacerla ahora')}</button>;
   const did = row => <button key="did" type="button" className="gh-btn" data-alt disabled={busy} onClick={() => onToggle(row)}><Check size={18} aria-hidden="true" />{tr('Ya la hice')}</button>;
   const undo = undoTask && <button key="undo" type="button" className="gh-btn" data-alt disabled={busy} onClick={() => onToggle(undoTask)}>{tr('Deshacer')}</button>;
-  const later = follow ? followLate ? tr('Quedó pendiente de antes: {what}.', { what: quoted(follow) }) : tr('Lo que sigue: {what}, {when}.', { what: quoted(follow), when: onDay(follow.day, today) }) : tr('No tienes entregas esta semana.');
+  const later = follow ? followLate ? tr('Quedó pendiente de antes: {what}.', { what: quoted(follow) }) : tr('Lo que sigue: {what}, {when}.', { what: quoted(follow), when: onDay(follow.day, today) }) : tr('No tienes pendientes esta semana.');
   const more = count => count > 1 ? tr('Además te faltan otras {n} para hoy.', { n: count }) : count === 1 ? tr('Además te falta otra para hoy.') : '';
   const lateToo = late.length ? tr('Quedó pendiente de antes: {what}.', { what: quoted(late[0]) }) : '';
   const forward = follow && (followLate ? [doIt(follow), did(follow)] : [<button key="ahead" type="button" className="gh-btn" data-alt={undo ? true : undefined} onClick={() => onTask(follow, true)}>{tr('Adelantar')}</button>]);
+  // «la escuela» a media frase; las demás, por su nombre.
+  const called = subject => subject.said || brief(subject.name);
   const freeBefore = (time, subject) => time < 5 ? tr('{name} está por empezar.', { name: subject }) : oneHour(time) ? tr('Tienes 1 hora libre antes de {name}.', { name: subject }) : tr('Tienes {time} libres antes de {name}.', { time: spanText(time), name: subject });
-  const starts = () => opening.first ? tr('Tu día empieza con {name} a las {time}.', { name: slot.subject.name, time: clockText(slot.start) }) : freeBefore(opening.free, slot.subject.name);
+  const starts = () => opening.first ? tr('Tu día empieza con {name} a las {time}.', { name: called(slot.subject), time: clockText(slot.start) }) : freeBefore(opening.free, called(slot.subject));
 
   let title, sub = '', body = null;
   if (hello) { title = name ? tr('Hola, {name}.', { name }) : tr('Mi espacio'); sub = tr('Tus tareas, documentos y fechas, sólo para ti.'); }
@@ -51,33 +54,38 @@ export function DayOpen({ day, today, minute, name, school = true, busy, hello, 
     title = tr('Antes de cerrar el día, ¿te dejaron algo?'); sub = tr('Toca y listo. Lo que digas que sí queda para tu próxima clase.');
     body = <ul className="gd-sweep">{opening.slots.map(item => <li key={item.key} style={subjectStyle(item.subject.color)}><b>{item.subject.name}</b><YesNo slot={item} onAnswer={onAnswer} busy={busy} big /></li>)}</ul>;
   } else if (kind === 'ask') {
-    title = tr(opening.recent ? 'Terminó {name}. ¿Te dejaron tarea?' : 'Hoy tuviste {name}. ¿Te dejaron tarea?', { name: slot.subject.name });
+    title = tr(opening.recent || slot.subject.said ? 'Terminó {name}. ¿Te dejaron tarea?' : 'Hoy tuviste {name}. ¿Te dejaron tarea?', { name: called(slot.subject) });
     sub = opening.next == null ? tr('Con un toque queda anotada.') : tr('Con un toque queda anotada {when}, tu próxima clase.', { when: forDay(opening.next, today) });
     body = actions(<button key="yes" type="button" className="gh-btn" disabled={busy} onClick={() => onAnswer(slot.subject, true)}>{tr('Sí, dejaron')}</button>, <button key="no" type="button" className="gh-btn" data-alt disabled={busy} onClick={() => onAnswer(slot.subject, false)}>{tr('No dejaron')}</button>);
+  } else if (kind === 'went') {
+    const own = week?.(slot.subject);
+    title = tr('Hoy tocaba {name}. ¿Lo hiciste?', { name: brief(slot.subject.name) });
+    sub = own ? own.done ? tr('Llevas {done} de {goal} esta semana.', own) : tr('Sería la primera de {goal} esta semana.', own) : '';
+    body = actions(<button key="yes" type="button" className="gh-btn" disabled={busy} onClick={() => onAnswer(slot.subject, true)}><Check size={18} aria-hidden="true" />{tr('Sí, listo')}</button>, <button key="no" type="button" className="gh-btn" data-alt disabled={busy} onClick={() => onAnswer(slot.subject, false)}>{tr('Hoy no')}</button>);
   } else if (kind === 'what') {
-    title = task.subject ? tr('¿Qué era la tarea de {name}?', { name: task.subject }) : tr('¿Qué era la tarea que anotaste?');
+    title = task.subject ? tr('¿Qué era la tarea de {name}?', { name: brief(task.subject) }) : tr('¿Qué era la tarea que anotaste?');
     sub = tr('La anotaste con un toque. Ahora que tienes tiempo, dinos qué era.');
     body = actions(<button key="what" type="button" className="gh-btn" onClick={() => onTask(task)}>{tr('Decir qué era')}</button>);
   } else if (kind === 'inclass') {
-    title = tr(kindOf(slot.subject) === 'materia' ? 'Estás en {name} hasta las {time}.' : 'Tienes {name} hasta las {time}.', { name: slot.subject.name, time: clockText(slot.end) });
-    if (task) { title += ` ${opening.here ? tr('Ahí entregas {what}.', { what: quoted(task) }) : tr('Hoy entregas {what}.', { what: quoted(task) })}`; sub = lateToo; body = actions(did(task)); } else sub = later;
+    title = tr(kindOf(slot.subject) === 'materia' ? 'Estás en {name} hasta las {time}.' : 'Tienes {name} hasta las {time}.', { name: called(slot.subject), time: clockText(slot.end) });
+    if (task) { title += ` ${opening.here ? dueSay(task, 'Ahí entregas {what}.', 'Ahí te toca {what}.') : dueSay(task, 'Hoy entregas {what}.', 'Hoy te toca {what}.')}`; sub = lateToo; body = actions(did(task)); } else sub = later;
   } else if (kind === 'due') {
-    title = `${starts()} ${opening.here ? isExam(task) ? tr('Ahí tienes {what}.', { what: quoted(task) }) : tr('Ahí entregas {what}.', { what: quoted(task) }) : tr('Hoy entregas {what}.', { what: quoted(task) })}`;
+    title = `${starts()} ${opening.here ? dueSay(task, 'Ahí entregas {what}.', 'Ahí te toca {what}.', 'Ahí tienes {what}.') : dueSay(task, 'Hoy entregas {what}.', 'Hoy te toca {what}.')}`;
     sub = [more(opening.more) || (lateToo ? '' : tr('Es lo único que debes hoy.')), lateToo].filter(Boolean).join(' ');
     body = actions(doIt(task), did(task));
   } else if (kind === 'cleared') {
-    title = tr('Ya no debes nada para hoy. {name} empieza en {time}.', { name: slot.subject.name, time: spanText(opening.free) }); sub = later; body = undo ? actions(undo) : null;
+    title = tr('Ya no debes nada para hoy. {name} empieza en {time}.', { name: brief(slot.subject.name), time: spanText(opening.free) }); sub = later; body = undo ? actions(undo) : null;
   } else if (kind === 'free') { title = starts(); sub = later; body = forward ? actions(...forward, undo) : null; }
-  else if (kind === 'duetoday') { title = isExam(task) ? tr('Hoy tienes {what}.', { what: quoted(task) }) : tr('Hoy entregas {what}.', { what: quoted(task) }); sub = [more(opening.more) || (lateToo ? '' : tr('Es lo único que debes hoy.')), lateToo].filter(Boolean).join(' '); body = actions(doIt(task), did(task)); }
+  else if (kind === 'duetoday') { title = dueSay(task, 'Hoy entregas {what}.', 'Hoy te toca {what}.', 'Hoy tienes {what}.'); sub = [more(opening.more) || (lateToo ? '' : tr('Es lo único que debes hoy.')), lateToo].filter(Boolean).join(' '); body = actions(doIt(task), did(task)); }
   else if (kind === 'late') { title = tr('Se te quedó pendiente {what}.', { what: quoted(task) }); sub = opening.more ? tr('Y hay otras {n} de antes. Empieza por ésta.', { n: opening.more }) : follow ? later : tr('Ponte al día y listo.'); body = actions(doIt(task), did(task), undo); }
   else {
     const tomorrow = opening.tomorrow;
-    title = kind === 'evening' ? `${tr('Listo por hoy.')} ${tomorrow ? isExam(tomorrow) ? tr('Mañana tienes {what}.', { what: quoted(tomorrow) }) : tr('Mañana entregas {what}.', { what: quoted(tomorrow) }) : tr('Mañana no entregas nada.')}`
-      : kind === 'finished' ? tr('Ya terminaste tus clases de hoy.') : tr('Hoy no debes nada.');
+    title = kind === 'evening' ? `${tr('Listo por hoy.')} ${tomorrow ? dueSay(tomorrow, 'Mañana entregas {what}.', 'Mañana te toca {what}.', 'Mañana tienes {what}.') : tr(school ? 'Mañana no entregas nada.' : 'Mañana no tienes pendientes.')}`
+      : kind === 'finished' ? tr(slots.every(item => kindOf(item.subject) === 'materia') ? 'Ya terminaste tus clases de hoy.' : 'Ya pasó todo lo que tenías con horario hoy.') : tr(school ? 'Hoy no debes nada.' : 'Hoy no tienes pendientes.');
     sub = kind === 'evening' && tomorrow ? '' : later;
     body = kind === 'evening' ? undo ? actions(undo) : null : follow || undo ? actions(...(forward || []), undo) : null;
   }
-  return <HomeOpen when={when} title={title} sub={sub} aside={note}>{body}</HomeOpen>;
+  return <HomeOpen when={when} title={title} sub={sub}>{body}</HomeOpen>;
 }
 
 const pct = value => `${Math.round(value * 1e4) / 100}%`;
@@ -85,19 +93,22 @@ export function DayLine({ day, minute, upright, busy, onAnswer, onTask, onReopen
   const { slots, photos } = day;
   const range = dayRange(slots, minute), lanes = slotLanes(slots);
   const at = value => pct((value - range.from) / (range.to - range.from)), size = value => pct(value / (range.to - range.from));
-  return <div className="gd-day" data-up={upright || undefined} style={{ '--span': range.to - range.from }}>
+  // Parado, una clase de 50 minutos necesita alto para su nombre y su pregunta.
+  const tall = Math.min(1.3, Math.max(.76, 50 / Math.min(...slots.map(slot => slot.end - slot.start), 60))).toFixed(2);
+  return <div className="gd-day" data-up={upright || undefined} style={{ '--span': range.to - range.from, '--px': tall }}>
     {dayHours(range, upright).map(hour => <span key={hour} className="gd-hour" style={{ '--a': at(hour) }} aria-hidden="true">{clockText(hour)}</span>)}
     {freeGaps(slots, range, minute).map(gap => <div key={gap.start} className="gd-hole" style={{ '--a': at(gap.start), '--n': size(gap.end - gap.start) }}><b>{spanText(gap.end - gap.start)}</b>{oneHour(gap.end - gap.start) ? tr('libre') : tr('libres')}</div>)}
     {slots.map(slot => {
-      const { lane, of } = lanes[slot.key], asks = slot.question === 'ask', due = slot.due[0];
+      const { lane, of } = lanes[slot.key], ask = asks(slot), due = slot.due[0];
       const answered = slot.question === 'yes' && day.tasks.find(task => !task.done_at && subjectByName([slot.subject], task.subject) && needsDetail(task, photos));
       return <div key={slot.key} className="gd-class" data-state={slot.state} style={{ ...subjectStyle(slot.subject.color), '--a': at(slot.start), '--n': size(slot.end - slot.start), '--from': lane / of, '--part': 1 / of }}>
         <b>{slot.subject.name}</b>
-        <span>{asks ? tr('¿Dejaron tarea?') : slot.state === 'now' ? tr('Ahora, hasta las {time}', { time: clockText(slot.end) }) : tr('{from} a {to}', { from: clockText(slot.start), to: clockText(slot.end) })}</span>
+        <span>{ask ? slot.visit === 'ask' ? tr('¿Lo hiciste?') : tr('¿Dejaron tarea?') : slot.state === 'now' ? tr('Ahora, hasta las {time}', { time: clockText(slot.end) }) : tr('{from} a {to}', { from: clockText(slot.start), to: clockText(slot.end) })}</span>
         {slot.state !== 'past' && slot.subject.room && <span>{slot.subject.room}</span>}
-        {due && <button type="button" className="gd-tag" onClick={() => onTask(due)}>{isExam(due) ? due.title : tr('Entregas: {what}', { what: due.title })}{slot.due.length > 1 && ` +${slot.due.length - 1}`}</button>}
-        {asks && <YesNo slot={slot} onAnswer={onAnswer} busy={busy} />}
+        {due && <button type="button" className="gd-tag" onClick={() => onTask(due)}><i>{isExam(due) ? due.title : tr('Entregas: {what}', { what: due.title })}{slot.due.length > 1 && ` +${slot.due.length - 1}`}</i></button>}
+        {ask && <YesNo slot={slot} onAnswer={onAnswer} busy={busy} />}
         {slot.question === 'yes' && (answered ? <button type="button" className="gd-tag" onClick={() => onTask(answered)}>{tr('Tarea anotada')}</button> : <span className="gd-tag">{tr('Tarea anotada')}</span>)}
+        {['done', 'skipped'].includes(slot.visit) && <button type="button" className="gd-tag" title={tr('Cambiar la respuesta')} aria-label={tr('{name}: {what}. Cambiar la respuesta', { name: slot.subject.name, what: slot.visit === 'done' ? tr('Hecho') : tr('Hoy no') })} onClick={() => onReopen(slot.subject)}>{slot.visit === 'done' ? tr('Hecho') : tr('Hoy no')}</button>}
         {slot.question === 'no' && <button type="button" className="gd-tag" title={tr('Cambiar la respuesta')} aria-label={tr('{name}: sin tarea. Cambiar la respuesta', { name: slot.subject.name })} onClick={() => onReopen(slot.subject)}>{tr('Sin tarea')}</button>}
       </div>;
     })}
@@ -117,17 +128,19 @@ export function DayCard({ form, tint, onOpen, ...props }) {
   // Con tarea o clase, la tarjeta lleva el color de la materia; si no hay ninguna, el de tu espacio.
   const calm = tint || { tone: SUBJECT_COLORS.jade.ink };
   const { day, minute, busy, onAnswer } = props, { slots } = day;
-  if (!slots.length) return form === 's' ? <Tile {...calm} title={tr('Tu día')} text={tr('Hoy no tienes clases.')} onOpen={onOpen} />
-    : <Tint {...calm}><h2>{tr('Tu día')}</h2><p className="gh-word">{tr('Hoy no tienes clases.')}</p><button type="button" className="gh-link gh-end" onClick={onOpen}>{tr('Ver tu horario')}</button></Tint>;
+  const nothing = tr(day.classes === false ? 'Hoy no tienes nada con horario.' : 'Hoy no tienes clases.');
+  if (!slots.length) return form === 's' ? <Tile {...calm} title={tr('Tu día')} text={nothing} onOpen={onOpen} />
+    : <Tint {...calm}><h2>{tr('Tu día')}</h2><p className="gh-word">{nothing}</p><button type="button" className="gh-link gh-end" onClick={onOpen}>{tr('Ver tu horario')}</button></Tint>;
   if (form === 's' || form === 'm') {
     const list = form === 'm' ? <ul className="gh-rows">{slots.map(slot => <li key={slot.key}><time className="gh-chip">{clockText(slot.start)}</time><span><b>{slot.subject.name}</b><small>{slot.state === 'past' ? tr('Ya pasó') : [tr('Hasta las {time}', { time: clockText(slot.end) }), slot.subject.room].filter(Boolean).join(', ')}</small>
-      {slot.question === 'ask' && <button type="button" className="gh-link" disabled={busy} onClick={() => onAnswer(slot.subject, true)}>{tr('Me dejaron tarea')}</button>}</span></li>)}</ul> : null;
-    const slot = slots.filter(item => item.question === 'ask').at(-1), next = slots.find(item => item.state === 'next'), now = slots.find(item => item.state === 'now');
+      {slot.question === 'ask' && <button type="button" className="gh-link" disabled={busy} onClick={() => onAnswer(slot.subject, true)}>{tr('Me dejaron tarea')}</button>}
+      {slot.visit === 'ask' && <button type="button" className="gh-link" disabled={busy} onClick={() => onAnswer(slot.subject, true)}>{tr('Ya lo hice')}</button>}</span></li>)}</ul> : null;
+    const slot = slots.filter(asks).at(-1), next = slots.find(item => item.state === 'next'), now = slots.find(item => item.state === 'now');
     const mini = active => <MiniDay slots={slots} minute={minute} active={active} />;
-    if (slot) return <Tile tone={toneOf(slot.subject)} title={tr('¿Dejaron tarea?')} text={slot.subject.name} list={list}>{list ? mini(slot) : <YesNo slot={slot} onAnswer={onAnswer} busy={busy} loose />}</Tile>;
+    if (slot) return <Tile tone={toneOf(slot.subject)} title={slot.visit === 'ask' ? tr('¿Lo hiciste?') : tr('¿Dejaron tarea?')} text={slot.subject.name} list={list}>{list ? mini(slot) : <YesNo slot={slot} onAnswer={onAnswer} busy={busy} loose />}</Tile>;
     if (now) return <Tile tone={toneOf(now.subject)} title={tr('Ahora')} text={now.subject.name} list={list} foot={tr('Termina en {time}', { time: spanText(now.end - minute) })}>{mini(now)}</Tile>;
     if (next) return <Tile tone={toneOf(next.subject)} title={tr('Sigue')} big={clockText(next.start)} say={next.subject.room} list={list} foot={`${next.subject.name}, ${tr('en {time}', { time: spanText(next.start - minute) })}`}>{mini(next)}</Tile>;
-    return <Tile {...calm} title={tr('Tu día')} text={tr('Ya terminaste tus clases')} list={list}>{mini()}</Tile>;
+    return <Tile {...calm} title={tr('Tu día')} text={slots.every(item => kindOf(item.subject) === 'materia') ? tr('Ya terminaste tus clases') : tr('Ya pasó lo de hoy')} list={list}>{mini()}</Tile>;
   }
   return <><h2>{tr('Tu día')}</h2><DayLine {...props} upright={form === 'v'} /></>;
 }
@@ -143,12 +156,12 @@ export function WeekCard({ form, tint, week, today, registered, photos, freshId,
   // Oscura, para que cada bloque lleve el color de su materia. Con los colores de tu espacio, el bloque usa el del texto.
   const bright = task => tint ? null : `color-mix(in srgb, ${toneOf(subjectByName(registered, task.subject))} 52%, #fff)`;
   const list = form !== 'm' ? null : <>{week.count ? <ul className="gh-rows">{week.days.flatMap(row => row.tasks.map(task => <li key={task.id}><time className="gh-chip" style={tint ? undefined : { '--chip': bright(task) }}>{row.day <= today + 1 ? name(row.day) : `${shortDay(row.day)} ${dayOfMonth(row.day)}`}</time><button type="button" className="gh-plain" onClick={() => onTask(task)}><b>{task.title}</b><small>{detail(task)}</small></button></li>))}</ul>
-    : <p>{tr('No tienes entregas esta semana.')}</p>}{rest}</>;
-  if (form === 's' || form === 'm') return <Tile {...(tint || { tone: '#2a2726' })} title={tr('Lo que viene')} big={week.count} say={week.count === 1 ? tr('entrega en 7 días') : tr('entregas en 7 días')} onOpen={onTasks} list={list}>
+    : <p>{tr('No tienes pendientes esta semana.')}</p>}{rest}</>;
+  if (form === 's' || form === 'm') return <Tile {...(tint || { tone: '#2a2726' })} title={tr('Lo que viene')} big={week.count} say={week.count === 1 ? tr('pendiente en 7 días') : tr('pendientes en 7 días')} onOpen={onTasks} list={list}>
     <MiniWeek days={week.days.map(row => ({ key: row.day, now: row.day === today, letter: shortDay(row.day)[0].toUpperCase(), blocks: row.tasks.map(bright) }))} /></Tile>;
   return <><h2>{tr('Lo que viene')}</h2><ul className="gd-week">{week.days.map(row => <li key={row.day} data-none={row.tasks.length ? undefined : ''}>
     <div className="gd-date"><b>{dayOfMonth(row.day)}</b>{name(row.day)}</div>
-    <div>{row.tasks.map(task => <button type="button" key={task.id} className="gd-due" data-exam={isExam(task) || undefined} data-half={needsDetail(task, photos) || undefined} data-fresh={task.id === freshId || undefined} style={style(task)} onClick={() => onTask(task)}>{task.title}{detail(task) && <small>{detail(task)}</small>}</button>)}</div></li>)}</ul>{rest}</>;
+    <div>{row.tasks.map(task => <button type="button" key={task.id} className="gd-due" data-exam={isExam(task) || undefined} data-half={needsDetail(task, photos) || undefined} data-fresh={task.id === freshId || undefined} style={style(task)} onClick={() => onTask(task)}><b>{task.title}</b>{detail(task) && <small>{detail(task)}</small>}</button>)}</div></li>)}</ul>{rest}</>;
 }
 
 const gradeNumber = value => Number(value).toLocaleString(locale(), { minimumFractionDigits: 0, maximumFractionDigits: 1 });

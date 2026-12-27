@@ -90,10 +90,10 @@ try{
  eq(Object.keys(m.PROFILES),['student','teacher','freelance','studio','company']);
  ok(Object.values(m.PROFILES).every(p=>p.label&&p.tagline&&p.example&&p.who&&p.highlights.length===3));
  eq(m.TOUR.map(t=>t.id),['plan','create','review','library']);
- // Escuela primero: estudiantes y docentes ven Mi espacio (anotar, horario, documentos), no producciones.
- eq(m.tourForProfile('student').map(t=>t.id),['capture','schedule','write','grades']);
- eq(m.tourForProfile('teacher').map(t=>t.id),['capture','schedule','write','calendar']);
- ok(/#historia viernes/.test(m.tourForProfile('student')[0].text)&&/#3B/.test(m.tourForProfile('teacher')[0].text));
+ // Tu día a día y docentes ven Mi espacio (anotar y escribir), no producciones. El horario no se enseña: se arma con las preguntas.
+ eq(m.tourForProfile('student').map(t=>t.id),['capture','write']);
+ eq(m.tourForProfile('teacher').map(t=>t.id),['capture','write','calendar']);
+ ok(/Llevar bata jueves/.test(m.tourForProfile('student')[0].text)&&/3B/.test(m.tourForProfile('teacher')[0].text));
  eq(m.tourForProfile('studio')[0].title,'Divide el trabajo');
  eq(m.onboardingSteps('freelance'),['hello','profile','artist','tour','next']);
  eq(m.onboardingSteps('studio'),m.STEPS);
@@ -113,15 +113,17 @@ try{
  m.writeOnboarding(storage,'u1',{profile:'otro',done:true});eq(m.readOnboarding(storage,'u1').profile,'teacher','perfil desconocido no se guarda');
  store.set(m.onboardingKey('u3'),'{roto');eq(m.readOnboarding(storage,'u3'),null);m.writeOnboarding(storage,'u1',null);eq(m.readOnboarding(storage,'u1'),null);
  m.writeOnboarding({setItem(){throw Error('lleno');}},'u1',{profile:'student'});checks++;
- const hello=render(m.TeamWelcome,{userId:'u1',handle:'ana',name:'Ana',onRefresh:()=>{}});
- ok(/Hola, Ana\./.test(hello)&&/Tus clases y tus tareas, en orden/.test(hello)&&/Hoy tienes clase/.test(hello)&&/>Artistas</.test(hello)&&/>Estudios</.test(hello)&&!/Portada|Espera tu revisión/.test(hello)&&/>Empezar/.test(hello)&&/Saltar introducción/.test(hello)&&/aria-label="Paso 1 de 4"/.test(hello)&&!/@ana/.test(hello),'empieza por el saludo');
+ const hello=render(m.TeamWelcome,{onAccess:()=>{}});
+ ok(/Hola\./.test(hello)&&/Tu día, en orden/.test(hello)&&/Hoy tienes clase/.test(hello)&&!/>Artistas<|>Estudios</.test(hello)&&!/Portada|Espera tu revisión/.test(hello)&&/>Empezar/.test(hello)&&/aria-label="Paso 1 de 4"/.test(hello),'empieza por el saludo, sin adelantar la pregunta que sigue');
+ const signedIn=render(m.TeamWelcome,{userId:'u1',handle:'ana',name:'Ana',onRefresh:()=>{}});
+ ok(/Hola, Ana\./.test(signedIn)&&/¿Qué te trae a Workspace\?/.test(signedIn)&&/aria-label="Paso 1 de 3"/.test(signedIn)&&!/Tu día, en orden|>Empezar|>Atrás</.test(signedIn),'quien ya entró no repite el saludo: empieza por la pregunta');
  const profiles=render(m.TeamWelcome,{userId:'u1',onRefresh:()=>{},initialStep:'profile'});
- ok(/¿Qué te trae a Workspace\?/.test(profiles)&&/role="radiogroup"/.test(profiles)&&(profiles.match(/role="radio"/g)||[]).length===3&&/Estudiante/.test(profiles)&&/>Artista independiente</.test(profiles)&&/>Estudio o equipo creativo</.test(profiles)&&!/>Docente</.test(profiles)&&!/Empresa o marca/.test(profiles),'sólo estudiantes, artistas y estudios');
+ ok(/¿Qué te trae a Workspace\?/.test(profiles)&&/role="radiogroup"/.test(profiles)&&(profiles.match(/role="radio"/g)||[]).length===3&&/>Mi día a día</.test(profiles)&&/>Artista independiente</.test(profiles)&&/>Estudio o equipo creativo</.test(profiles)&&!/>Docente</.test(profiles)&&!/Empresa o marca/.test(profiles),'tu día a día, artistas y estudios');
  eq(m.WELCOME_PROFILES,['student','freelance','studio']);eq(m.OFFERED_PERSONAL_PROFILES,['student','freelance']);
  ok(!/>Docentes</.test(hello),'el saludo ya no nombra a docentes');
- ok(/Clases, tareas y calificaciones/.test(profiles)&&!/Continuar/.test(profiles)&&!/Anota tus tareas, ten tu horario/.test(profiles),'tocar un perfil ya es elegir; sin párrafos');
+ ok(/Escuela, trabajo, ejercicio y lo tuyo/.test(profiles)&&!/Continuar/.test(profiles)&&!/Anota tus tareas, ten tu horario/.test(profiles),'tocar un perfil ya es elegir; sin párrafos');
  const tour=render(m.TeamWelcome,{userId:'u1',onRefresh:()=>{},initialStep:'tour',initialProfile:'student'});
- ok(/aria-label="Paso 3 de 4"/.test(tour)&&/>Estudiante</.test(tour)&&/Anota en una línea/.test(tour)&&/role="tablist"/.test(tour)&&/Ensayo #historia viernes/.test(tour)&&/de 10/.test(tour)&&/>Siguiente</.test(tour)&&!/Anota una tarea en una línea/.test(tour),'el recorrido se prueba, no se lee');
+ ok(/aria-label="Paso 2 de 3"/.test(tour)&&/>Mi día a día</.test(tour)&&/Anota en una línea/.test(tour)&&/role="tablist"/.test(tour)&&/Llevar bata jueves/.test(tour)&&/Estás en Química/.test(tour)&&!/Gimnasio|Siempre sabe/.test(tour)&&/>Siguiente</.test(tour)&&!/Anota una tarea en una línea/.test(tour),'el recorrido se prueba, no se lee');
  ok(/aria-selected="true"[^>]*><span>Anota/.test(tour),'la etapa inicial «plan» de otro recorrido cae en la primera del escolar');
  const tourLast=render(m.TeamWelcome,{userId:'u1',onRefresh:()=>{},initialStep:'tour',initialProfile:'teacher',initialStage:'calendar'});
  ok(/>Continuar</.test(tourLast)&&/Cierre de calificaciones/.test(tourLast)&&!/>Siguiente</.test(tourLast),'la última etapa del recorrido docente lleva al siguiente paso');
@@ -131,8 +133,8 @@ try{
  ok(/aria-label="Paso 3 de 5"/.test(artistSetup)&&/¿Qué creas\?/.test(artistSetup)&&/aria-checked="true"[^>]*data-discipline="music"/.test(artistSetup)&&/>Foto y video</.test(artistSetup)&&!/<select/.test(artistSetup),'disciplinas para tocar, sin menús');
  const artistTour=render(m.TeamWelcome,{onAccess:()=>{},initialStep:'tour',initialProfile:'freelance',initialArtist:{discipline:'visual',goal:'work'}});
  ok(/Tu obra, con su identidad/.test(artistTour)&&/Serie de ilustraciones/.test(artistTour)&&/Probar una paleta de dos colores/.test(artistTour)&&/Lanzamiento/.test(artistTour)&&!/Divide el trabajo|Aprobada por el área/.test(artistTour));
- const artistAccess=render(m.TeamWelcome,{onAccess:()=>{},initialStep:'next',initialProfile:'freelance'});
- ok(/Tu espacio creativo/.test(artistAccess)&&/tu nombre o con el que firmas tu obra/.test(artistAccess)&&/GBA ID<\/span>/.test(artistAccess)&&/Ya tengo un GBA ID/.test(artistAccess)&&!/Únete a tu equipo/.test(artistAccess));
+ const artistAccess=render(m.TeamWelcome,{onAccess:()=>{},initialStep:'next',initialProfile:'freelance',initialStage:'artist-dates'});
+ ok(/aria-label="Paso 4 de 5"/.test(artistAccess)&&/>Crear mi GBA ID</.test(artistAccess)&&!/Tu espacio creativo|Ya tengo un GBA ID/.test(artistAccess),'el recorrido termina en el GBA ID, sin una pantalla que repita el botón; al volver se queda en la última etapa');
  const artistAccount=render(m.TeamWelcome,{userId:'artist',accountProfile:'freelance',onPersonal:()=>{}});
  ok(/Tu espacio creativo/.test(artistAccount)&&/Abrir mi espacio/.test(artistAccount)&&!/Únete a tu equipo/.test(artistAccount));
  ok(!/Divide el trabajo|Aprobada por el área/.test(tour),'recorrido individual sin repartir ni pedir una aprobación');
@@ -142,17 +144,21 @@ try{
  const personal=render(m.TeamWelcome,{userId:'u1',handle:'ana',onRefresh:()=>{},initialStep:'next',initialProfile:'student'});
  ok(/Tu espacio personal/.test(personal)&&/Tu GBA ID está listo/.test(personal)&&/Tengo una invitación/.test(personal)&&!/Únete a tu equipo/.test(personal)&&!/Abrir mi espacio/.test(personal),'sin el espacio personal conectado no ofrece abrirlo');
  const personalOpen=render(m.TeamWelcome,{userId:'u1',handle:'ana',onRefresh:()=>{},initialStep:'next',initialProfile:'student',onPersonal:()=>{}});
- ok(/Abrir mi espacio/.test(personalOpen)&&/arma tu semestre/.test(personalOpen)&&!/en preparación/.test(personalOpen),'con «Mi espacio» la bienvenida lleva directo a él');
+ ok(/Abrir mi espacio/.test(personalOpen)&&!/cuéntanos cómo es tu semana/.test(personalOpen)&&!/en preparación/.test(personalOpen),'con «Mi espacio» la bienvenida lleva directo a él');
  const nextOpen=render(m.TeamWelcome,{userId:'u1',handle:'@ana',onRefresh:()=>{},initialStep:'next',initialProfile:'studio',onPersonal:()=>{}});
  ok(/Únete a tu equipo/.test(nextOpen)&&/tu espacio personal<\/button>/.test(nextOpen),'mientras llega la invitación se puede usar el espacio personal');
  const syncedProfile=render(m.TeamWelcome,{userId:'u1',accountProfile:'student'});
- ok(/Perfil de Workspace · Estudiante/.test(syncedProfile)&&/Tu espacio personal/.test(syncedProfile),'recupera el perfil guardado sin depender de este dispositivo');
+ ok(/Perfil de Workspace · Mi día a día/.test(syncedProfile)&&/Tu espacio personal/.test(syncedProfile),'recupera el perfil guardado sin depender de este dispositivo');
  const teacher=render(m.TeamWelcome,{userId:'u1',accountProfile:'teacher'});
- ok(/Tu espacio personal/.test(teacher)&&/registra tus clases/.test(render(m.TeamWelcome,{userId:"u1",accountProfile:"teacher",onPersonal:()=>{}}))&&!/Únete a tu equipo/.test(teacher));
+ ok(/Tu espacio personal/.test(teacher)&&!/Únete a tu equipo/.test(teacher));
  const guest=render(m.TeamWelcome,{onAccess:()=>{}});
  ok(/Empezar/.test(guest)&&/Iniciar sesión/.test(guest),'ofrece el recorrido para registrarse o entrar directamente a una cuenta existente');
- const guestStudent=render(m.TeamWelcome,{onAccess:()=>{},initialStep:'next',initialProfile:'student'});
- ok(/Tu espacio personal/.test(guestStudent)&&/horario/.test(guestStudent)&&/Crear GBA ID/.test(guestStudent)&&!/Únete a tu equipo/.test(guestStudent));
+ const guestStudent=render(m.TeamWelcome,{onAccess:()=>{},initialStep:'next',initialProfile:'student',initialStage:'write'});
+ ok(/>Crear mi GBA ID</.test(guestStudent)&&!/>Crear GBA ID<|Tu espacio personal|Únete a tu equipo/.test(guestStudent),'una sola vez «Crear GBA ID»');
+ const signedLast=render(m.TeamWelcome,{userId:'u1',onRefresh:()=>{},onPersonal:()=>{},initialStep:'tour',initialProfile:'student',initialStage:'write'});
+ ok(/>Abrir mi espacio</.test(signedLast)&&!/>Continuar</.test(signedLast),'con cuenta, el recorrido abre tu espacio directo');
+ const entry=await fs.readFile('src/workspace/WorkspaceEntry.jsx','utf8');
+ ok(/if \(isWorkspaceProfile\(welcome\?\.profile\)\) \{\s+queueWorkspaceProfile\(userId, welcome\?\.profile, welcome\?\.artist, action === 'login'\)/.test(entry),'el perfil elegido antes de iniciar sesión no se vuelve a preguntar');
  ok(!/Tu GBA ID/.test(render(m.TeamWelcome,{onRefresh:()=>{},initialStep:'next'})));
  for(const html of [hello,profiles,tour,next])ok(!/GIMG/.test(html));
 

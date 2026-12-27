@@ -1,0 +1,46 @@
+/* Grana · Estudios creados desde la app: el letrero, el primer día, la invitación y salirse. */
+.st-sign { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; min-height: 168px; padding: 22px 24px; border-radius: 14px; background: var(--tone); color: #fff; }
+.st-sign strong { font-size: clamp(30px, 6vw, 44px); font-weight: 650; line-height: 1.04; letter-spacing: -.035em; overflow-wrap: anywhere; text-wrap: balance; }
+.st-sign strong[data-empty] { color: color-mix(in srgb, #fff 62%, var(--tone)); }
+.gw :is(.st-new, .st-form) { display: flex; flex-direction: column; gap: 16px; --ink: #2a2726; --rim: #cfcbc7; --lit: var(--g-brand, #4a3fbf); --onlit: #fff; }
+.gw .st-form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: #2a2726; }
+.gw .st-form input { width: 100%; height: 48px; padding: 0 14px; box-sizing: border-box; border: 1px solid #cfcbc7; border-radius: 9px; background: #fff; color: #2a2726; font-size: 17px; font-weight: 500; }
+.gw .st-form input:focus-visible { outline: 2px solid var(--lit); outline-offset: 1px; border-color: transparent; }
+.gw .st-form .gh-btn { align-self: flex-start; }
+.gw .st-form .gh-btn:disabled { opacity: .5; cursor: not-allowed; }
+.gw .st-note { margin: 0; font-size: 14px; line-height: 1.5; color: #6b6664; }
+.gw .st-error { margin: 0; font-size: 14px; font-weight: 600; color: #a1231f; }
+.st-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* El primer día */
+.st-first { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 14px; }
+.st-tile { display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 14px; background: var(--tone); color: #fff; }
+.st-tile[data-kind=team] { --lit: #fff; --onlit: var(--tone); }
+.gw .gh .st-tile h2 { font-size: 23px; font-weight: 650; line-height: 1.15; letter-spacing: -.03em; color: #fff; }
+.gw .gh .st-tile p { font-size: 15px; line-height: 1.5; color: #fff; }
+.gw .st-tile .gh-btn { align-self: flex-start; margin-top: auto; }
+.gw .gh .st-tile ul { display: flex; flex-direction: column; gap: 8px; }
+.gw.gw-editions .st-tile li button { display: grid; grid-template-columns: 34px minmax(0, 1fr) 20px; gap: 12px; align-items: center; width: 100%; min-height: 72px; padding: 12px 16px; border: 0; border-radius: 10px; background: color-mix(in srgb, #000 16%, var(--tone)); color: #fff; text-align: left; white-space: normal; cursor: pointer; }
+.gw.gw-editions .st-tile li button:hover:not(:disabled) { background: color-mix(in srgb, #000 30%, var(--tone)); }
+.gw.gw-editions .st-tile :is(button, .gh-btn):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.st-tile li b { display: block; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.st-tile li small { display: block; margin-top: 2px; font-size: 14px; color: color-mix(in srgb, #fff 86%, var(--tone)); }
+
+/* Ajustes e integrantes */
+.st-settings { display: flex; flex-direction: column; gap: 28px; max-width: 520px; margin: 8px 0 28px; }
+.gw .st-leave h3 { margin: 0 0 8px; font-size: 16px; }
+.gw .st-leave p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
+.gw .st-leave .st-danger { border-color: #a1231f; background: #a1231f; color: #fff; }
+.gw .gw-ob-card h3.st-join { margin: 26px 0 12px; font-size: 17px; }
+.gw .st-pending { margin-bottom: 14px; padding: 16px 18px; }
+.gw .st-pending h3 { margin: 0 0 6px; font-size: 14px; }
+.gw .st-pending ul { margin: 0; padding: 0; list-style: none; }
+.st-pending li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; }
+.st-pending li + li { border-top: 1px solid #e9e7e4; }
+.st-pending li span { min-width: 0; overflow-wrap: anywhere; }
+.st-pending small { display: block; font-size: 13px; color: #6b6664; }
+@media (max-width: 760px) {
+  .st-first { grid-template-columns: minmax(0, 1fr); }
+  .st-tile { padding: 20px; }
+  .gw :is(.st-form, .st-acts) .gh-btn { width: 100%; }
+}

@@ -1,4 +1,6 @@
 // Inicio de los tres espacios: qué frase sale arriba y qué enseñan las tarjetas, según el día.
+import * as habitRules from '../src/workspace/personalHabits.mjs';
+import { weekday } from '../src/workspace/personalModel.mjs';
 import assert from 'node:assert/strict';
 import { calendarDay } from '../src/workspace/calendarModel.mjs';
 import { dateChoices, dayHours, dayOpening, dayRange, daySlots, documentTail, freeGaps, gradesView, isAutoTitle, isExam, needsDetail, slotLanes, weekAhead } from '../src/workspace/personalDay.mjs';
@@ -74,6 +76,22 @@ eq(['2026-12-23', '2026-12-22', '2026-12-01'].map(releaseOn => workOpening({ spa
 eq([currentVersion(space, work, () => true).version.id, currentVersion(space, { ...work, currentVersionId: 'v1' }, () => true).version.id], ['v2', 'v1'], 'la que elegiste o la más nueva');
 eq(homeIdeas({ ideas: [{ id: 'i', kind: 'text', text: 'Volver', createdAt: '1', projectIds: [] }] }, 'p').loose.id, 'i', 'sin ideas propias ofrece una suelta');
 
+const habits = { ...habitRules, weekday };
+// ── Actividades: gimnasio, correr, leer ──
+{
+  const wd = habits.weekday(today), monday = today - wd + 1, slot = { day: wd, start: '18:00', end: '19:00' };
+  const gym = { id: 'g', name: 'Gimnasio', kind: 'actividad', schedule: [slot] }, run = { id: 'r', name: 'Correr', kind: 'actividad', schedule: [], weekly: 3 }, read = { id: 'l', name: 'Leer', kind: 'personal', schedule: [], weekly: null };
+  eq([gym, run, read, { ...historia, weekly: 2 }, { kind: 'trabajo', schedule: [slot] }].map(habits.weeklyGoal), [1, 3, 0, 0, 0], 'días fijos o veces por semana; ni las materias ni el trabajo se cuentan');
+  const marks = [{ area_id: 'r', day: monday, state: 'done' }, { area_id: 'r', day: monday - 1, state: 'done' }, { area_id: 'r', day: monday + 1, state: 'skipped' }];
+  eq([habits.habitWeek(run, marks, today).done, habits.habitWeek(run, marks, today).days.length], [1, 7], 'cada lunes empieza de nuevo y «hoy no» no cuenta');
+  eq(habits.habitsTotal([{ done: 5, goal: 3 }, { done: 0, goal: 2 }]), { done: 3, goal: 5 }, 'hacer de más en una no tapa la otra');
+  eq([habits.habitsView([gym], null, today), habits.habitsView([gym, read], [], today).length], [[], 1], 'si la cuenta aún no puede guardarlo, no se ofrece');
+  const visit = (minute, checkins) => daySlots({ subjects: [gym], tasks: [], today, minute, checkins })[0], late = 20 * 60;
+  eq([visit(late, null).visit, visit(late, []).visit, visit(18 * 60 + 30, []).visit, visit(late, [{ area_id: 'g', day: today, state: 'done' }]).visit], [null, 'ask', null, 'done'], 'pregunta cuando ya pasó su hora');
+  eq(dayOpening({ tasks: [], today, minute: late, slots: [visit(late, [])] }).kind, 'went'); eq(visit(late, []).question, null, 'del gimnasio no dejan tarea');
+  const once = habits.withMark([], gym, today, 'done'); eq([once.length, habits.withMark(once, gym, today, 'skipped')[0].state, habits.withMark(once, gym, today, null)], [1, 'skipped', []]);
+}
+
 // ── Estudio ──
 const now = new Date('2026-12-22T18:00:00Z'), ago = days => new Date(+now - days * 864e5).toISOString(), sections = ['home', 'work', 'assignments', 'reviews', 'team'];
 const piece = (id, state, extra = {}) => ({ id, project_id: 'p', area_id: 'a', title: id, state, responsible_id: 'leo', ...extra });
@@ -119,7 +137,7 @@ for (const { name, colors } of [...PALETTES, { name: 'Amarillo solo', colors: ['
   const worst = Math.min(...['--edu-ink', '--edu-muted', '--edu-blue'].flatMap(ink => ['--ground', '--edu-panel', '--edu-soft'].map(ground => on(ink, ground))), on('--edu-on', '--edu-blue'), contrast(style['--paper-lit'], '#ffffff'), ...Object.values(tints).map(tint => contrast(tint.tone, tint.on)));
   ok(worst >= 4.5, `Mi espacio en ${name}: el texto se lee (${worst.toFixed(2)})`);
   ok(!Object.keys(style).some(key => key.startsWith('--subject')), `${name}: las materias conservan su color`);
-  eq(Object.keys(tints).sort(), ['classes', 'counts', 'docs', 'grades', 'upcoming'], 'un color para cada tarjeta');
+  eq(Object.keys(tints).sort(), ['classes', 'counts', 'docs', 'grades', 'habits', 'upcoming'], 'un color para cada tarjeta');
 }
 
 eq(workColor({ palette: ['#2c2c2a', '#c1121f'] }), '#c1121f', 'el color de la obra es el más vivo de su paleta');

@@ -2,13 +2,18 @@
 // Dos versiones con la misma forma: la real (Supabase, protegida por RLS) y la de demostración (este navegador).
 import { EMPTY_DOCUMENT } from './documentModel';
 import { validColors } from './personalLook.mjs';
+import { validSchool } from './daySetup.mjs';
+import { DEFAULT_HOME, PHONE_WIDGETS } from './personalModel.mjs';
+import { isPhoneItem, phoneFromHome, phoneToHome } from './phoneHome.mjs';
 import { accountFileUrl, uploadAccountFile } from './mediaUpload.js';
 
 const TASK_FIELDS = 'id,title,subject,notes,due_on,priority,done_at,grade,document_id,revision,created_at,updated_at';
 const SUBJECT_FIELDS = 'id,name,kind,color,teacher,room,grade_scale,schedule,revision,created_at,updated_at';
 const DOC_FIELDS = 'id,title,subject,revision,created_at,updated_at';
 const TASK_EDITABLE = ['title', 'subject', 'notes', 'due_on', 'priority', 'done_at', 'grade', 'document_id'];
-const SUBJECT_EDITABLE = ['name', 'kind', 'color', 'teacher', 'room', 'grade_scale', 'schedule'];
+const SUBJECT_EDITABLE = ['name', 'kind', 'color', 'teacher', 'room', 'grade_scale', 'schedule', 'weekly'];
+const MARK_FIELDS = 'area_id,day,state';
+const monthAgo = () => new Date(Date.now() - 31 * 86400000).toISOString().slice(0, 10);
 const DOC_EDITABLE = ['title', 'subject', 'content'];
 const pick = (values, keys) => Object.fromEntries(Object.entries(values || {}).filter(([key]) => keys.includes(key)));
 
@@ -21,7 +26,7 @@ const friendly = error => {
   if (/palette/i.test(text)) return new Error('No pudimos guardar tus colores. Vuelve a intentarlo.');
   if (/Revisa el inicio/i.test(text)) return new Error('No pudimos guardar tu inicio. Vuelve a intentarlo.');
   if (/Revisa el horario/i.test(text)) return new Error('Revisa el horario: cada clase necesita día, hora de inicio y hora de fin.');
-  if (/duplicate|unique|23505/i.test(text)) return new Error('Ya tienes una materia o área con ese nombre.');
+  if (/duplicate|unique|23505/i.test(text)) return new Error('Ya tienes algo con ese nombre.');
   if (/check constraint/i.test(text)) return new Error('Revisa los datos: el título no puede quedar vacío y los textos tienen un largo máximo.');
   if (/does not exist|schema cache|PGRST205/i.test(text)) return new Error('Tu espacio personal todavía no está disponible. Vuelve a intentarlo más tarde.');
   if (/fetch|network|Failed/i.test(text)) return new Error('Sin conexión. Tus cambios no se guardaron; vuelve a intentarlo.');
@@ -33,6 +38,8 @@ const numericGrade = task => (task && task.grade != null ? { ...task, grade: Num
 
 // Las fotos de las tareas («la del pizarrón») van privadas a Cloudflare R2; cada una lleva el mismo id que su tarea.
 const PHOTO_KEY = 'mi-espacio';
+// Con acomodo en el teléfono y el original en la computadora, el original se escribe completo.
+const joinHome = (desk, phone) => phone ? [...(desk || DEFAULT_HOME), ...phoneToHome(phone)] : desk ?? null;
 const DESK_KEY = 'gba-workspace-home-desk';
 const outline = home => JSON.stringify((home || []).map(item => [item.id, item.size]));
 
@@ -58,13 +65,29 @@ export function personalSpaceApi(client, space = 'personal', storage = globalThi
   // La columna de los colores necesita la migración 20261223200000. Si la base todavía no la tiene, el espacio abre igual.
   const preferencesRow = async () => {
     const read = fields => inSpace(client.from('workspace_personal_preferences').select(fields)).maybeSingle();
-    const full = await read('home,palette');
+    // El horario de la escuela llega con la 20261225160000.
+    let full = await read('home,palette,school');
+    if (full.error && /school/i.test(full.error.message || '')) full = await read('home,palette');
     return full.error && /palette/i.test(full.error.message || '') ? run(read('home')) : run(full);
   };
+  // Las actividades por semana necesitan la migración 20261225160000. Sin ella (`checkins: null`), la app no las ofrece.
+  let subjectFields = `${SUBJECT_FIELDS},weekly`;
+  const subjectRows = async () => {
+    const read = () => inSpace(client.from('workspace_personal_subjects').select(subjectFields)).order('name');
+    const full = await read();
+    if (!full.error || !/weekly/i.test(full.error.message || '')) return run(full);
+    subjectFields = SUBJECT_FIELDS; return run(read());
+  };
+  const marks = async () => { const { data, error } = await client.from('workspace_personal_checkins').select(MARK_FIELDS).gte('day', monthAgo()); return error ? null : data || []; };
+  const subjectValues = values => pick(values, subjectFields === SUBJECT_FIELDS ? SUBJECT_EDITABLE.filter(key => key !== 'weekly') : SUBJECT_EDITABLE);
   return {
     // Los colores del espacio ([] = los originales). No toca el acomodo del inicio.
     async savePalette(palette) {
       return validColors((await run(client.from('workspace_personal_preferences').upsert({ palette: validColors(palette), space_kind: space }, { onConflict: 'owner_id,space_kind' }).select('palette').single()))?.palette);
+    },
+    // Tu horario de la escuela (null = no vas o no lo dijiste). No toca colores ni acomodo.
+    async saveSchool(school) {
+      return validSchool((await run(client.from('workspace_personal_preferences').upsert({ school: validSchool(school), space_kind: space }, { onConflict: 'owner_id,space_kind' }).select('school').single()))?.school);
     },
     async photos() {
       const { data, error } = await client.from('workspace_artist_files').select('id').eq('space_key', PHOTO_KEY);
@@ -74,25 +97,36 @@ export function personalSpaceApi(client, space = 'personal', storage = globalThi
     },
     addPhoto: (task, file) => uploadAccountFile(client, PHOTO_KEY, { id: task.id, file }),
     async load() {
-      const [tasks, documents, subjects, preferences] = await Promise.all([
+      const [tasks, documents, subjects, preferences, checkins] = await Promise.all([
         run(inSpace(client.from('workspace_personal_tasks').select(TASK_FIELDS)).order('created_at', { ascending: false })),
         run(inSpace(client.from('workspace_personal_documents').select(DOC_FIELDS)).order('updated_at', { ascending: false })),
-        run(inSpace(client.from('workspace_personal_subjects').select(SUBJECT_FIELDS)).order('name')),
-        preferencesRow()
+        subjectRows(),
+        preferencesRow(),
+        space === 'personal' ? marks() : null
       ]);
       // home: el inicio con widgets de la cuenta (null = el original).
-      return { tasks: (tasks || []).map(numericGrade), documents: documents || [], subjects: subjects || [], home: placed(preferences?.home), palette: validColors(preferences?.palette) };
+      return { tasks: (tasks || []).map(numericGrade), documents: documents || [], subjects: subjects || [], checkins: subjectFields === SUBJECT_FIELDS ? null : checkins, home: placed(preferences?.home), palette: validColors(preferences?.palette), school: validSchool(preferences?.school) };
     },
     // Una fila por cuenta y espacio. La base pone el dueño.
-    async saveHome(home) {
+    // El inicio de la computadora (desk) y el del teléfono (phone) van en la misma lista. Al cambiar uno, el otro se toma de
+    // la cuenta: así un aparato que lleva rato abierto no borra lo que acomodaste en el otro.
+    async saveHome(desk, phone = null, changed = '') {
+      const now = changed ? (await inSpace(client.from('workspace_personal_preferences').select('home')).maybeSingle())?.data?.home : null;
+      const home = Array.isArray(now) ? changed === 'desk' ? joinHome(desk, phoneFromHome(now, PHONE_WIDGETS)) : joinHome(now.filter(item => !isPhoneItem(item)), phone) : joinHome(desk, phone);
       try { const saved = await writeHome(home); remember(null); return saved; }
       catch (error) {
         if (!Array.isArray(home) || !home.some(item => Number.isFinite(item?.x))) throw error;
         await writeHome(home.map(({ id, size }) => ({ id, size }))); remember(home); return home;
       }
     },
-    createSubject: values => run(client.from('workspace_personal_subjects').insert(valuesForSpace(values, SUBJECT_EDITABLE)).select(SUBJECT_FIELDS).single()),
-    updateSubject: (subject, changes) => update('workspace_personal_subjects', SUBJECT_FIELDS, subject.id, subject.revision, pick(changes, SUBJECT_EDITABLE)),
+    // Una marca por actividad y día. Sin estado se quita. `day` va como fecha («2026-12-25»).
+    async checkIn(area, day, state) {
+      const table = client.from('workspace_personal_checkins');
+      if (!state) await run(table.delete().eq('area_id', area.id).eq('day', day));
+      else await run(table.upsert({ area_id: area.id, day, state }, { onConflict: 'area_id,day' }).select(MARK_FIELDS));
+    },
+    createSubject: values => run(client.from('workspace_personal_subjects').insert(valuesForSpace(subjectValues(values), SUBJECT_EDITABLE)).select(subjectFields).single()),
+    updateSubject: (subject, changes) => update('workspace_personal_subjects', subjectFields, subject.id, subject.revision, subjectValues(changes)),
     deleteSubject: async subject => { await run(inSpace(client.from('workspace_personal_subjects').delete().eq('id', subject.id))); },
     createTask: async values => numericGrade(await run(client.from('workspace_personal_tasks').insert(valuesForSpace(values, TASK_EDITABLE)).select(TASK_FIELDS).single())),
     updateTask: async (task, changes) => numericGrade(await update('workspace_personal_tasks', TASK_FIELDS, task.id, task.revision, pick(changes, TASK_EDITABLE))),
@@ -109,7 +143,8 @@ function checkSubject(subject, others) {
   subject.name = String(subject.name || '').trim(); subject.teacher = String(subject.teacher || '').trim(); subject.room = String(subject.room || '').trim();
   if (!subject.name) throw new Error('Ponle un nombre.');
   if (!['materia', 'trabajo', 'actividad', 'personal'].includes(subject.kind)) throw new Error('Elige qué tipo de área es.');
-  if (others.some(row => row.name.trim().toLowerCase() === subject.name.toLowerCase())) throw new Error('Ya tienes una materia o área con ese nombre.');
+  if (others.some(row => row.name.trim().toLowerCase() === subject.name.toLowerCase())) throw new Error('Ya tienes algo con ese nombre.');
+  if (subject.weekly != null && !(Number.isInteger(subject.weekly) && subject.weekly >= 1 && subject.weekly <= 7)) throw new Error('Elige de 1 a 7 veces por semana.');
   const time = /^([01]\d|2[0-3]):[0-5]\d$/;
   if (!Array.isArray(subject.schedule) || subject.schedule.length > 21 || subject.schedule.some(slot => !Number.isInteger(slot.day) || slot.day < 1 || slot.day > 7 || !time.test(slot.start) || !time.test(slot.end) || slot.start >= slot.end))
     throw new Error('Revisa el horario: cada clase necesita día, hora de inicio y hora de fin.');
@@ -117,7 +152,7 @@ function checkSubject(subject, others) {
 
 // Demostración: mismo comportamiento (revisiones, enlaces y borrado) guardado sólo en este navegador.
 export function demoPersonalSpaceApi(storage, key, seed = () => ({ tasks: [], documents: [], subjects: [] })) {
-  const read = () => { let value; try { value = JSON.parse(storage?.getItem(key) || 'null') || seed(); } catch { value = seed(); } return { subjects: [], ...value }; };
+  const read = () => { let value; try { value = JSON.parse(storage?.getItem(key) || 'null') || seed(); } catch { value = seed(); } return { subjects: [], checkins: [], ...value }; };
   let state = read();
   const save = () => { try { storage?.setItem(key, JSON.stringify(state)); } catch { /* sin almacenamiento: sigue en memoria */ } };
   const now = () => new Date().toISOString();
@@ -136,11 +171,16 @@ export function demoPersonalSpaceApi(storage, key, seed = () => ({ tasks: [], do
   return {
     async photos() { return { ...pictures }; },
     async addPhoto(task, file) { pictures[task.id] = URL.createObjectURL(file); return pictures[task.id]; },
-    async load() { state = read(); return { tasks: state.tasks.map(t => ({ ...t })), documents: state.documents.map(strip), subjects: state.subjects.map(s => ({ ...s })), home: Array.isArray(state.home) ? state.home.map(w => ({ ...w })) : null, palette: validColors(state.palette) }; },
+    async load() { state = read(); return { tasks: state.tasks.map(t => ({ ...t })), documents: state.documents.map(strip), subjects: state.subjects.map(s => ({ ...s })), checkins: state.checkins.map(row => ({ ...row })), home: Array.isArray(state.home) ? state.home.map(w => ({ ...w })) : null, palette: validColors(state.palette), school: validSchool(state.school) }; },
+    async saveSchool(school) { state = { ...state, school: validSchool(school) }; save(); return state.school; },
     async savePalette(palette) { state = { ...state, palette: validColors(palette) }; save(); return state.palette; },
-    async saveHome(home) { state = { ...state, home: home ?? null }; save(); return state.home; },
+    async saveHome(desk, phone = null) { state = { ...state, home: joinHome(desk, phone) }; save(); return state.home; },
+    async checkIn(area, day, state_) {
+      const rest = state.checkins.filter(row => row.area_id !== area.id || row.day !== day);
+      state = { ...state, checkins: state_ ? [...rest, { area_id: area.id, day, state: state_ }] : rest }; save();
+    },
     async createSubject(values) {
-      const subject = { id: id(), name: '', kind: 'materia', color: 'carmin', teacher: '', room: '', grade_scale: 10, schedule: [], ...pick(values, SUBJECT_EDITABLE), revision: 1, created_at: now(), updated_at: now() };
+      const subject = { id: id(), name: '', kind: 'materia', color: 'carmin', teacher: '', room: '', grade_scale: 10, schedule: [], weekly: null, ...pick(values, SUBJECT_EDITABLE), revision: 1, created_at: now(), updated_at: now() };
       checkSubject(subject, state.subjects);
       state = { ...state, subjects: [...state.subjects, subject].sort((a, b) => a.name.localeCompare(b.name, 'es')) }; save(); return { ...subject };
     },
@@ -149,7 +189,7 @@ export function demoPersonalSpaceApi(storage, key, seed = () => ({ tasks: [], do
       checkSubject(next, state.subjects.filter(row => row.id !== subject.id));
       return change('subjects', subject, { ...changes, name: next.name }, SUBJECT_EDITABLE);
     },
-    async deleteSubject(subject) { state = { ...state, subjects: state.subjects.filter(row => row.id !== subject.id) }; save(); },
+    async deleteSubject(subject) { state = { ...state, subjects: state.subjects.filter(row => row.id !== subject.id), checkins: state.checkins.filter(row => row.area_id !== subject.id) }; save(); },
     async createTask(values) {
       const title = String(values.title || '').trim();
       if (!title) throw new Error('El título no puede quedar vacío.');
@@ -180,10 +220,16 @@ export function personalDemoSeed(todayIso) {
   const task = (id, title, subject, offset, priority = 'normal', extra = {}) => ({ id, owner_id: 'demo', title, subject, notes: '', due_on: offset == null ? null : day(offset), priority, done_at: null, grade: null, document_id: null, revision: 1, created_at: before, updated_at: before, ...extra });
   const subject = (id, name, color, teacher, room, schedule, kind = 'materia') => ({ id, owner_id: 'demo', name, kind, color, grade_scale: 10, teacher, room, revision: 1, created_at: at, updated_at: at,
     schedule: schedule.map(([d, start, end]) => ({ day: d, start, end })) });
+  // Lo que ya marcaste esta semana, para que la demostración empiece a la mitad.
+  const weekday = (base.getUTCDay() + 6) % 7, marks = (area, days) => days.filter(d => d < weekday).map(d => ({ area_id: area, day: day(d - weekday), state: 'done' }));
   return {
+    school: { days: [1, 2, 3, 4, 5], start: '08:00', end: '14:00' },
+    checkins: [...marks('demo-subject-5', [1]), ...marks('demo-subject-6', [0, 2]), ...marks('demo-subject-7', [0, 1, 3])],
     subjects: [
       subject('demo-subject-1', 'Biología', 'jade', 'Mtra. Ruiz', 'Lab. 2', [[1, '08:00', '09:30'], [3, '08:00', '09:30']]),
       subject('demo-subject-5', 'Futbol', 'oro', '', 'Cancha 1', [[2, '17:00', '18:30'], [4, '17:00', '18:30']], 'actividad'),
+      subject('demo-subject-6', 'Gimnasio', 'rosa', '', '', [[1, '18:00', '19:15'], [3, '18:00', '19:15'], [5, '18:00', '19:15']], 'actividad'),
+      { ...subject('demo-subject-7', 'Leer', 'pizarra', '', '', [], 'personal'), weekly: 4 },
       subject('demo-subject-2', 'Historia', 'tierra', 'Prof. Álvarez', 'A-12', [[2, '10:00', '11:00'], [4, '10:00', '11:00']]),
       subject('demo-subject-3', 'Literatura', 'ciruela', 'Mtra. Pineda', 'A-08', [[1, '11:00', '12:30'], [5, '09:00', '10:30']]),
       subject('demo-subject-4', 'Matemáticas', 'anil', 'Prof. Cano', 'B-03', [[1, '12:30', '14:00'], [2, '12:30', '14:00'], [3, '12:30', '14:00'], [4, '12:30', '14:00'], [5, '12:30', '14:00']])

@@ -2,7 +2,7 @@
 
 Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publicación.
 
-**Última actualización: 24 de diciembre de 2026 (abrir una pieza de una obra en Ultramar, en web).**
+**Última actualización: 26 de diciembre de 2026 (sólo la base: semana de Mi espacio, lista de espera y avisos más rápidos; la web que los usa no está publicada).**
 
 | Pieza | Versión publicada | Dónde | Notas |
 |---|---|---|---|
@@ -13,8 +13,15 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 | Web | **Grana 2.2.0 · Carmín** con piezas en Ultramar (`main` `08d9269`, 24 dic; antes `012c88f`) | `workspace.gba.software` (Vercel `gba-workspace`) | Para volver atrás, `dpl_JC3DvdHKhnHHWYqs7AN7CbtzuBwm` (`012c88f`, 2.2.0 sin las piezas) |
 | Pasarela de archivos (Worker `workspace-originals`) | 1.7.5 · versión `20d761b4` | `workspace-originals.gba-vista.workers.dev` | 11 nov: acepta `workspace.gba.software` (mismo código que `b49b83d0`). Antes: 1.7.0 (`937db032`, 17 oct) |
 | Archivos personales (Worker `grana-files`) | versión `55dfa447` (24 dic) | `grana-files.gba-vista.workers.dev`, almacén privado `grana-files` | Limpieza cada hora (minuto 23). Detener subidas: `update workspace_private.artist_storage_policy set uploads_enabled=false` |
-| Base de datos (Supabase `wgihpztgwsovhykboyru`) | **2.1.0 Carmín** (colores de Mi espacio y de producciones, «Marcar todas como leídas», 23 dic) · **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic; acomodo de Mi espacio `workspace_personal_desk`, 22 dic; invitaciones entre artistas `workspace_artist_sharing`, 23 dic; piezas para Ultramar `gba_pieces`, 24 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
+| Base de datos (Supabase `wgihpztgwsovhykboyru`) | **26 dic**: `workspace_personal_habits`, `gba_app_waitlist` y `workspace_notifications_speed` (su web, sin publicar) · **2.1.0 Carmín** (colores de Mi espacio y de producciones, «Marcar todas como leídas», 23 dic) · **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic; acomodo de Mi espacio `workspace_personal_desk`, 22 dic; invitaciones entre artistas `workspace_artist_sharing`, 23 dic; piezas para Ultramar `gba_pieces`, 24 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
+
+## 26 de diciembre de 2026 · Base para «publicar todo junto» (web sin publicar)
+
+- Autorizado por Santiago. Aplicadas en orden: `workspace_personal_habits` (versión `20261227000042`), `gba_app_waitlist` (`20261227000207`) y `workspace_notifications_speed` (`20261227000223`).
+- Comprobado en sólo lectura: las 11 funciones coinciden con los archivos, los datos existentes no cambiaron, `anon` no ejecuta nada nuevo y no hay errores nuevos de la app.
+- Falta medir los avisos con uso real (antes: 264 ms en promedio). Para volver atrás: las funciones anteriores siguen en `workspace_private` con `_before_speed`.
+- La web publicada (`08d9269`) sigue igual. Orden de lo que falta: `docs/workspace/publicar-todo.md`.
 
 ## Publicado en web el 24 de diciembre de 2026: abrir una pieza de una obra en Ultramar
 

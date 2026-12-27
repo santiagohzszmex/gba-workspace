@@ -2,6 +2,7 @@
 // El servidor vive en VISTA (`gba_id_account`); aquí se prueba el cliente y los avisos.
 import assert from 'node:assert/strict';
 import { ACCOUNT_ACTIONS, requestAccount } from '../src/auth/identityRequest.mjs';
+import { approvalDue, createAccountRefresh, OPEN_MS, RETURN_MS, WATCH_LIMIT_MS, WATCH_MS } from '../src/workspace/accountRefresh.mjs';
 import { accountDevices, demoOverview, deviceKind, NEW_DEVICE_DAYS, readSeen, rememberSeen, securityNotices } from '../src/workspace/accountSecurity.mjs';
 
 let checks = 0;
@@ -92,6 +93,35 @@ await checkAsync(async () => {
 await checkAsync(async () => {
   await assert.rejects(requestAccount('/api/gba-id', 'account_overview', {}, options(server(() => [503, { error: 'Servicio no disponible' }]))), (error) => error.unavailable === true);
   await assert.rejects(requestAccount('/api/gba-id', 'account_overview', {}, options(async () => ({ status: 404, json: async () => { throw Error('html'); } }))), (error) => error.unavailable === true, 'un servidor viejo sin estas acciones no rompe la app');
+});
+
+// Cuándo se pregunta: sin reloj permanente y nada con la pestaña oculta.
+await checkAsync(async () => {
+  let clock = 0, shown = true, asked = 0; const timers = new Set();
+  const settle = () => new Promise((resolve) => setTimeout(resolve));
+  const schedule = createAccountRefresh(async () => { asked += 1; }, { now: () => clock, visible: () => shown, every: (run, ms) => { const timer = { run, ms }; timers.add(timer); return () => timers.delete(timer); } });
+  const step = async (ms) => { for (const end = clock + ms; clock < end;) { clock += WATCH_MS; for (const timer of [...timers]) timer.run(); await settle(); } };
+  await schedule.enter(); assert.equal(asked, 1, 'al entrar, una vez');
+  assert.equal(timers.size, 0); await step(60 * 60000); assert.equal(asked, 1, 'una hora abierta sin tocar nada no vuelve a preguntar');
+  schedule.back(); await settle(); assert.equal(asked, 2, 'al volver a la ventana');
+  clock += RETURN_MS - 1; schedule.back(); await settle(); assert.equal(asked, 2, 'no más de una vez cada 5 minutos');
+  clock += 1; shown = false; schedule.back(); schedule.open(); await settle(); assert.equal(asked, 2, 'con la pestaña oculta, nada');
+  shown = true; schedule.open(); schedule.open(); await settle(); assert.equal(asked, 3, 'la campana pregunta enseguida, una sola vez');
+  clock += OPEN_MS; schedule.open(); await settle(); assert.equal(asked, 4);
+  const stop = schedule.watch(); assert.equal(timers.size, 1, '«Tu cuenta» abierta sí mira seguido'); const before = asked;
+  await step(60000); assert.equal(asked - before, 4, 'cada 15 segundos llega una solicitud nueva');
+  shown = false; await step(60000); assert.equal(asked - before, 4); shown = true;
+  await step(WATCH_LIMIT_MS); assert.equal(timers.size, 0, 'si se queda abierta, deja de mirar a los 10 minutos');
+  stop(); stop(); const again = schedule.watch(); assert.equal(timers.size, 1); again(); assert.equal(timers.size, 0, 'al cerrarla deja de mirar');
+  schedule.watch(); await settle(); schedule.dispose(); assert.equal(timers.size, 0); const last = asked; clock += RETURN_MS; schedule.back(); await settle(); assert.equal(asked, last, 'al salir ya no pregunta');
+  const failing = createAccountRefresh(async () => { throw Error('sin red'); }, { now: () => clock, visible: () => true }); await failing.enter();
+});
+
+// El aparato nuevo que espera: 10 minutos a la vista son unas 74 preguntas en vez de 200, y ninguna con la ventana oculta.
+check(() => {
+  const wait = (visible) => { let last = 0, asked = 0; for (let now = 1000; now <= 10 * 60000; now += 1000) if (approvalDue({ started: 0, last, now, visible })) { last = now; asked += 1; } return asked; };
+  assert.ok(wait(true) >= 70 && wait(true) <= 75, String(wait(true))); assert.equal(wait(false), 0);
+  assert.equal(approvalDue({ started: 0, last: 20000, now: 300000, visible: true }), true, 'al volver a la ventana pregunta enseguida');
 });
 
 console.log(`PASS: ${checks} comprobaciones de seguridad de la cuenta (avisos de aparatos y acciones del GBA ID).`);

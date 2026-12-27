@@ -224,7 +224,8 @@ Sustituye al inicio con «Dónde te quedaste» y «Lo importante» descrito arri
   ajustan hasta que el texto se lee (`workTheme`; contraste mínimo 4.5).
 - Tarjetas: el camino al estreno (un punto por día, avisa de huecos de dos semanas o más), cómo suena hoy (la versión elegida
   con sus momentos y quién espera tu respuesta), ideas de la obra, lo que sigue y, si las agregas, dirección y referencias.
-- El acomodo se guarda en el espacio (`homeLayout`) y vale para todas las obras. En el celular es fijo.
+- El acomodo se guarda en el espacio (`homeLayout`) y vale para todas las obras. El teléfono tiene su propio acomodo (`phoneLayout`; ver «El inicio en el teléfono» en
+  `espacio-personal.md`).
 
 ## Inicio del estudio (22 de diciembre de 2026)
 

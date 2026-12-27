@@ -61,10 +61,14 @@ eq([4, 7, 8, 15, 16].map(w => deskSize(w)), ['small', 'small', 'medium', 'medium
 
 // Mi espacio: el mismo inicio guardado sirve para la lista del celular y para el escritorio.
 const all = Object.keys(DESK_RULES), few = widgetsAvailable([]);
-const desk = homeToDesk(normalizeHome(null), all); ok(clean(desk) && desk.length === 4); ok(clean(homeToDesk(DEFAULT_HOME, few)));
-eq(desk.map(({ id, w }) => [id, w]), [['classes', 24], ['upcoming', 24], ['grades', 12], ['docs', 12]], 'el día y la semana a todo lo ancho');
-const old = homeToDesk([{ id: 'docs', size: 'small' }, { id: 'upcoming', size: 'large' }], all);
+const desk = homeToDesk(normalizeHome(null), all); ok(clean(desk) && desk.length === 5); ok(clean(homeToDesk(DEFAULT_HOME, few)));
+eq(desk.map(({ id, w }) => [id, w]), [['classes', 24], ['upcoming', 24], ['habits', 12], ['grades', 12], ['docs', 24]], 'el día y la semana a todo lo ancho');
+const old = homeToDesk([{ id: 'docs', size: 'small' }, { id: 'upcoming', size: 'large' }], all.filter(id => id !== 'habits'));
 eq(old.map(({ id, w }) => [id, w]), [['docs', 6], ['upcoming', 24]], 'un inicio personalizado de antes conserva orden y tamaños');
+const joined = homeToDesk([{ id: 'docs', size: 'small' }, { id: 'upcoming', size: 'large' }], all), closed = deskToHome(joined.filter(item => item.id !== 'habits'), normalizeHome([{ id: 'docs', size: 'small' }]), all);
+ok(joined.some(item => item.id === 'habits') && clean(joined), 'al agregar una actividad, su tarjeta llega también a un inicio ya acomodado');
+eq(joined.filter(item => item.id !== 'habits').map(({ id, x, y }) => [id, x, y]), old.map(({ id, x, y }) => [id, x, y]), 'y no mueve lo que ya estaba');
+ok(closed.some(item => item.id === 'sinhabits') && !homeToDesk(closed, all).some(item => item.id === 'habits'), 'si la quitas, no regresa sola');
 ok(isOriginalHome(normalizeHome([{ id: 'focus', size: 'large' }, { id: 'docs', size: 'small' }])), 'un acomodo del inicio anterior empieza con el nuevo');
 ok(isOriginalHome(normalizeHome(null)) && !isOriginalHome(normalizeHome([{ id: 'docs', size: 'small' }])));
 const home = deskToHome(placeWidget(desk, 'docs', { x: 0, y: 0, w: 5 }, DESK_RULES), DEFAULT_HOME, all);
@@ -73,9 +77,30 @@ eq(readingOrder(homeToDesk(normalizeHome(JSON.parse(JSON.stringify(home))), all)
 const hidden = deskToHome(homeToDesk(DEFAULT_HOME, few), DEFAULT_HOME, few);
 ok(hidden.some(item => item.id === 'grades') && !homeToDesk(hidden, few).some(item => item.id === 'grades') && homeToDesk(hidden, all).some(item => item.id === 'grades'), '«Cómo vas» aparece cuando ya hay materias');
 
+// Mentis le sale a todos, también a quien ya acomodó su inicio; si lo quitas, no regresa solo.
+const guest = { mentis: { w: 10, h: 14, minW: 5, minH: 4 }, ...rules }, three = ['mentis', 'a', 'b', 'c'];
+const mine = [{ id: 'c', x: 0, y: 0, w: 24, h: 5 }, { id: 'a', x: 2, y: 9, w: 12, h: 6 }];
+const greeted = arrangeDesk(mine, guest, three, []);
+eq(get(greeted, 'mentis'), { id: 'mentis', x: 0, y: 0, w: 24, h: 5 }, 'llega en una franja hasta arriba');
+eq(mine.map(item => ({ ...item, y: item.y + 5 })), greeted.filter(item => item.id !== 'mentis'), 'lo demás baja parejo, con sus huecos'); ok(clean(greeted));
+const gap = [{ id: 'a', x: 0, y: 0, w: 12, h: 6 }], inGap = arrangeDesk(gap, guest, three, []);
+eq([get(inGap, 'a'), get(inGap, 'mentis')], [gap[0], { id: 'mentis', x: 12, y: 0, w: 10, h: 14 }], 'si arriba hay hueco, nada se mueve');
+eq(arrangeDesk([], guest, three, []).map(item => item.id), ['mentis'], 'también en un inicio vacío');
+eq(arrangeDesk(mine, rules, ['a', 'b', 'c'], []).length, 2, 'con Mentis apagado no aparece');
+eq(removeFromDesk(greeted, 'mentis').map(item => ({ ...item })), mine, 'al quitarlo, todo vuelve a su lugar');
+const gone = keepHidden(removeFromDesk(greeted, 'mentis'), mine, three, []);
+ok(get(gone, 'sinmentis') && !get(arrangeDesk(gone, guest, three, []), 'mentis'), 'si lo quitas, no regresa');
+ok(get(keepHidden(arrangeDesk(gone, rules, ['a', 'b', 'c'], []), gone, ['a', 'b', 'c'], []), 'sinmentis'), 'y se recuerda aunque Mentis se apague un tiempo');
+const again = keepHidden(addToDesk(arrangeDesk(gone, guest, three, []), 'mentis', guest), gone, three, []);
+ok(get(again, 'mentis') && !get(again, 'sinmentis'), 'agregarlo otra vez borra la marca');
+ok(!get(keepHidden(mine, mine, ['a', 'b', 'c'], []), 'sinmentis'), 'guardar con Mentis apagado no cuenta como quitarlo');
+const older = homeToDesk(normalizeHome([{ id: 'docs', size: 'small' }, { id: 'upcoming', size: 'large' }]), ['mentis', ...all], { mentis: guest.mentis, ...DESK_RULES });
+ok(get(older, 'mentis').y === 0 && older.length === 4 && clean(older), 'también en un inicio guardado como lista');
+
 // Los tres espacios lo usan y salir del espacio de artista guarda lo pendiente.
 const read = file => readFileSync(new URL(`../src/workspace/${file}`, import.meta.url), 'utf8');
 for (const file of ['PersonalHome.jsx', 'ArtistProductionHome.jsx', 'ProductionHome.jsx']) ok(/<HomeDesk /.test(read(file)), file);
-ok(/<DeskBoard /.test(read('HomeKit.jsx')) && /if \(!wide\) return <>\{tools && <div className="gw-desk-bar">\{tools\}<\/div>\}<div className="gh-fixed">/.test(read('HomeKit.jsx')), 'en el celular el inicio es fijo');
+ok(/<DeskBoard /.test(read('HomeKit.jsx')) && /if \(!wide\) return <PhoneBoard /.test(read('HomeKit.jsx')), 'el teléfono tiene su propio inicio');
+for (const file of ['PersonalHome.jsx', 'ArtistProductionHome.jsx', 'ProductionHome.jsx']) ok(/phone=\{.*onPhone=\{/.test(read(file)), `${file}: también se acomoda en el teléfono`);
 ok(/leaving\.set\(storageKey, saving\)/.test(read('ArtistSpace.jsx')) && /await leaving\.get\(storageKey\)/.test(read('ArtistSpace.jsx')), 'un cambio reciente no se pierde al cambiar de espacio');
 console.log(`PASS: ${checks} comprobaciones del inicio como escritorio.`);

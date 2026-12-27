@@ -69,7 +69,7 @@ export default function PersonalCalendar({ tasks, registered = [], today = calen
             <span className="pc-items">{rows.slice(0, 3).map(task => <span key={task.id} className="pc-chip" style={subjectStyle(colorOf(task))} data-exam={isExam(task) && !task.done_at ? '' : undefined} data-done={task.done_at ? '' : undefined}>{task.title}</span>)}{rows.length > 3 && <span className="pc-more">{tr('{n} más', { n: rows.length - 3 })}</span>}</span>
           </button>;
         })}</div>
-        {registered.some(area => area.schedule?.length) && <p className="pc-legend"><span className="pc-lessons" aria-hidden="true">{registered.filter(area => area.schedule?.length).slice(0, 6).map(area => <i key={area.id} style={subjectStyle(area.color)} />)}</span>{tr('Las rayitas son tus clases de ese día.')}</p>}
+        {registered.some(area => area.schedule?.length) && <p className="pc-legend"><span className="pc-lessons" aria-hidden="true">{registered.filter(area => area.schedule?.length).slice(0, 6).map(area => <i key={area.id} style={subjectStyle(area.color)} />)}</span>{tr('Las rayitas son lo que tienes con horario ese día.')}</p>}
       </div>
 
       <aside className="pc-side" aria-label={tr('Agenda del día')}>
@@ -78,10 +78,10 @@ export default function PersonalCalendar({ tasks, registered = [], today = calen
           <div className="pc-agenda">
             {dayTasks.length > 0 && <ul className="pc-tasks">{dayTasks.map(task => <li key={task.id} style={subjectStyle(colorOf(task))} data-done={task.done_at ? '' : undefined}>
               <button type="button" className="pc-check" aria-pressed={Boolean(task.done_at)} disabled={busy} aria-label={task.done_at ? tr('Marcar «{title}» como pendiente', { title: task.title }) : tr('Marcar «{title}» como lista', { title: task.title })} onClick={() => onToggle(task)}>{task.done_at && <Check size={13} strokeWidth={3} aria-hidden="true" />}</button>
-              <button type="button" className="pc-open" onClick={() => onOpen(task)}><strong>{task.title}</strong><small>{task.subject || tr('Sin materia')}</small></button></li>)}</ul>}
-            {!dayTasks.length && <p className="pc-free">{classes.length ? tr('Nada que entregar este día.') : tr('Día libre. Nada que entregar.')}</p>}
+              <button type="button" className="pc-open" onClick={() => onOpen(task)}><strong>{task.title}</strong><small>{task.subject || tr('Sin área')}</small></button></li>)}</ul>}
+            {!dayTasks.length && <p className="pc-free">{classes.length ? tr('Nada pendiente este día.') : tr('Día libre. Nada pendiente.')}</p>}
             <form className="pc-add" onSubmit={add}><Plus size={16} aria-hidden="true" /><input value={text} maxLength={200} onChange={event => setText(event.target.value)} placeholder={tr('Agregar algo a este día')} aria-label={tr('Agregar una tarea para el {dia}', { dia: full.format(calendarDate(selected)) })} />{text.trim() && <button type="submit" disabled={busy}>{tr('Agregar')}</button>}</form>
-            {classes.length > 0 && <><h2>{tr('Tus clases')}</h2><ul className="pc-classes">{classes.map((slot, index) => <li key={index} style={subjectStyle(slot.subject.color)}><time>{hour(slot.start)}</time><span>{slot.subject.name}</span></li>)}</ul></>}
+            {classes.length > 0 && <><h2>{tr('Con horario')}</h2><ul className="pc-classes">{classes.map((slot, index) => <li key={index} style={subjectStyle(slot.subject.color)}><time>{hour(slot.start)}</time><span>{slot.subject.name}</span></li>)}</ul></>}
           </div>
         </section>
         {ahead.length > 0 && <section className="pc-ahead"><h2>{tr('Lo que viene')}</h2><ul>{ahead.map(task => <li key={task.id}><button type="button" style={subjectStyle(colorOf(task))} onClick={() => setSelected(task.day)}><b>{calendarDate(task.day).getUTCDate()}</b><span><strong>{task.title}</strong><small>{away(task.day - today)}</small></span></button></li>)}</ul></section>}

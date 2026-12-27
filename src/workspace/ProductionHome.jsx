@@ -8,8 +8,10 @@ import { initials } from './artistModel.mjs';
 import { STAGES, dueDay, studioOpening, studioPeople, studioPieces, studioRelease, submittedAt, toRemind } from './studioDay.mjs';
 import { dayMonth, longDay, nearDay, shortDay } from './homeDates.mjs';
 import { countWord, tr } from './i18n.mjs';
-import { arrangeDesk, keepHidden } from './deskLayout.mjs';
+import { normalizePhone } from './phoneHome.mjs';
+import { arrangeDesk, isNewcomer, keepHidden } from './deskLayout.mjs';
 import HomeDesk, { GOLD, HomeOpen, MiniWeek, Tile } from './HomeKit.jsx';
+import { useMentis } from './mentisContext.mjs';
 import { SUBJECT_COLORS } from './personalModel.mjs';
 import './studioDay.css';
 
@@ -152,7 +154,10 @@ function openingText({ opening, data, project, person, today, recommended }) {
 
 function StudioOpen({ project, data, opening, actorId, today, now, person, recommended, canCreate, onPick, onSection, onRemind }) {
   const [writing, setWriting] = useState(false), [text, setText] = useState(''), [sending, setSending] = useState(false), [note, setNote] = useState('');
-  const copy = openingText({ opening, data, project, person, today, recommended });
+  // Producción recién creada, para quien puede darle trabajo.
+  const fresh = canCreate && opening.kind === 'calm' && !data.tasks.some(task => task.project_id === project.id);
+  const copy = fresh ? { title: tr('{name} empieza aquí.', { name: project.title }), sub: tr('Crea el primer trabajo: qué es, quién lo hace y para cuándo.'), action: null }
+    : openingText({ opening, data, project, person, today, recommended });
   const targets = onRemind ? toRemind({ late: opening.late, data, actorId, now }) : [];
   const names = [...new Set(targets.map(piece => person(piece.task.responsible_id)).filter(Boolean))];
   const list = names.length > 1 ? tr('{a} y {b}', { a: names.slice(0, -1).join(', '), b: names.at(-1) }) : names[0] || tr('quien la tiene');
@@ -169,7 +174,7 @@ function StudioOpen({ project, data, opening, actorId, today, now, person, recom
     {!writing && <div className="gh-acts">
       {copy.action && <button type="button" className="gh-btn" onClick={() => opening.piece ? onPick(opening.piece.task, opening.section) : onSection(recommended)}>{copy.action}</button>}
       {targets.length > 0 && <button type="button" className="gh-btn" data-alt onClick={() => { setText(tr('Hola, ¿cómo vas con esta entrega? Si algo te detiene, dime y lo vemos.')); setNote(''); setWriting(true); }}>{targets.length === 1 ? tr('Recordarle a {name}', { name: list }) : tr('Recordarles a los que van tarde')}</button>}
-      {canCreate && <button type="button" className="gh-btn" data-alt onClick={() => onSection('assignments')}><Plus size={16} aria-hidden="true" />{tr('Nuevo trabajo')}</button>}
+      {canCreate && <button type="button" className="gh-btn" data-alt={!fresh || undefined} onClick={() => onSection('assignments')}><Plus size={16} aria-hidden="true" />{tr('Nuevo trabajo')}</button>}
     </div>}
     {writing && <form className="gs-remind" onSubmit={send}>
       <label>{targets.length === 1 ? tr('Le llega a {list} en la conversación de su entrega.', { list }) : tr('Les llega a {list} en la conversación de cada entrega.', { list })}
@@ -189,10 +194,11 @@ const STUDIO_DESK = {
   upcoming: { label: 'Lo que viene', w: 12, h: 8, minW: 5, minH: 5 }
 };
 
-function useStudioLayout(actorId) {
-  const key = `gba-workspace-studio-home:${actorId || ''}`;
+const phoneSaved = saved => normalizePhone(saved, ['mentis', ...Object.keys(STUDIO_DESK)]);
+function useStudioLayout(actorId, phone = false) {
+  const key = `gba-workspace-studio-home:${actorId || ''}${phone ? ':telefono' : ''}`;
   // Un acomodo del inicio anterior (con widgets que ya no existen) empieza de nuevo.
-  const read = () => { try { const saved = JSON.parse(globalThis.localStorage?.getItem(key) || 'null'); return Array.isArray(saved) && saved.every(item => STUDIO_DESK[item?.id]) ? saved : null; } catch { return null; } };
+  const read = () => { try { const saved = JSON.parse(globalThis.localStorage?.getItem(key) || 'null'); if (phone) return phoneSaved(saved); return Array.isArray(saved) && saved.every(item => isNewcomer(item?.id) || STUDIO_DESK[item?.id]) ? saved : null; } catch { return null; } };
   const [state, setState] = useState(() => ({ key, layout: read() }));
   const layout = state.key === key ? state.layout : read();
   return [layout, next => {
@@ -210,10 +216,12 @@ export default function ProductionHome({ project, data, actorId, sections, recom
   const people = coordinates ? studioPeople({ data, pieces, actorId }) : [], release = studioRelease({ project, data, pieces, now });
   const soon = pieces.filter(piece => !piece.stage && piece.due != null && !piece.late).sort((a, b) => a.due - b.due).map(piece => piece.task);
   const open = piece => onPick(piece.task, { review: 'reviews', work: 'work', assign: 'assignments' }[piece.turn]);
-  const [layout, saveLayout] = useStudioLayout(actorId);
-  const available = Object.keys(STUDIO_DESK).filter(id => id === 'board' ? pieces.length > 0 : id === 'people' ? people.length > 1 : id === 'release' ? Boolean(release) : true);
-  const start = Object.keys(STUDIO_DESK).filter(id => id !== 'upcoming' || !available.includes('people') || !available.includes('release')).map(id => ({ id }));
+  const [layout, saveLayout] = useStudioLayout(actorId), [phone, savePhone] = useStudioLayout(actorId, true);
+  const mentis = useMentis(), rules = mentis ? { mentis: mentis.rule, ...STUDIO_DESK } : STUDIO_DESK;
+  const available = Object.keys(rules).filter(id => id === 'board' ? pieces.length > 0 : id === 'people' ? people.length > 1 : id === 'release' ? Boolean(release) : true);
+  const start = Object.keys(rules).filter(id => id !== 'upcoming' || !available.includes('people') || !available.includes('release')).map(id => mentis && id === 'board' ? { id, w: 14 } : { id });
   const widgets = {
+    ...(mentis && { mentis: mentis.widget }),
     board: { forms: ['s', 'm', 'l'], narrow: 'l', render: form => <BoardCard form={form} tint={look?.tints.board} pieces={pieces} person={person} today={today} actorId={actorId} onOpen={open} /> },
     people: { render: form => <PeopleCard form={form} tint={look?.tints.people} people={people} canTeam={has('team')} onSection={onSection} /> },
     release: { render: form => <ReleaseCard form={form} tint={look?.tints.release} project={project} release={release} /> },
@@ -222,8 +230,8 @@ export default function ProductionHome({ project, data, actorId, sections, recom
   const guide = sections.filter(id => id !== 'home');
   return <div className="gh gs" data-look={look?.mode} style={look?.home}>
     <StudioOpen project={project} data={data} opening={opening} actorId={actorId} today={today} now={now} person={person} recommended={recommended} canCreate={has('assignments')} onPick={onPick} onSection={onSection} onRemind={onRemind} />
-    <HomeDesk tools={onColors && <button type="button" className="gw-desk-customize" onClick={onColors}><Palette size={15} aria-hidden="true" />{tr('Colores de la producción')}</button>} widgets={widgets} rules={STUDIO_DESK} available={available} natural={!layout} layout={arrangeDesk(layout, STUDIO_DESK, available, start)}
-      onChange={next => saveLayout(keepHidden(next, layout, available, start))} onReset={() => saveLayout(null)} />
+    <HomeDesk tools={onColors && <button type="button" className="gw-desk-customize" onClick={onColors}><Palette size={15} aria-hidden="true" />{tr('Colores de la producción')}</button>} widgets={widgets} rules={rules} available={available} natural={!layout} layout={arrangeDesk(layout, rules, available, start)}
+      onChange={next => saveLayout(keepHidden(next, layout, available, start))} onReset={() => saveLayout(null)} phone={phone} onPhone={savePhone} />
     {guide.length > 0 && <details className="gs-guide" open={!pieces.length}>
       <summary>{tr('¿Dónde está cada cosa?')}</summary>
       <ul>{guide.map(id => <li key={id}><button type="button" onClick={() => onSection(id)}><strong>{tr(EDITION_SECTIONS[id])} <ArrowRight size={13} aria-hidden="true" /></strong><span>{tr(SECTION_GUIDE[id])}</span></button></li>)}</ul>

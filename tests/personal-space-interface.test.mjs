@@ -8,7 +8,7 @@ const rejects=async(p,re,m)=>{await assert.rejects(p,re,m);checks++;};
 await fs.mkdir(path.resolve('release-candidates'),{recursive:true});
 const folder=await fs.mkdtemp(path.resolve('release-candidates','workspace-personal-'));
 try{
- await build({stdin:{contents:"export * from './src/workspace/personalModel.mjs';export * from './src/workspace/personalSpaceApi.js';export {default as PersonalCalendar} from './src/workspace/PersonalCalendar.jsx';export {calendarDay} from './src/workspace/calendarModel.mjs';export {default as PersonalSpace, QuickAdd} from './src/workspace/PersonalSpace.jsx';export * from './src/workspace/PersonalSubjects.jsx';export {default as EditionCalendar} from './src/workspace/EditionCalendar.jsx';export {default as PersonalHome} from './src/workspace/PersonalHome.jsx';export {WorkspaceNavigation, SpaceSettingsButton} from './src/workspace/WorkspaceNavigation.jsx';",resolveDir:process.cwd(),sourcefile:'personal-entry.jsx',loader:'jsx'},outfile:path.join(folder,'personal.js'),bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty','.png':'dataurl'},define:{'import.meta.env':JSON.stringify({VITE_SUPABASE_URL:'https://fixture.supabase.co',VITE_SUPABASE_ANON_KEY:'fixture-local-only',DEV:false})},logLevel:'error'});
+ await build({stdin:{contents:"export * from './src/workspace/personalModel.mjs';export * from './src/workspace/personalSpaceApi.js';export * from './src/workspace/phoneHome.mjs';export {brief} from './src/workspace/personalDay.mjs';export {default as PersonalCalendar} from './src/workspace/PersonalCalendar.jsx';export {calendarDay} from './src/workspace/calendarModel.mjs';export {default as PersonalSpace} from './src/workspace/PersonalSpace.jsx';export {default as NoteSheet, NoteButton} from './src/workspace/NoteSheet.jsx';export {default as DaySetup, setupAreas} from './src/workspace/DaySetup.jsx';export * from './src/workspace/daySetup.mjs';export * from './src/workspace/PersonalSubjects.jsx';export {default as EditionCalendar} from './src/workspace/EditionCalendar.jsx';export {default as PersonalHome} from './src/workspace/PersonalHome.jsx';export {WorkspaceNavigation, SpaceSettingsButton} from './src/workspace/WorkspaceNavigation.jsx';",resolveDir:process.cwd(),sourcefile:'personal-entry.jsx',loader:'jsx'},outfile:path.join(folder,'personal.js'),bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty','.png':'dataurl'},define:{'import.meta.env':JSON.stringify({VITE_SUPABASE_URL:'https://fixture.supabase.co',VITE_SUPABASE_ANON_KEY:'fixture-local-only',DEV:false})},logLevel:'error'});
  const m=await import(pathToFileURL(path.join(folder,'personal.js')));
  const render=(c,p)=>renderToStaticMarkup(React.createElement(c,p));
 
@@ -111,7 +111,7 @@ try{
  await rejects(api.deleteTask({id:'t1'}),/Sin conexión/);
  answer={data:null,error:{message:'Llegaste al límite de 5,000 tareas personales.'}};
  await rejects(api.createTask({title:'x'}),/Llegaste al límite de 5,000 tareas/);
- ok(calls.every(q=>/^workspace_personal_(tasks|documents|subjects|preferences)$/.test(q.table)),'sólo toca las tablas del espacio personal');
+ ok(calls.every(q=>/^workspace_personal_(tasks|documents|subjects|preferences|checkins)$/.test(q.table)),'sólo toca las tablas del espacio personal');
 
  // Demostración: guarda en este navegador, con revisiones, conflictos y enlaces como la real.
  const store=new Map();const storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
@@ -139,18 +139,18 @@ try{
  await api.createSubject({name:'Biología',color:'jade',schedule:[{day:1,start:'08:00',end:'09:00'}],owner_id:'x',revision:5});
  eq([calls.at(-1).table,calls.at(-1).ops[0]],['workspace_personal_subjects',['insert',{name:'Biología',color:'jade',schedule:[{day:1,start:'08:00',end:'09:00'}],space_kind:'personal'}]],'materias: sólo campos permitidos');
  answer={data:null,error:{message:'duplicate key value violates unique constraint "workspace_personal_subjects_name"'}};
- await rejects(api.createSubject({name:'Biología'}),/Ya tienes una materia o área con ese nombre/);
+ await rejects(api.createSubject({name:'Biología'}),/Ya tienes algo con ese nombre/);
  answer={data:null,error:{message:'Revisa el horario: cada clase necesita día…'}};
  await rejects(api.createSubject({name:'Arte',schedule:[{}]}),/Revisa el horario/);
  // Demostración: materias con horario, calificaciones y las mismas reglas.
- eq((await demo.load()).subjects.map(s=>s.name),['Biología','Futbol','Historia','Literatura','Matemáticas']);
- eq((await demo.load()).subjects.map(s=>s.kind),['materia','actividad','materia','materia','materia'],'la demostración trae una actividad junto a las materias');
+ eq((await demo.load()).subjects.map(s=>s.name).sort((a,b)=>a.localeCompare(b,'es')),['Biología','Futbol','Gimnasio','Historia','Leer','Literatura','Matemáticas']);
+ eq((await demo.load()).subjects.map(s=>s.kind).sort().join(' '),'actividad actividad materia materia materia materia personal','la demostración trae escuela, deporte y algo personal');
  await rejects(demo.createSubject({name:'Club',kind:'club'}),/tipo de área/);
  eq((await demo.createSubject({name:'Cafetería',kind:'trabajo'})).kind,'trabajo');
  ok((await demo.load()).tasks.some(t=>t.grade===9),'la demostración trae calificaciones');
  const arte=await demo.createSubject({name:' Arte ',color:'rosa',schedule:[{day:2,start:'16:00',end:'17:00'}]});
  eq([arte.name,arte.grade_scale,arte.revision],['Arte',10,1]);
- await rejects(demo.createSubject({name:'arte'}),/Ya tienes una materia/);
+ await rejects(demo.createSubject({name:'arte'}),/Ya tienes algo/);
  await rejects(demo.createSubject({name:'Dibujo',schedule:[{day:2,start:'17:00',end:'16:00'}]}),/Revisa el horario/);
  const arte2=await demo.updateSubject(arte,{grade_scale:100});eq(arte2.revision,2);
  await rejects(demo.updateSubject(arte,{name:'Vieja'}),e=>e.code==='conflict');
@@ -159,36 +159,50 @@ try{
  eq((await demo.updateTask(gradedTask,{grade:95})).grade,95);
  await demo.deleteSubject(arte2);ok(!(await demo.load()).subjects.some(s=>s.id===arte.id)&&(await demo.load()).tasks.some(t=>t.id===gradedTask.id),'borrar la materia deja sus tareas');
 
- // Pantalla: registro rápido con vista previa, botones de materia y fecha, y «próxima clase».
- const quick=render(m.QuickAdd,{onAdd:()=>{},today,registered:subs,initialText:'Cuestionario #bio próxima clase !'});
- ok(/Se agrega <strong>Cuestionario<\/strong>/.test(quick)&&/ · Biología/.test(quick)&&/ · Importante/.test(quick),'la vista previa dice cómo quedará');
- ok(/aria-pressed="true"[^>]*>Próxima clase<small>/.test(quick),'«Próxima clase» marcada con su día');
- ok(/aria-pressed="true"[^>]*><i aria-hidden="true"><\/i>Biología/.test(quick),'la materia queda marcada');
+ // Anotar: una hoja corta que entiende lo escrito y ya sabe dónde estás.
+ const sheet=p=>render(m.NoteSheet,{registered:subs,today,onCreate:async()=>true,onRepeat:()=>{},onClose:()=>{},...p});
+ const quick=sheet({start:{text:'Cuestionario #bio próxima clase !'}});
+ ok(/data-set="" aria-expanded="false">Biología</.test(quick)&&/<small>próxima clase<\/small>/.test(quick)&&/aria-pressed="true" aria-label="Importante"/.test(quick)&&/>Guardar</.test(quick),'materia, fecha e importante salen de lo escrito');
+ ok(!/role="group" aria-label="Área"|¿Para cuándo\?/.test(quick),'las listas de áreas y fechas sólo salen si las tocas');
  // En clase, la materia viene puesta y se nota; se puede cambiar.
- const inClass=render(m.QuickAdd,{onAdd:()=>{},today:today+1,registered:subs,initialText:'Mapa conceptual',now:new Date('2026-12-09T14:45:00Z')});
- ok(/aria-pressed="true"[^>]*><i aria-hidden="true"><\/i>Biología<small>clase de ahora<\/small>/.test(inClass)&&/ · Biología \(clase de ahora\)/.test(inClass),'Biología por ser la clase de ahora');
- const otherSubject=render(m.QuickAdd,{onAdd:()=>{},today:today+1,registered:subs,initialText:'Mapa #historia',now:new Date('2026-12-09T14:45:00Z')});
- ok(/ · Historia de México</.test(otherSubject)&&!/clase de ahora/.test(otherSubject),'«#» manda sobre la clase de ahora');
+ const minuteOf=text=>m.minutes(text),bioNow=m.whereNow({areas:subs,today:today+1,minute:minuteOf('08:45')});
+ eq([bioNow.kind,bioNow.name,bioNow.state],['area','Biología','now']);
+ const inClass=sheet({where:bioNow,start:{text:'Mapa conceptual'},today:today+1});
+ ok(/Estás en Biología hasta las/.test(inClass)&&/>Biología</.test(inClass)&&/<small>próxima clase<\/small>/.test(inClass),'Biología por estar ahí, para la próxima clase');
+ const empty=sheet({where:bioNow,today:today+1});
+ ok(/>Guardar así</.test(empty)&&/>Ejercicios</.test(empty),'en clase se puede guardar sin escribir nada');
+ const otherSubject=sheet({where:bioNow,start:{text:'Mapa #historia'},today:today+1});
+ ok(/>Historia de México</.test(otherSubject)&&!/data-set=\"\"[^>]*>Biología/.test(otherSubject),'«#» manda sobre dónde estás');
  eq(m.quickTask('Leer el capítulo 5 para la próxima clase',today+1,subs,{fallbackSubject:'Biología'}),{title:'Leer el capítulo 5',day:today+6,nextClass:true},'«próxima clase» con la materia de la clase de ahora');
- ok(/aria-pressed="true">Próxima clase<small>/.test(render(m.QuickAdd,{onAdd:()=>{},today:today+1,registered:subs,initialText:'Leer el capítulo 5 para la próxima clase',now:new Date('2026-12-09T14:45:00Z')})));
- ok(!/clase de ahora/.test(render(m.QuickAdd,{onAdd:()=>{},today:today+1,registered:subs,initialText:'Mapa',now:new Date('2026-12-09T20:00:00Z')})),'fuera de clase no se adivina');
- ok(/Agrega una tarea… ej\. «Ejercicios pág\. 52 #mate viernes»/.test(render(m.QuickAdd,{onAdd:()=>{},today})),'el ejemplo enseña cómo escribir');
+ const outside=sheet({});
+ ok(/>Sin área</.test(outside)&&/>Sin fecha</.test(outside)&&/class="gh-btn" disabled=""/.test(outside)&&/¿Qué tienes que hacer\?/.test(outside),'fuera de clase no se adivina nada y hace falta escribir');
+ // Dónde estás: la escuela entera cuando no se sabe la clase, y un rato antes y después de cada cosa.
+ const escuela={days:[1,2,3,4,5],start:'07:00',end:'13:10'};
+ eq(m.whereNow({areas:[],school:escuela,today:today+1,minute:minuteOf('09:00')}).kind,'school');
+ eq([m.whereNow({areas:[],school:escuela,today:today+1,minute:minuteOf('13:10')}),m.whereNow({areas:[],school:escuela,today:today+4,minute:minuteOf('09:00')})],[null,null],'ya saliste, o es sábado');
+ ok(/Anotar en la escuela/.test(render(m.NoteButton,{where:{kind:'school'}}))&&/Anotar en Biología/.test(render(m.NoteButton,{where:bioNow}))&&/<span>Anotar<\/span>/.test(render(m.NoteButton,{where:null})),'el botón dice dónde quedará');
+ eq(m.schoolBlock(escuela,[{name:'Arte',kind:'materia',schedule:[{day:1,start:'07:00',end:'08:00'}]}]).schedule.map(slot=>slot.day),[2,3,4,5],'los días con materias puestas no repiten el bloque de escuela');
+ const bloque=m.schoolBlock(escuela,subs),enEscuela=sheet({where:m.whereNow({areas:[],school:escuela,today:today+1,minute:minuteOf('09:00')}),school:bloque,today:today+1});
+ ok(/aria-expanded="true">¿De qué materia\?/.test(enEscuela)&&/role="group" aria-label="Área"/.test(enEscuela)&&/data-day=""[^>]*>Mañana</.test(enEscuela)&&!/próxima clase/.test(enEscuela),'en la escuela, sin saber la clase, pregunta la materia');
+ eq([m.nextClassDay(bloque,today+3),m.nextClassDay({schedule:[]},today)],[today+6,null],'del viernes al lunes, aunque el lunes ya tenga sus clases puestas');
+ eq([m.validSchool({days:[1],start:'13:00',end:'07:00'}),m.validSchool({days:[],start:'07:00',end:'13:00'}),m.validSchool({days:[5,1,1],start:'07:00',end:'13:10'})],[null,null,{days:[1,5],start:'07:00',end:'13:10'}]);
  // Materias: semana, tarjetas con pendientes y promedio, editor y «Hoy tienes clase».
  const subjectsHtml=render(m.SubjectsSection,{subjects:subs,tasks:graded,today,busy:false,editing:null,onEdit:()=>{},onCreate:()=>{},onUpdate:()=>{},onDelete:()=>{},onTasks:()=>{}});
  ok(/Tu semana/.test(subjectsHtml)&&/aria-label="Lunes"/.test(subjectsHtml)&&/Lun y Mié · 8:00–9:30/.test(subjectsHtml));
  ok(/8\.8\/10/.test(subjectsHtml)&&/1 vencida/.test(subjectsHtml)&&/Sin calificaciones/.test(subjectsHtml)&&/Agregar horario/.test(subjectsHtml));
- ok(/Agrega tus materias/.test(render(m.SubjectsSection,{subjects:[],tasks:[],today,editing:null,onEdit:()=>{}})));
+ ok(/Agrega tus áreas/.test(render(m.SubjectsSection,{subjects:[],tasks:[],today,editing:null,onEdit:()=>{}})));
  ok(/Agrega tus áreas/.test(render(m.SubjectsSection,{school:false,subjects:[],tasks:[],today,editing:null,onEdit:()=>{}}))&&/Nueva área/.test(render(m.SubjectsSection,{school:false,subjects:[],tasks:[],today,editing:null,onEdit:()=>{}})),'sin perfil escolar: «Agrega tus áreas»');
  const editor=render(m.SubjectsSection,{subjects:subs,tasks:[],today,editing:subs[0],onEdit:()=>{},onCreate:()=>{},onUpdate:()=>{},onDelete:()=>{},onTasks:()=>{}});
- ok(/Editar materia/.test(editor)&&/value="Biología"/.test(editor)&&/aria-label="Lunes" aria-pressed="true"|aria-pressed="true" aria-label="Lunes"/.test(editor)&&/De 0 a 100/.test(editor));
+ ok(/Editar Biología/.test(editor)&&/value="Biología"/.test(editor)&&/aria-label="Lunes" aria-pressed="true"|aria-pressed="true" aria-label="Lunes"/.test(editor)&&/De 0 a 100/.test(editor));
  // Inicio con widgets: qué ver, en qué orden y de qué tamaño, guardado en el dispositivo.
- eq(m.DEFAULT_HOME.map(w=>w.id),['classes','upcoming','grades','docs']);
+ eq(m.DEFAULT_HOME.map(w=>w.id),['classes','upcoming','habits','grades','docs']);
  ok(m.DEFAULT_HOME.every(w=>m.HOME_WIDGETS[w.id].sizes.includes(w.size)),'cada widget empieza en un tamaño que admite');
  eq(m.normalizeHome([{id:'docs',size:'gigante'},{id:'docs',size:'small'},{id:'reloj'},null,{id:'counts',size:'large'}]),[{id:'docs',size:'medium'},{id:'counts',size:'medium'}],'sin desconocidos ni repetidos; «Pendientes» no admite grande');
  eq(m.normalizeHome('roto'),m.DEFAULT_HOME,'si lo guardado no sirve, vuelve al original');
  eq(m.normalizeHome([{id:'quick',size:'large'},{id:'docs',size:'small'}]),m.DEFAULT_HOME,'lo guardado del inicio anterior empieza con el nuevo');
  eq(m.widgetsAvailable([]),['upcoming','docs','counts'],'sin áreas: ni «Tu día» ni «Cómo vas»');
  eq(m.widgetsAvailable([{name:'Futbol',kind:'actividad'}]).includes('grades'),false,'sin materias no hay promedios');
+ eq([m.widgetsAvailable(subs).includes('habits'),m.widgetsAvailable(subs,true).includes('habits')],[false,true],'«Actividades» sólo cuando hay alguna que contar');
  ok(m.widgetsAvailable(subs).includes('classes')&&m.widgetsAvailable(subs).includes('grades'));
  // El inicio se guarda en la cuenta: lectura, «upsert» y el inicio original como null.
  answer={data:{home:[{id:'docs',size:'small'}]},error:null};
@@ -222,8 +236,10 @@ try{
  eq(m.homeCounts([{day:today-1},{day:today},{day:today+3},{day:today+9},{day:null},{day:today,done_at:'x'}],today),{late:1,today:1,week:1,someday:1});
  // En el servidor de pruebas no hay ventana ancha: es la versión fija, la del celular.
  const board=render(m.PersonalHome,{layout:[{id:'counts',size:'small'},{id:'docs',size:'small'}],available:['classes','upcoming','docs','counts'],render:Object.fromEntries(['classes','upcoming','grades','docs','counts'].map(id=>[id,form=>`[${id} ${form}]`])),onChange:()=>{},onReset:()=>{}});
- ok(/\[classes v\].*\[upcoming l\].*\[docs m\]/.test(board)&&!/\[grades|\[counts/.test(board),'fijo: el orden original, sin los opcionales ni los que no aplican');
- ok(!/Personalizar inicio/.test(board),'en el celular no se personaliza');
+ ok(/\[classes v\].*\[upcoming l\].*\[docs m\]/.test(board)&&!/\[grades|\[counts/.test(board),'sin personalizar: el orden original, sin los opcionales ni los que no aplican');
+ ok(board.indexOf('Personalizar inicio')>0&&board.indexOf('Personalizar inicio')<board.indexOf('[classes v]'),'el teléfono también se personaliza, y el botón va arriba de los widgets');
+ const chico=render(m.PersonalHome,{layout:m.DEFAULT_HOME,phone:[{id:'docs',size:'small'},{id:'classes',size:'small'},{id:'upcoming',size:'large',off:true},{id:'counts',size:'large'}],available:['classes','upcoming','docs','counts'],render:Object.fromEntries(['classes','upcoming','grades','docs','counts'].map(id=>[id,form=>`[${id} ${form}]`])),onChange:()=>{},onReset:()=>{},onPhone:()=>{}});
+ ok(/\[docs s\].*\[classes s\].*\[counts/.test(chico)&&!/\[upcoming/.test(chico),'con su orden, sus tamaños y sin lo que quitaste');
 
 // Si la base todavía no guarda lugares, el acomodo se queda en el dispositivo y el orden, en la cuenta.
 {
@@ -243,22 +259,123 @@ try{
  const casa={id:'s4',name:'Casa',kind:'personal',color:'pizarra',grade_scale:10,schedule:[]};
  eq([m.kindOf(subs[0]),m.kindOf(futbol),m.kindOf({kind:'otro'})],['materia','actividad','materia'],'sin tipo (o desconocido) es materia');
  eq([m.hasGrades(subs[0]),m.hasGrades(futbol)],[true,false]);
- eq([m.areasLabel(subs,true),m.areasLabel([...subs,futbol],true),m.areasLabel(subs,false),m.areasLabel([],true)],['Materias','Áreas','Áreas','Materias']);
+ eq(m.PERSONAL_SECTIONS.subjects,'Áreas','«Áreas» para todos: la escuela es una parte de la semana');
+ const nueva=school=>render(m.SubjectEditor,{subject:null,subjects:[],school,busy:false});
+ ok([true,false].every(school=>/<h2>Nueva área</.test(nueva(school))),'el botón y el formulario dicen lo mismo');
+ ok(/value="materia"[^>]*checked|checked=""[^>]*value="materia"/.test(nueva(true))&&/value="actividad"[^>]*checked|checked=""[^>]*value="actividad"/.test(nueva(false)),'con perfil escolar empieza en materia; sin él, en actividad');
  eq(m.areasByKind([futbol,...subs,casa]).map(g=>[g.kind,g.rows.length]),[['materia',2],['actividad',1],['personal',1]],'agrupadas en orden, sin grupos vacíos');
  const mixed=render(m.SubjectsSection,{subjects:[...subs,futbol,casa],tasks:graded,today,busy:false,editing:null,onEdit:()=>{},onCreate:()=>{},onUpdate:()=>{},onDelete:()=>{},onTasks:()=>{}});
  ok(/>Materias <span>2</.test(mixed)&&/>Deportes y actividades <span>1</.test(mixed)&&/>Personal <span>1</.test(mixed),'con varios tipos, cada uno con su título');
  ok((mixed.match(/<dt>Promedio<\/dt>/g)||[]).length===2,'promedio sólo en las materias');
  ok(!/gw-ps-area-heading/.test(subjectsHtml),'sólo materias: sin títulos de grupo');
  const futEditor=render(m.SubjectsSection,{subjects:[...subs,futbol],tasks:[],today,editing:futbol,onEdit:()=>{},onCreate:()=>{},onUpdate:()=>{},onDelete:()=>{},onTasks:()=>{}});
- ok(/Editar área/.test(futEditor)&&/¿Qué es\?/.test(futEditor)&&/Entrenador o maestro/.test(futEditor)&&!/De 0 a 100/.test(futEditor)&&/Horario/.test(futEditor)&&!/Salón/.test(futEditor),'un deporte: sin calificaciones ni salón');
+ ok(/Editar Futbol/.test(futEditor)&&/¿Qué es\?/.test(futEditor)&&/Entrenador o maestro/.test(futEditor)&&!/De 0 a 100/.test(futEditor)&&/Horario/.test(futEditor)&&!/Salón/.test(futEditor),'un deporte: sin calificaciones ni salón');
  const casaEditor=render(m.SubjectsSection,{subjects:[casa],tasks:[],today,editing:casa,onEdit:()=>{},onCreate:()=>{},onUpdate:()=>{},onDelete:()=>{},onTasks:()=>{}});
- ok(!/Horario|Calificaciones|Lugar/.test(casaEditor)&&/Eliminar área/.test(casaEditor),'lo personal: sólo nombre y color');
- const quickFut=render(m.QuickAdd,{onAdd:()=>{},today:today+1,registered:[futbol],initialText:'Llevar uniforme',now:new Date('2026-12-09T15:00:00Z')});
- ok(/Futbol<small>ahora<\/small>/.test(quickFut)&&/Futbol \(ahora\)/.test(quickFut),'en un entrenamiento: «ahora», no «clase de ahora»');
- // Al empezar: «¿Qué materias llevas?», con sugerencias y «Lo hago después».
- const setup=render(m.SubjectSetup,{profile:'student',onSave:()=>{},onSkip:()=>{}});
- ok(/Paso 1 de 2/.test(setup)&&/¿Qué materias llevas\?/.test(setup)&&/Lo hago después/.test(setup)&&/Matemáticas/.test(setup));
- ok(/¿Qué materias o grupos das\?/.test(render(m.SubjectSetup,{profile:'teacher',onSave:()=>{},onSkip:()=>{}})),'docentes: sus materias o grupos');
+ ok(!/Horario|Calificaciones|Lugar/.test(casaEditor)&&/Eliminar</.test(casaEditor),'lo personal: sólo nombre y color');
+ const futNow=m.whereNow({areas:[futbol],today:today+1,minute:minuteOf('09:00')});
+ const quickFut=sheet({where:futNow,registered:[futbol],start:{text:'Llevar uniforme'},today:today+1});
+ ok(/>Futbol</.test(quickFut)&&/próxima vez/.test(quickFut)&&!/próxima clase|>Ejercicios</.test(quickFut),'en un entrenamiento no se habla de clases');
+ // Al empezar: una pregunta por pantalla, y con las respuestas se arma la semana.
+ const ask=(p,initial)=>render(m.DaySetup,{profile:'student',habits:true,onSave:()=>{},onSkip:()=>{},initial,...p});
+ const hola=ask({name:'Ana'});
+ ok(/Ana, ¿vas a la escuela\?/.test(hola)&&/>Sí</.test(hola)&&/>No</.test(hola)&&/Lo hago después/.test(hola)&&!/Matemáticas|Atrás/.test(hola),'empieza con una sola pregunta');
+ ok(/¿Das clases\?/.test(ask({profile:'teacher'})),'docentes: si dan clases');
+ eq(m.setupSteps({school:false,subjects:[],work:false,more:[]}),['school','work','more','done'],'sin escuela ni trabajo son cuatro pantallas');
+ eq(m.setupSteps({school:true,subjects:[{}],work:true,more:[{}]}),['school','hours','subjects','breaks','timetable','people','work','shift','more','when','done']);
+ const plan=m.schoolPeriods(escuela);
+ eq([plan.periods.length,plan.rest,plan.periods.at(-1)],[7,20,{start:'12:20',end:'13:10'}],'de 7:00 a 13:10: siete clases de 50 y 20 de receso');
+ eq([m.schoolPeriods({start:'07:00',end:'07:30'}).periods,m.schoolPeriods({start:'13:00',end:'07:00'}).periods],[[],[]]);
+ // Los recesos: uno al día, entre clases o ninguno.
+ const horas=(from,to,extra)=>m.schoolPeriods({start:from,end:to,...extra}), tiempos=p=>p.periods.map(x=>x.start+'-'+x.end);
+ const uni=horas('07:00','14:00',{length:60,breaks:'between'});
+ eq([uni.gap,tiempos(uni).slice(0,3),uni.periods.length],[10,['07:00-08:00','08:10-09:10','09:20-10:20'],6],'universidad: 1 hora y 10 minutos');
+ eq([45,50,60,90,120].map(n=>horas('07:00','20:00',{length:n,breaks:'between'}).gap),[10,10,10,15,20],'2 horas, 20 minutos');
+ const dobles={'1-0':'Mate','1-1':'Mate','1-2':'Arte','2-0':'Mate','2-2':'Mate'};
+ eq(m.paintedSchedule(dobles,uni,'Mate'),[{day:1,start:'07:00',end:'09:00'},{day:2,start:'07:00',end:'08:00'},{day:2,start:'09:20',end:'10:20'}],'dos juntas son 2 horas corridas y queda el receso de 20 antes de las 9:20');
+ const sec=horas('07:00','13:40',{length:50,breaks:'one',rest:30,after:3});
+ eq([sec.periods.length,sec.rest,sec.after,sec.periods[2].end,sec.periods[3].start],[7,30,3,'09:30','10:00'],'secundaria: uno al día, donde lo pongas');
+ eq(m.paintedSchedule({'1-2':'Mate','1-3':'Mate'},sec,'Mate').length,2,'el receso del día sí separa dos clases');
+ eq([horas('07:00','12:00',{length:50}).breaks,horas('07:00','13:10',{length:50}).breaks,horas('07:00','13:10',{length:50,breaks:'none'}).rest],['none','one',0],'sin decirlo se deduce');
+ ok(tiempos(horas('07:00','14:00',{length:45,breaks:'none'})).slice(0,2).join()==='07:00-07:45,07:45-08:30');
+ // Clases de distinto largo: el día en orden, cada una empieza donde acaba la anterior y se recuerda cuánto duran.
+ const regla={start:'07:00',gap:null}, horasDe=(list,r=regla)=>m.classDay(list,r).map(x=>`${x.name} ${x.start}-${x.end}`);
+ let dias={}; const poner=(day,name,length)=>{const list=m.addClass(dias,day,name,50,regla);dias={...dias,[day]:length?m.sizeClass(list,list.length-1,length):list};};
+ poner(1,'Fund',90);poner(1,'Cálculo',45);poner(1,'Inglés',50);poner(2,'calculo');poner(2,'Física');
+ eq(horasDe(dias[1]),['Fund 07:00-08:30','Cálculo 08:45-09:30','Inglés 09:40-10:30'],'90, 45 y 50 minutos con su receso');
+ eq(horasDe(dias[2]),['calculo 07:00-07:45','Física 07:55-08:40'],'recuerda los 45 de la otra vez; una nueva dura como la anterior');
+ eq(horasDe(dias[1],{start:'07:00',gap:0}),['Fund 07:00-08:30','Cálculo 08:30-09:15','Inglés 09:15-10:05'],'sin receso, seguidas');
+ eq(m.nextClass(dias[1],regla),'10:40');eq(m.nextClass([{name:'a',length:600},{name:'b',length:500}],regla),null,'el día no pasa de medianoche');
+ const tarde=m.moveClass(dias[1],2,'12:00',regla);
+ eq([horasDe(tarde.list)[2],m.classDay(tarde.list,regla)[2].free],['Inglés 12:00-12:50',150],'más tarde deja el rato libre');
+ eq(horasDe(m.dropClass(tarde.list,0,regla)),['Cálculo 08:45-09:30','Inglés 12:00-12:50'],'al quitar una, las demás no se mueven');
+ eq(m.moveClass(dias[1],2,'09:00',regla),{busy:'Cálculo'},'a esa hora hay otra: avisa y no mueve nada');
+ const antes=m.moveClass(dias[1],2,'06:00',regla);
+ eq([antes.index,horasDe(antes.list)],[0,['Inglés 06:00-06:50','Fund 07:00-08:30','Cálculo 08:45-09:30']],'más temprano se acomoda en su hueco');
+ eq([m.endClass(dias[1],0,'08:20',regla)[0].length,m.endClass(dias[1],0,'06:50',regla)],[80,null],'la hora de fin también decide cuánto dura');
+ eq(horasDe(m.sizeClass(antes.list,0,120)),['Inglés 06:00-08:00','Fund 08:20-09:50','Cálculo 10:05-10:50'],'si crece, empuja a las que siguen con todo y receso; nunca se enciman');
+ eq(m.classesFromCells(dobles,uni,[1,2])[1],[{name:'Mate',length:120,at:'07:00'},{name:'Arte',length:60,at:'09:20'}],'lo que ya estaba en cuadros pasa tal cual');
+ const semanaDe={school:true,hours:escuela,length:50,after:null,loose:false,cells:{'1-0':'Mate','1-1':'Mate','3-4':'Mate','6-0':'Mate'},subjects:[{name:'Mate',color:'grana',teacher:' Luz ',room:''}],
+  work:true,shift:{name:'',days:[2,4],start:'14:00',end:'18:00'},more:[{name:'Gimnasio',kind:'actividad',color:'rosa',fixed:true,weekly:3,groups:[{days:[1,3],start:'16:00',end:'17:00'}]},{name:'Leer',kind:'personal',color:'jade',fixed:false,weekly:4,groups:[]}]};
+ const armada=m.setupAreas(semanaDe,true);
+ eq(armada.map(item=>[item.name,item.kind,item.schedule.length]),[['Mate','materia',2],['Mi trabajo','trabajo',2],['Gimnasio','actividad',2],['Leer','personal',0]]);
+ eq([armada[0].teacher,armada[0].schedule],['Luz',[{day:1,start:'07:00',end:'08:40'},{day:3,start:'10:40',end:'11:30'}]],'dos clases seguidas son una, y sólo cuentan los días de escuela');
+ eq([m.setupAreas(semanaDe,false).some(item=>'weekly' in item),m.setupAreas({...semanaDe,school:false},true).length],[false,3]);
+ const grid=ask({},{step:'timetable',answers:semanaDe});
+ ok(/Receso, 20 min/.test(grid)&&(grid.match(/class="ds-cell"/g)||[]).length===35&&/Lunes, 7:00–7:50: Mate/.test(grid),'siete clases por cinco días');
+ ok(/class="ds-time"[^>]*><time>7:00<\/time><time>7:50<\/time>/.test(grid)&&/class="ds-cube"[^>]*><time>7:00<\/time><b>Mate<\/b><time>8:40<\/time>/.test(grid),'cada cuadro dice arriba a qué hora empieza y abajo a qué hora termina');
+ const ritmo=ask({},{step:'breaks',answers:{...semanaDe,length:60,breaks:'between'}});
+ ok(/Uno al día/.test(ritmo)&&/aria-pressed="true"[^>]*><span[^>]*>(<i[^>]*><\/i>)+<\/span>Entre clases/.test(ritmo)&&/Si juntas dos, el receso también: 20 min\./.test(ritmo)&&/aria-pressed="false"[^>]*>Varía/.test(ritmo)&&/Mis clases no duran lo mismo/.test(grid),'se puede cambiar a clases de distinto largo en cualquiera de las dos');
+ const distintas={...semanaDe,loose:true,between:null,classes:{1:[{name:'Mate',length:90,at:null},{name:'Mate',length:45,at:'11:00'}],6:[{name:'Mate',length:50,at:null}]}};
+ eq(m.setupAreas(distintas,true)[0].schedule,[{day:1,start:'07:00',end:'08:30'},{day:1,start:'11:00',end:'11:45'}],'se guarda con sus horas; un día que ya no vas no cuenta');
+ const porDia=ask({},{step:'timetable',answers:distintas});
+ ok(/¿Qué te toca cada día\?/.test(porDia)&&/aria-label="Mate, 7:00–8:30"/.test(porDia)&&/2 h 30 libre/.test(porDia)&&/<b>Martes, 7:00\.<\/b> ¿Cuál es la primera\?/.test(porDia)&&/Todas mis clases duran lo mismo/.test(porDia));
+ ok(/Igual que el lunes/i.test(porDia),'un día vacío se copia de otro');
+ const varia=ask({},{step:'breaks',answers:distintas});
+ ok(/aria-pressed="true"[^>]*>Varía/.test(varia)&&/aria-pressed="true"[^>]*>10 por hora/.test(varia)&&!/Uno al día/.test(varia));
+ ok(/<time>8:00<\/time><strong title="Biología">Biología<\/strong><span><\/span><time>9:30<\/time>/.test(render(m.WeekSchedule,{subjects:[subs[0]],today})),'el horario de la semana, igual');
+ // Un nombre largo se corta en una palabra completa dentro del saludo.
+ eq([m.brief('Fundamentos de Ingeniería Mecatrónica y Robótica'),m.brief('Cálculo')],['Fundamentos de Ingeniería Mecatrónica…','Cálculo']);
+ // El teléfono tiene su propio inicio.
+ const todos=['classes','upcoming','habits','counts'], inicio=['classes','upcoming','habits'];
+ eq(m.phoneLayout(null,todos,inicio).map(x=>x.id+x.size),['classeslarge','upcominglarge','habitslarge'],'original: todo grande, en orden');
+ let tel=m.sizePhone(m.movePhone(m.phoneLayout(null,todos,inicio),'habits',0),'habits','small');
+ eq([tel.map(x=>x.id),m.phoneRows(tel).map(x=>x.wide)],[['habits','classes','upcoming'],[true,true,true]],'un chico sin pareja ocupa la fila');
+ eq(m.phoneRows([{id:'a',size:'small'},{id:'b',size:'small'},{id:'c',size:'small'}]).map(x=>x.wide),[false,false,true]);
+ const guardado=m.keepPhone(tel.filter(x=>x.id!=='upcoming'),null,todos);
+ eq([m.phoneLayout(guardado,todos,inicio).map(x=>x.id),m.phoneLayout(guardado,[...todos,'grades'],[...inicio,'grades']).map(x=>x.id)],[['habits','classes'],['habits','classes','grades']],'lo que quitas no regresa; lo nuevo llega al final');
+ eq(m.phoneLayout(guardado,['mentis',...todos],['mentis',...inicio])[0].id,'mentis','lo que abre el original llega arriba');
+ const cuenta=[...m.DEFAULT_HOME,...m.phoneToHome(guardado)];
+ eq([m.phoneFromHome(cuenta,m.PHONE_WIDGETS),m.isOriginalHome(m.normalizeHome(cuenta)),m.phoneFromHome(m.DEFAULT_HOME,m.PHONE_WIDGETS)],[guardado,true,null],'van juntos en la cuenta sin mezclarse');
+ ok(cuenta.every(x=>/^[a-z]{1,24}$/.test(x.id)&&Object.keys(x).length===2)&&cuenta.length<=20,'y la base los acepta como están');
+ const caja={};const apiTel=m.demoPersonalSpaceApi({getItem:k=>caja[k]??null,setItem:(k,v)=>{caja[k]=v;}},'x'); await apiTel.saveHome(null,guardado,'phone');
+ eq(m.phoneFromHome((await apiTel.load()).home,m.PHONE_WIDGETS),guardado); await apiTel.saveHome(null,null,'phone'); eq((await apiTel.load()).home,null);
+ // Con la cuenta real, cambiar uno respeta lo último que se guardó del otro, aunque este aparato no lo supiera.
+ const fila={home:[{id:'docs',size:'large'},...m.phoneToHome(guardado)]};
+ const cliente={from:()=>{let escribe=null;const q={select:()=>q,eq:()=>q,upsert:v=>{escribe=v;return q;},single:async()=>{fila.home=escribe.home;return{data:{home:fila.home},error:null};},maybeSingle:async()=>({data:{home:fila.home},error:null})};return q;}};
+ const apiReal=m.personalSpaceApi(cliente);
+ await apiReal.saveHome([{id:'upcoming',size:'large'}],null,'desk');
+ eq([fila.home[0].id,m.phoneFromHome(fila.home,m.PHONE_WIDGETS)],['upcoming',guardado],'acomodar la computadora no borra el teléfono');
+ await apiReal.saveHome([{id:'docs',size:'large'}],[{id:'classes',size:'small'}],'phone');
+ eq(fila.home.map(x=>x.id),['upcoming','telclasses'],'ni al revés');
+ const fin=ask({},{step:'done',answers:semanaDe});
+ ok(/Así queda tu semana/.test(fin)&&/Gimnasio/.test(fin)&&/Sin hora fija: Leer\./.test(fin)&&/>Empezar</.test(fin));
+ ok(/¿vas a la escuela\?|¿Vas a la escuela\?/.test(ask({},{step:'inventada',answers:{}})),'un borrador raro empieza de nuevo');
+ // Actividades por semana: días fijos o tantas veces, y se marcan desde su tarjeta.
+ const correr={id:'s5',name:'Correr',kind:'actividad',color:'rosa',schedule:[],weekly:3};
+ const semana=(checkins,editing=null)=>render(m.SubjectsSection,{subjects:[correr],tasks:[],today,busy:false,checkins,editing,onEdit:()=>{},onCreate:()=>{},onUpdate:()=>{},onDelete:()=>{},onTasks:()=>{},onMark:()=>{}});
+ ok(/3 veces por semana/.test(semana([]))&&/0 de 3/.test(semana([]))&&/1 de 3/.test(semana([{area_id:'s5',day:today,state:'done'}])),'dice cuántas llevas');
+ ok(!/hb-week/.test(semana(null))&&!/Veces por semana/.test(semana(null,correr))&&/Veces por semana/.test(semana([],correr))&&/Días y hora fijos/.test(semana([],correr)),'sin la migración no se ofrece');
+ // La cuenta: con la base de hoy abre igual y no manda lo que no conoce; con la migración, guarda la marca.
+ {
+  const log=[];let modern=false;const table=name=>{const q={name,ops:[]};const p=new Proxy(q,{get:(t,k)=>k==='then'?(ok2)=>{log.push(q);const old=!modern&&(name==='workspace_personal_checkins'||q.ops.some(o=>o[0]==='select'&&/weekly/.test(o[1])));return Promise.resolve(old?{data:null,error:{message:name.endsWith('checkins')?'relation does not exist':'column weekly does not exist'}}:{data:q.ops.some(o=>o[0]==='single'||o[0]==='maybeSingle')?{id:'n'}:[],error:null}).then(ok2);}:(...a)=>{q.ops.push([k,...a]);return p;}});return p;};
+  const cuenta=m.personalSpaceApi({from:table},'personal',null);
+  eq((await cuenta.load()).checkins,null,'base de hoy: abre sin actividades por semana');
+  await cuenta.createSubject({name:'Correr',kind:'actividad',weekly:3});ok(!('weekly' in log.at(-1).ops.find(o=>o[0]==='insert')[1])&&!/weekly/.test(log.at(-1).ops.find(o=>o[0]==='select')[1]),'ni manda ni pide la columna nueva');
+  modern=true;const nueva2=m.personalSpaceApi({from:table},'personal',null);eq((await nueva2.load()).checkins,[]);
+  await nueva2.createSubject({name:'Correr',kind:'actividad',weekly:3});eq(log.at(-1).ops.find(o=>o[0]==='insert')[1].weekly,3);
+  await nueva2.checkIn({id:'a'},'2026-12-08','done');eq(log.at(-1).ops[0],['upsert',{area_id:'a',day:'2026-12-08',state:'done'},{onConflict:'area_id,day'}]);
+  await nueva2.checkIn({id:'a'},'2026-12-08',null);eq(log.at(-1).ops.map(o=>o[0]),['delete','eq','eq'],'quitar una marca sólo borra la de ese día');
+ }
 
  ok(!/filter\(\(\[id\]\) => id !== 'subjects'/.test(await fs.readFile('src/workspace/PersonalSpace.jsx','utf8')),'«Áreas» siempre en la fila de secciones, con o sin perfil escolar');
  // Pantalla: abre con un aviso de carga y el menú general ofrece «Mi espacio» primero.
@@ -289,7 +406,7 @@ try{
  const area={id:'bio',name:'Biología',color:'jade',schedule:[{day:m.weekday?m.weekday(todayReal):1,start:'09:00',end:'10:00'}]};
  const own=render(m.PersonalCalendar,{tasks:[{id:'c1',title:'Examen de células',subject:'Biología',day:todayReal,due_on:iso},{id:'c2',title:'Leer',subject:'',day:todayReal,due_on:iso,done_at:'2026-01-01T00:00:00Z'}],registered:[area],today:todayReal,onOpen:()=>{},onToggle:()=>{},onAdd:()=>{}});
  ok(/data-exam=""[^>]*>Examen de células/.test(own)&&/--subject:#1f6b52/.test(own),'cada fecha lleva el color de su materia y los exámenes resaltan');
- ok(/Tus clases/.test(own)&&/<time>9:00<\/time>/.test(own),'el día elegido muestra las clases de ese día');
+ ok(/Con horario/.test(own)&&/<time>9:00<\/time>/.test(own),'el día elegido muestra las clases de ese día');
  ok(/Marcar «Examen de células» como lista/.test(own)&&/Agregar algo a este día/.test(own)&&/Este mes llevas 1 de 2 listas/.test(own),'desde el calendario se marca y se agrega');
  const teamCal=render(m.EditionCalendar,{actorId:'personal',project:{id:'personal',title:'Mi espacio'},data:calData,permissions:{},onPick:()=>{}});
  ok(/Mis asignaciones/.test(teamCal)&&/Abrir trabajo/.test(teamCal),'el calendario de producciones no cambia');
@@ -300,7 +417,7 @@ const view=await fs.readFile('src/views/Workspace.jsx','utf8');
 ok(/previewMode\s*\?\s*demoPersonalSpaceApi\(/.test(view)&&/:\s*personalSpaceApi\(supabase, personalSpaceKind\)/.test(view));
 ok(/launch=\{personalProfile \? null : launch\}/.test(view)&&/if \(launch \|\| \(!context\.units/.test(view),'el acceso directo y «Compartir» abren Mi espacio');
 ok(/profile=\{activePersonalProfile\}/.test(view)&&/screen === 'personal' \? <PersonalSpace /.test(view)&&/!context\.units\?\.length && \(accountProfile \|\| previewMode\)\)\) setScreen\('personal'\)/.test(view));
-ok(/onPersonal=\{\(\) => selectScreen\('personal'\)\}/.test(view));
+ok(/onPersonal=\{profile => profile \? selectPersonalProfile\(profile\) : selectScreen\('personal'\)\}/.test(view)&&/profileSaving && !accountProfile \? <p/.test(view),'al terminar la bienvenida se abre el espacio elegido y espera a que el perfil se guarde');
 const screenSource=(await fs.readFile('src/workspace/PersonalSpace.jsx','utf8')).replace(/\/\/.*$/gm,'');
 ok(!/GIMG/.test(screenSource),'el espacio personal no depende de ninguna unidad');
 ok(/<PersonalDocument key=\{mount\}/.test(await fs.readFile('src/workspace/PersonalDocuments.jsx','utf8')),'el editor se vuelve a montar sólo al recargar por conflicto');

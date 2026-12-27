@@ -5,8 +5,10 @@ import { DEMO_ACTORS, demoPermissions } from '../workflowDemo';
 import { CARGOS } from './catalog';
 import { live, statusOf, expiry } from './model';
 const stores=new Map();
-export function createPeopleDemo(data,actorId,projectId){
- const actor=Object.values(DEMO_ACTORS).find(a=>a.id===actorId),members=Object.values(DEMO_ACTORS).filter(a=>a.role!=='gba_platform_owner');
+// `studio` ({ unit, actor }) abre el directorio de un estudio recién creado: sólo tú, y a quien invitas.
+export function createPeopleDemo(data,actorId,projectId,studio=null){
+ const actor=studio?.actor || Object.values(DEMO_ACTORS).find(a=>a.id===actorId),members=Object.values(DEMO_ACTORS).filter(a=>a.role!=='gba_platform_owner');
+ const borrowed=studio&&!stores.has('gimg-demo');
  if(!stores.has('gimg-demo')){
   const state={unit:{id:'gimg-demo',name:'GIMG'},profiles:members.map(a=>({id:a.id,name:a.name,handle:a.id})),memberships:members.map(a=>({unit_id:'gimg-demo',user_id:a.id,membership_status:'active',expires_at:null})),projects:data.projects.map(p=>({...p,name:p.title,short:p.title})),areas:data.areas.slice(),grants:[],assignments:[],delegations:[],briefs:[],audit:[],catalog:CARGOS,matrix};
   members.forEach((a,index)=>{const scope=a.area?'area':['gimg_project_director','gimg_viewer'].includes(a.role)?'project':'unit',id='demo-principal-'+index;
@@ -17,13 +19,24 @@ export function createPeopleDemo(data,actorId,projectId){
   state.delegableKeys=[...new Set(Object.values(matrix).flatMap(r=>Object.keys(r)))].filter(key=>!locked.includes(key)&&Object.entries(matrix).some(([role,permissions])=>permissions[key]==='D'||role==='gimg_project_director'&&permissions[key]==='P'&&!['unit.read','project.read','task.read','content.read','unit.members.read','audit.read_scoped'].includes(key)));
   stores.set('gimg-demo',state);
  }
- const state=stores.get('gimg-demo');let sequence=0;const id=kind=>`${kind}-${Date.now()}-${++sequence}`;
+ if(studio){
+  if(!stores.has(studio.unit.id))stores.set(studio.unit.id,{...stores.get('gimg-demo'),unit:studio.unit,profiles:[{id:actor.id,name:actor.name,handle:actor.id}],memberships:[{unit_id:studio.unit.id,user_id:actor.id,membership_status:'active',expires_at:null}],delegations:[],briefs:[],audit:[],invited:[],
+   grants:[{id:'studio-grant',user_id:actor.id,cargo_key:'direction',access_role:'gimg_direction',scope_type:'unit',scope_id:studio.unit.id,starts_at:new Date().toISOString(),expires_at:null,reason:'Creó el estudio'}],
+   assignments:[{id:'studio-function',user_id:actor.id,grant_id:'studio-grant',assignment_role:'direction',function_key:'direction',starts_at:new Date().toISOString(),expires_at:null}]});
+  if(borrowed)stores.delete('gimg-demo'); // Se armó con los datos del estudio: GIMG se arma con los suyos.
+  Object.assign(stores.get(studio.unit.id),{unit:studio.unit,projects:data.projects.map(p=>({...p,name:p.title,short:p.title})),areas:data.areas.slice()});
+ }
+ const state=stores.get(studio?.unit.id || 'gimg-demo');let sequence=0;const id=kind=>`${kind}-${Date.now()}-${++sequence}`;
  const permissions=()=>demoPermissions(actor,projectId,actor.area || null);
  const need=key=>{if(!permissions()[key])throw Error('Esta función corresponde a Dirección o requiere una delegación vigente.');};
- return {async load(){return {...JSON.parse(JSON.stringify(state)),permissions:permissions()};},async findProfile(gbaId){need('unit.members.invite');const profile=state.profiles.find(p=>p.handle.toLowerCase()===gbaId.replace(/^@/,'').trim().toLowerCase()) || (gbaId.replace(/^@/,'').trim().toLowerCase()==='cuentaprueba'?{id:'demo-new-member',name:'Cuenta de prueba',handle:'cuentaprueba'}:null);return profile?{profile,alreadyMember:state.memberships.some(m=>m.user_id===profile.id)}:null;},async mutate(action,value){
+ return {async invited(){return JSON.parse(JSON.stringify(state.invited || []));},async cancelInvite(userId){state.invited=state.invited.filter(p=>p.id!==userId);},async load(){return {...JSON.parse(JSON.stringify(state)),permissions:permissions()};},async findProfile(gbaId){need('unit.members.invite');const profile=state.profiles.find(p=>p.handle.toLowerCase()===gbaId.replace(/^@/,'').trim().toLowerCase()) || (gbaId.replace(/^@/,'').trim().toLowerCase()==='cuentaprueba'?{id:'demo-new-member',name:'Cuenta de prueba',handle:'cuentaprueba'}:null);return profile?{profile,alreadyMember:state.memberships.some(m=>m.user_id===profile.id)}:null;},async mutate(action,value){
   need(action==='invite'?'unit.members.invite':action==='membership'&&value.status==='suspended'?'unit.members.suspend':'unit.roles.grant');
   const uid=value.userId || value.delegateId || state.grants.find(g=>g.id===value.grantId)?.user_id || state.delegations.find(d=>d.id===value.delegationId)?.delegate_user_id;
   const member=state.memberships.find(m=>m.user_id===uid);let result={};
+  if(action==='invite' && studio){
+   if(!state.invited.some(p=>p.id===uid))state.invited.push({id:uid,name:'Cuenta de prueba',handle:'cuentaprueba',created_at:new Date().toISOString()});
+   return {userId:uid,pending:true};
+  }
   if(action==='invite'){
    if(member)throw Error('Esta persona ya es integrante.');
    const profile={id:uid,name:'Cuenta de prueba',handle:'cuentaprueba'};state.profiles.push(profile);state.memberships.push({user_id:uid,unit_id:state.unit.id,membership_status:value.mode==='reserve'?'accepted':'active',expires_at:value.expiresAt});result={userId:uid};

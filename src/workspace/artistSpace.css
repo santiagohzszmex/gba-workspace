@@ -228,7 +228,7 @@
 .ar-desk-editor .gw-personal-document { max-width: none; margin: 0; }
 .ar-desk-editor .gw-personal-doc-editor { border: 0; border-radius: 0; }
 .ar-desk-editor .gw-personal-doc-editor .gw-writing-paper .tiptap { min-height: 300px; }
-.gw .ar-desk-editor .gw-personal-doc-title input { padding-left: 4px; }
+.gw .ar-desk-editor .gw-personal-doc-title textarea, .gw .ar-desk-editor .gw-personal-doc-title::after { padding-left: 4px; }
 .gw .ar-blank-page { display: grid; place-content: center; gap: 6px; width: 100%; min-height: 320px; border: 1.5px dashed #dcdce2; border-radius: 12px; background: #fff; color: var(--ar-muted); cursor: text; transition: border-color .2s, background .2s; }
 .gw .ar-blank-page:hover { border-color: var(--artist-accent); background: color-mix(in srgb, var(--artist-accent) 4%, #fff); }
 .gw .ar-blank-page strong { font-size: 20px; color: var(--ar-ink); }
@@ -238,7 +238,7 @@
   .ar-desk-list .ar-doc-list { display: flex; gap: 6px; overflow-x: auto; }
   .ar-desk-editor { padding: 10px 12px 14px; }
 }
-.gw .ar-desk-editor .gw-personal-doc-title input { min-height: 52px; font-size: 26px; font-weight: 700; letter-spacing: -.02em; border: 0; box-shadow: none; }
+.gw .ar-desk-editor .gw-personal-doc-title textarea, .gw .ar-desk-editor .gw-personal-doc-title::after { min-height: 52px; font-size: 26px; font-weight: 700; letter-spacing: -.02em; border: 0; box-shadow: none; }
 
 /* Inicio del artista con el color de la obra: la identidad, la tarjeta para retomar y el lanzamiento. */
 .gw .ar-identity { position: relative; padding: 22px; margin: 0 0 16px; border: 0; border-radius: 16px; background: linear-gradient(120deg, color-mix(in srgb, var(--artist-accent) 12%, #fff), #fff 70%); overflow: hidden; animation: ar-rise .45s both; }

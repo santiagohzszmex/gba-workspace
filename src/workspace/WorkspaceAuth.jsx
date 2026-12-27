@@ -1,4 +1,5 @@
 import { tr } from './i18n.mjs';
+import { approvalDue } from './accountRefresh.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Copy, Eye, EyeOff, Loader2, RefreshCw, Smartphone } from 'lucide-react';
 import { authenticateGbaId, checkGbaIdApproval, gbaIdRecoveryCard, requestGbaIdApproval } from '../auth/identityGateway';
@@ -13,15 +14,17 @@ import './workspaceAuth.css';
 
 const PREVIEW_CARD = ['nopal', 'faro', 'cometa', 'lima', 'tambor'];
 const APPROVAL_URL = 'https://gba.software/id';
+// Crear el GBA ID es una decisión por pantalla para todos los perfiles; sólo cambia cómo se pregunta el nombre.
 const ARTIST_STEPS = ['Nombre', 'PIN', 'Recuperación'];
 const ARTIST_TITLES = ['¿Con qué nombre creas?', 'Dale una clave a tu cuenta.', 'Conserva tu tarjeta de recuperación.'];
+const NAME_TITLE = '¿Cómo quieres llamarte?';
 const ARTIST_INTROS = [
   `Usa tu nombre o el nombre con el que firmas tu obra. Con él entrarás a ${BRAND.name} y a los demás productos de GBA.`,
   'Elige cuatro dígitos y vuelve a escribirlos para confirmar tu PIN.',
   'Tu tarjeta te ayuda a recuperar el acceso si olvidas tu PIN o cambias de aparato.',
 ];
 
-export default function WorkspaceAuth({productName = BRAND.name, initialMode = 'login', registrationProfile, artistRegistration, onArtistPreview, onRegistrationStart, onBack, onAuthenticated, preview = false, previewState = ''}) {
+export default function WorkspaceAuth({productName = BRAND.name, initialMode = 'login', registrationProfile, artistRegistration, guided = false, onPreviewDone, onArtistPreview, onRegistrationStart, onBack, onAuthenticated, preview = false, previewState = ''}) {
   const [mode, setMode] = useState(initialMode);
   const artistRecoveryPreview = preview && artistRegistration && previewState === 'artist-recovery';
   const [handle, setHandle] = useState(artistRecoveryPreview ? 'Estela Norte' : '');
@@ -45,7 +48,7 @@ export default function WorkspaceAuth({productName = BRAND.name, initialMode = '
   const recoveryInput = useRef(null);
   const recovering = mode === 'recover';
   const registering = mode === 'register';
-  const choosingArtistName = registering && artistRegistration;
+  const choosingArtistName = registering && (artistRegistration || guided);
   const showNameField = !choosingArtistName || artistStep === 0;
   const showPinFields = !choosingArtistName || artistStep === 1;
   const showRecoveryFields = !choosingArtistName || artistStep === 2;
@@ -77,7 +80,8 @@ export default function WorkspaceAuth({productName = BRAND.name, initialMode = '
 
   useEffect(() => {
     if (!approval?.approval || preview) return undefined;
-    let active = true, checking = false;
+    let active = true, checking = false, last = Date.now();
+    const started = last;
     const expires = approval.expiresAt ? Date.parse(approval.expiresAt) : Date.now() + 10 * 60 * 1000;
     const timer = setInterval(async () => {
       if (checking || !active) return;
@@ -86,7 +90,9 @@ export default function WorkspaceAuth({productName = BRAND.name, initialMode = '
         setError(tr("El código venció. Pide otro o usa tu tarjeta de recuperación."));
         return;
       }
-      checking = true;
+      // El reloj corre cada segundo en este aparato; al servidor sólo se le pregunta cuando toca.
+      if (!approvalDue({ started, last, now: Date.now(), visible: document.visibilityState === 'visible' })) return;
+      checking = true; last = Date.now();
       try {
         const answer = await checkGbaIdApproval(approval.approval);
         if (active && answer.session) {
@@ -100,7 +106,7 @@ export default function WorkspaceAuth({productName = BRAND.name, initialMode = '
           setError(failed.message || tr("La solicitud ya no es válida. Pide otra."));
         }
       } finally { checking = false; }
-    }, 3000);
+    }, 1000);
     return () => { active = false; clearInterval(timer); };
   }, [approval, preview]);
 
@@ -134,7 +140,7 @@ export default function WorkspaceAuth({productName = BRAND.name, initialMode = '
       } catch (failed) { setError(failed.message); }
       return;
     }
-    if (preview) return;
+    if (preview) { if (registering) onPreviewDone?.(handle.trim()); return; }
     let request;
     try {
       request = workspaceIdentityRequest(mode, {handle, pin, confirmation, recovery, recoverySaved, card: usingCard ? card : null, secondKey});
@@ -201,8 +207,8 @@ export default function WorkspaceAuth({productName = BRAND.name, initialMode = '
     }
   }
 
-  const title = choosingArtistName ? tr(ARTIST_TITLES[artistStep]) : approval ? tr("Apruébalo desde otro aparato.") : recovering ? tr("Recupera tu acceso.") : registering ? tr("Crea tu GBA ID.") : secondKey ? tr("Confirma que eres tú.") : tr('Bienvenido a {name}.', { name: productName });
-  const intro = choosingArtistName ? tr(ARTIST_INTROS[artistStep]) : approval ? tr("Abre tu GBA ID en un aparato donde ya tengas sesión y escribe este código.")
+  const title = choosingArtistName ? tr(!artistRegistration && artistStep === 0 ? NAME_TITLE : ARTIST_TITLES[artistStep]) : approval ? tr("Apruébalo desde otro aparato.") : recovering ? tr("Recupera tu acceso.") : registering ? tr("Crea tu GBA ID.") : secondKey ? tr("Confirma que eres tú.") : tr('Bienvenido a {name}.', { name: productName });
+  const intro = choosingArtistName ? !artistRegistration && artistStep === 0 ? tr('Con ese nombre entras a {name} y a todo GBA. No te pedimos correo ni teléfono.', { name: productName }) : tr(ARTIST_INTROS[artistStep]) : approval ? tr("Abre tu GBA ID en un aparato donde ya tengas sesión y escribe este código.")
     : recovering ? tr("Usa tu tarjeta de recuperación (o la frase que elegiste) y elige un nuevo PIN.")
       : registering ? tr('Una misma cuenta para GBA y {name}. No te pedimos correo ni teléfono.', { name: productName })
         : secondKey ? tr("Este aparato es nuevo para tu GBA ID. Confírmalo con tu tarjeta de recuperación o apruébalo desde otro aparato.")
@@ -237,7 +243,7 @@ export default function WorkspaceAuth({productName = BRAND.name, initialMode = '
         <form onSubmit={submit} aria-busy={busy}>
           <fieldset disabled={busy}>
             {showNameField && <><label className="wa-field" htmlFor="workspace-gba-id">{choosingArtistName ? tr("Elige el nombre de tu GBA ID") : registering ? tr("Elige tu GBA ID") : tr("Tu GBA ID")}
-              <input ref={nameInput} id="workspace-gba-id" name="username" autoComplete="username" type="text" maxLength={65} autoCapitalize="none" spellCheck="false" required value={handle} onChange={event => {setHandle(event.target.value);setSecondKey(false);if (choosingArtistName) setError('');}} placeholder={choosingArtistName ? tr("Ej. Estela Norte") : tr("Ej. ana.garcia")} aria-invalid={choosingArtistName && error ? true : undefined} aria-describedby={choosingArtistName && error ? 'workspace-account-help workspace-access-error' : 'workspace-account-help'} />
+              <input ref={nameInput} id="workspace-gba-id" name="username" autoComplete="username" type="text" maxLength={65} autoCapitalize="none" spellCheck="false" required value={handle} onChange={event => {setHandle(event.target.value);setSecondKey(false);if (choosingArtistName) setError('');}} placeholder={choosingArtistName ? artistRegistration ? tr("Ej. Estela Norte") : tr("Ej. Ana García") : tr("Ej. ana.garcia")} aria-invalid={choosingArtistName && error ? true : undefined} aria-describedby={choosingArtistName && error ? 'workspace-account-help workspace-access-error' : 'workspace-account-help'} />
             </label>
             <p id="workspace-account-help" className="wa-field-help">{choosingArtistName ? tr("Usa de 3 a 64 caracteres.") : registering ? tr("Debe tener de 3 a 64 caracteres. Lo usarás para iniciar sesión.") : tr("Puedes escribirlo con o sin @.")}</p></>}
             {showPinFields && <><div className="wa-field"><label htmlFor="workspace-pin">{recovering ? tr("Nuevo PIN") : registering ? tr("Elige tu PIN") : tr("Tu PIN")}</label>
@@ -270,7 +276,7 @@ export default function WorkspaceAuth({productName = BRAND.name, initialMode = '
               <span className="wa-pin"><input id="workspace-recovery" name="recovery" type={showRecovery ? 'text' : 'password'} autoComplete="off" autoCapitalize="none" spellCheck="false" minLength={registering ? 8 : undefined} maxLength={256} required value={recovery} onChange={event => {setRecovery(event.target.value);setRecoverySaved(false);}} aria-describedby={registering ? 'workspace-recovery-help' : undefined} /><button type="button" onClick={() => setShowRecovery(current => !current)} aria-label={showRecovery ? tr("Ocultar frase de recuperación") : tr("Mostrar frase de recuperación")} aria-pressed={showRecovery}>{showRecovery ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}</button></span>
             </div></>}
             {error && <p className="wa-error" id="workspace-access-error" role="alert">{error}</p>}
-            <button className="wa-submit" type="submit" disabled={!artistAdvancing && (preview || (registering && ['idle', 'loading', 'unavailable', 'example'].includes(cardState)))}>{busy ? <><Loader2 size={18} className="wa-spinner" aria-hidden="true" />{registering ? tr("Creando tu cuenta…") : tr("Comprobando acceso…")}</> : <>{artistAdvancing ? tr("Continuar") : recovering ? tr("Recuperar y entrar") : registering ? tr("Crear mi GBA ID") : secondKey ? tr("Confirmar y entrar") : tr('Entrar a {name}', { name: productName })}<ArrowRight size={18} aria-hidden="true" /></>}</button>
+            <button className="wa-submit" type="submit" disabled={!artistAdvancing && ((preview && !(registering && onPreviewDone)) || (registering && ['idle', 'loading', 'unavailable', 'example'].includes(cardState)))}>{busy ? <><Loader2 size={18} className="wa-spinner" aria-hidden="true" />{registering ? tr("Creando tu cuenta…") : tr("Comprobando acceso…")}</> : <>{artistAdvancing ? tr("Continuar") : recovering ? tr("Recuperar y entrar") : registering ? tr("Crear mi GBA ID") : secondKey ? tr("Confirmar y entrar") : tr('Entrar a {name}', { name: productName })}<ArrowRight size={18} aria-hidden="true" /></>}</button>
             {secondKey && <button className="wa-secondary" type="button" disabled={preview} onClick={askApproval}><Smartphone size={16} aria-hidden="true" />{tr("Aprobar desde otro aparato")}</button>}
           </fieldset>
         </form>

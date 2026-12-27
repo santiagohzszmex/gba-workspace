@@ -95,6 +95,8 @@ try{
  const artistRegister=render({initialMode:'register',registrationProfile:'Artista independiente',artistRegistration:true,onArtistPreview:()=>{}});
  ok(/Artista independiente/.test(artistRegister)&&/Elige el nombre de tu GBA ID/.test(artistRegister)&&/nombre con el que firmas tu obra/.test(artistRegister)&&/Ver mi espacio creativo de ejemplo/.test(artistRegister));
  ok(/¿Con qué nombre creas\?/.test(artistRegister)&&/wa-artist-seal/.test(artistRegister)&&/Continuar/.test(artistRegister)&&!/id="workspace-pin"|nopal/.test(artistRegister),'el primer paso sólo muestra el nombre y el sello');
+ const studentRegister=render({initialMode:'register',registrationProfile:'Mi día a día',guided:true});
+ ok(/¿Cómo quieres llamarte\?/.test(studentRegister)&&/No te pedimos correo ni teléfono/.test(studentRegister)&&/wa-artist-seal/.test(studentRegister)&&/>Continuar</.test(studentRegister)&&!/id="workspace-pin"|nopal|firmas tu obra/.test(studentRegister),'todos crean su GBA ID con una decisión por pantalla');
  const artistRecovery=render({initialMode:'register',artistRegistration:true,registrationProfile:'Artista independiente',previewState:'artist-recovery'});
  ok(/Estela Norte/.test(artistRecovery)&&/Tu tarjeta de recuperación/.test(artistRecovery)&&/Crear mi GBA ID/.test(artistRecovery)&&!/id="workspace-pin"|id="workspace-gba-id"/.test(artistRecovery),'la tarjeta aparece en su propio paso');
  ok(/Guardar como imagen/.test(artistRecovery)&&/Guardar como imagen/.test(register));

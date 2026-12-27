@@ -102,8 +102,7 @@ es de estudiante.
   (`onboardingModel.mjs`, `TeamWelcome.jsx`). Inicio y bienvenida: 86 comprobaciones.
 - **Áreas con tipo (11 de diciembre de 2026; migración sin aplicar, editada en su lugar).**
   `workspace_personal_subjects.kind` ∈ materia (por defecto) · trabajo · actividad · personal. Sólo las materias llevan
-  calificaciones; «personal» no lleva horario. La sección se llama «Materias» para estudiantes y docentes mientras sólo
-  tengan materias, y «Áreas» en cuanto hay otra cosa (`areasLabel`); las tarjetas se agrupan por tipo. Con un
+  calificaciones; «personal» no lleva horario. La sección se llama «Áreas» para todos (ver «Para toda la semana», abajo); las tarjetas se agrupan por tipo. Con un
   entrenamiento o un turno de trabajo, el registro rápido dice «ahora» en vez de «clase de ahora», y el día dice «Hoy».
   Base: 52 comprobaciones en PGlite.
 - **Inicio con widgets (11 de diciembre de 2026; sin publicar).** Idea de Santiago: como el centro de control
@@ -206,3 +205,88 @@ abre con una frase que dice cómo vas y qué conviene hacer, con su botón. Deba
 - **Sin la migración `20261222180000`** el orden y el tamaño se guardan en la cuenta y el lugar exacto en ese dispositivo; con
   ella, todo va a la cuenta.
 - **No hay aviso al teléfono** al terminar la clase: la pregunta aparece al abrir la app.
+
+## Para toda la semana (25 de diciembre de 2026; base aplicada el 26 de diciembre, web SIN publicar)
+
+Santiago pidió que Mi espacio sirva para toda la vida de la persona (gimnasio, correr, trabajo, casa), no sólo la escuela. Para eso
+las materias se habían convertido en áreas.
+
+- **«Áreas» para todos**, también con perfil de estudiante. «Materia» es sólo uno de los tipos. Los textos escolares («entregas»,
+  «clases», «te dejaron tarea») salen únicamente con materias; lo demás dice «te toca», «pendientes» y «con horario».
+- **Actividades** (`personalHabits.mjs`, `PersonalHabits.jsx`): un deporte o actividad va en días y hora fijos o tantas veces por
+  semana; algo personal (leer, meditar) puede llevar la cuenta o no. Cada día se marca con un toque, en Inicio o en Áreas. La
+  semana empieza en lunes. No hay rachas ni avisos por faltar. Ni las materias ni el trabajo se cuentan.
+- **Inicio**: tarjeta «Actividades» (sólo si hay alguna que contar). Cuando pasa la hora de una actividad pregunta «Hoy tocaba
+  Gimnasio. ¿Lo hiciste?». En un inicio ya acomodado entra en el primer hueco o al final, sin mover lo demás; si se quita, no regresa.
+- **Al empezar**: «¿Qué hay en tu semana?» (escuela, deportes, trabajo y personal) y después «¿Cuándo?». Sale a todos menos al
+  perfil de artista. Sin perfil escolar no aparece el grupo «Escuela».
+- **Base**: `20261225160000_workspace_personal_habits.sql`: columna `weekly` en `workspace_personal_subjects` y tabla
+  `workspace_personal_checkins` (una marca por actividad y día, sólo de su dueño, de 62 días atrás a mañana). No depende de las otras
+  migraciones pendientes. **Va antes que la web**; mientras no esté, la app abre igual y no ofrece contar actividades.
+- **Al publicar**: el aviso de privacidad debe decir que se guarda qué días hiciste cada actividad (avisar antes al chat de GBA).
+- **Por decidir**: la bienvenida sólo ofrece Estudiante, Artista independiente y Estudio; quien sólo quiere organizar su vida no tiene
+  opción propia.
+- Pruebas: `tests/workspace-personal-habits.test.mjs` (en la cadena de `tests/workspace.test.mjs`), `home-days`, `desk-layout` y
+  `personal-space-interface`.
+
+## Anotar en todas partes y la bienvenida que pregunta (25 de diciembre de 2026, sólo demo local)
+
+- **Dónde estás** (`daySetup.mjs`, `whereNow`): una clase, el gimnasio o el trabajo según el horario de cada área, desde 5 minutos antes
+  hasta 20 después. Si sólo se sabe a qué hora vas a la escuela, estás «en la escuela». No usa la ubicación del aparato, sólo horarios.
+- **Botón «Anotar»** (`NoteButton`) en las cinco secciones: abajo a la derecha en computadora, abajo en el celular. Dice dónde quedará
+  («Anotar en Matemáticas»). No sale mientras contestas las preguntas ni, en el celular, mientras escribes un documento o editas un área.
+- **Una sola hoja** (`NoteSheet.jsx`) para anotar y para cambiar; sustituye al registro rápido de Tareas y a la hoja grande. Una línea y tres
+  botones (área, fecha, importante). Lo escrito manda sobre lo supuesto y lo que tocas manda sobre lo escrito. Cerrar sin guardar conserva
+  el texto. «Cada semana» abre «Nueva área» con el nombre puesto.
+- **Preguntas de tu semana** (`DaySetup.jsx`): escuela, entrada y salida, materias, horario, docentes y salones, trabajo, actividades y
+  cuándo. Una por pantalla, con borrador en el aparato y «Lo hago después». El horario se llena tocando; lo que sobra al dividir la jornada
+  se propone como receso.
+- **Horario de la escuela**: columna `school` en `workspace_personal_preferences`, en la migración `20261225160000` (aplicada el 26 de diciembre). Sin la
+  migración, lo demás se guarda igual y no se recuerda la hora de entrada y salida.
+- **Bienvenida**: «Estudiante» se llama «Mi día a día». Por dentro sigue siendo `student`, así no cambia la base ni las apps instaladas.
+- **Antes de publicar**: el aviso de privacidad debe decir que se guardan el horario de la escuela y los nombres de docentes si los escribes.
+- Demo: `?workspace-preview=1&perfiles=student&sin-equipo=1&vacio=1` abre una cuenta sin nada para contestar las preguntas; `&bienvenida=1` muestra la bienvenida.
+
+## Horario con inicio y fin, recesos e inicio en el teléfono (25 de diciembre de 2026, sólo demo local)
+
+Pedido de Santiago: que cada cuadro del horario diga arriba a qué hora empieza y abajo a qué hora termina, que los recesos sean
+fáciles de registrar, que el inicio se personalice también en el teléfono y que los cuadros no se muevan con textos largos.
+
+- **Pregunta nueva, «¿Cuánto duran las clases y los recesos?»** (`Rhythm` en `DaySetup.jsx`), antes de llenar el horario: cuánto dura
+  una clase y si el receso es **uno al día** (secundaria), **entre clases** (universidad) o **no hay**. Sin decirlo se deduce de lo que
+  sobra entre la entrada y la salida.
+- **Clases de distinto largo** («Varía»; `ClassDays.jsx`), porque en la universidad de Santiago hay de 45, de 50 y de 1 h 30: se arma cada día en
+  orden. Tocas la materia, dices cuánto dura y la siguiente empieza donde acaba, más el receso («10 por hora», nada o fijo). Se recuerda cuánto dura cada
+  materia (`addClass`) y un día vacío se copia de otro («Igual que el lunes»). Con «Empieza» y «Termina» se corrige una hora: más tarde deja un rato
+  libre, más temprano busca su hueco y si choca avisa (`moveClass`). Lo que ya estaba en los cuadros pasa tal cual y al volver sigue ahí.
+- **Entre clases** son unos 10 minutos por hora (`usualGap`). Dos cuadros seguidos de la misma materia se juntan (`dayBlocks`): dos de
+  1 hora con 10 minutos son 2 horas corridas y 20 de receso. El receso del día sí separa dos clases; se mueve con «Antes» y «Después».
+- El horario de «Áreas» (`WeekSchedule`) usa la misma forma: arriba empieza, abajo termina. En el teléfono, las horas van a la izquierda.
+- **El inicio en el teléfono** (`PhoneBoard.jsx`, `phoneHome.mjs`), en los tres espacios: «Personalizar inicio» arriba de los widgets, como en computadora, y en
+  Ajustes. Cada widget es chico (dos por fila) o grande, se arrastra desde los puntos, se quita y se vuelve a agregar; hay «Deshacer» y
+  «Volver al inicio original». Es aparte de la computadora. Mi espacio lo guarda en la misma lista `home` de la cuenta (`tel…` lo que se ve,
+  `sintel…` lo que quitaste), que la base ya acepta: **no necesita migración**. Al guardar uno se vuelve a leer el otro, para no borrarlo.
+  Una obra lo guarda en `phoneLayout`; una producción, en el dispositivo.
+- **Medidas fijas:** los cuadros del horario, los widgets chicos y las tareas de «Lo que viene» no crecen con el texto: se cortan con puntos
+  suspensivos. En el saludo, un nombre largo se corta en una palabra completa (`brief`). En el teléfono, el filtro de Tareas es una fila que se desliza.
+- **Fuera de alcance:** widgets en la pantalla de inicio del teléfono, fuera de Grana. La app instalada desde la web no puede; haría falta una app nativa.
+- Falta: probarlo en un teléfono real (arrastrar con el dedo) y con una cuenta real.
+
+## Bienvenida cerrada y arreglos del editor (26 de diciembre de 2026, sólo demo local, SIN publicar)
+
+**Bienvenida.** Santiago pidió que no repitiera lo del día anterior y dejarla cerrada. Quedó así:
+- Mi día a día: saludo, perfil, «Anota en una línea», «Tus apuntes y tus notas», GBA ID (nombre, PIN y tarjeta) y las preguntas de la semana.
+- Se quitó la escena del horario (las preguntas ya lo arman), la pantalla intermedia «Crear GBA ID / Ya tengo un GBA ID» y la lista de públicos del saludo.
+- El GBA ID se crea en tres pasos cortos para todos los perfiles, no sólo para artistas.
+- Quien ya tiene cuenta no repite nada: entra y sigue con el perfil que eligió. Con sesión abierta y sin perfil, empieza en «¿Qué te trae a Grana?».
+
+**Editor y PDF** (de lo que contó la consejera; los tres primeros ya estaban en la versión publicada):
+- El PDF salía con el texto que tenía el documento al abrirlo: lo escrito después no aparecía hasta volver a abrirlo. Ahora sale de lo que hay en el editor.
+- Los títulos salían sin negrita en el PDF, y uno sin nombre imprimía «Sin título».
+- Con «Más formato» abierto, tocar otro renglón y elegir «Título» cambiaba el renglón anterior.
+- El nombre del documento baja de renglón si es largo. En el teléfono, los títulos del texto son un poco más chicos que ese nombre.
+- «Título» manda sobre un tamaño puesto antes, y elegir «Texto» o un título saca el renglón de la cita.
+- La tipografía está a la vista en la barra. Siguen siendo cuatro (Inter, Georgia, Arial y Times New Roman): la base sólo acepta ésas en los textos de estudio.
+- Si el teléfono no abre la impresión (dentro de WhatsApp o Instagram), se explica que hay que abrir Grana en Safari o Chrome.
+
+Prueba nueva: `tests/personal-document.test.mjs`. Falta: un iPhone y un Android reales, también con la app instalada.

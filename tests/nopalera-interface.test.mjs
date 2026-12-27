@@ -38,13 +38,12 @@ try {
   // Bienvenida: en Grana, el paisaje; en Workspace, como antes.
   const hello = render(g.TeamWelcome, { onAccess: () => {} });
   ok(hello.includes('gw-ob-grana') && hello.includes('class="np"') && !hello.includes('gw-ob-glow'), 'Grana: nopalera en lugar del brillo');
-  ok(hello.includes(`--tile:${g.TINTES.rosa.fondo}`) && hello.includes(`--tile:${g.TINTES.morado.fondo}`), 'público con los tonos de la grana');
   ok(!hello.includes('np-papel-picado'), 'sin festejo en el saludo');
   const helloWorkspace = render(w.TeamWelcome, { onAccess: () => {} });
   ok(helloWorkspace.includes('gw-ob-glow') && !helloWorkspace.includes('class="np"'), 'Workspace no cambia');
   const profiles = render(g.TeamWelcome, { onAccess: () => {}, initialStep: 'profile' });
   for (const tone of [g.TINTES.rosa, g.TINTES.carmin, g.TINTES.morado]) ok(profiles.includes(`--tile:${tone.fondo}`), `perfil en ${tone.fondo}`);
-  const tintes = step => Number(render(g.TeamWelcome, { onAccess: () => {}, initialStep: step, initialProfile: 'student' }).match(/--tinte:([\d.]+)/)[1]);
+  const tintes = step => Number(render(g.TeamWelcome, { ...(step === 'next' ? { userId: 'u' } : { onAccess: () => {} }), initialStep: step, initialProfile: 'student' }).match(/--tinte:([\d.]+)/)[1]);
   ok(tintes('hello') < tintes('profile') && tintes('profile') < tintes('next'), 'el tinte sube conforme avanzas');
   eq(tintes('next'), 1, 'al final el telar está teñido');
   const listo = render(g.TeamWelcome, { userId: 'u', handle: 'julio', accountProfile: 'freelance', onPersonal: () => {} });

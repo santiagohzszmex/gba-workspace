@@ -42,8 +42,6 @@
 .gw-ob-hello{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:center;min-height:300px}
 .gw .gw-ob-hello h2{font-size:clamp(34px,5vw,56px)}
 .gw-ob-wave-hand{display:inline-block;background:linear-gradient(90deg,var(--ob-tone),#e0702f);-webkit-background-clip:text;background-clip:text;color:transparent}
-.gw-ob-audience{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0;padding:0;list-style:none}
-.gw-ob-audience li{padding:6px 12px;border-radius:99px;background:#f3f2f7;font-size:13px;font-weight:600;color:var(--ob-muted);animation:gw-ob-pop .45s calc(.4s + var(--i) * .08s) both}
 .gw-ob-loop{position:relative;display:grid;min-height:250px;padding:30px 26px 34px;border-radius:22px;background:linear-gradient(160deg,#f7f6fb,#efeef6)}
 .gw-ob-moment{grid-area:1/1;align-self:center;display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;padding:22px;border-radius:18px;background:#fff;border:1px solid var(--ob-line);
   box-shadow:0 18px 36px -22px rgba(40,30,90,.45);transition:opacity .6s,transform .7s cubic-bezier(.2,.8,.2,1.05),filter .6s}
@@ -117,13 +115,6 @@
 .gw-ob-wave i{width:3px;border-radius:2px;background:var(--ob-tone);height:30%;animation:gw-ob-wave 1s calc(var(--n) * -.09s) ease-in-out infinite alternate}
 @keyframes gw-ob-wave{to{height:100%}}
 
-/* Horario */
-.gw-ob-week{display:flex;gap:6px}.gw-ob-week span{flex:1;padding:6px;border-radius:8px;background:#fff;text-align:center;font-size:12px;font-weight:700;color:var(--ob-muted)}
-.gw .gw-ob-class{display:flex;align-items:center;gap:12px;padding:13px 16px;border:1px solid var(--ob-line);border-radius:14px;background:#fff;text-align:left;font-size:14px;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
-.gw .gw-ob-class b{color:var(--ob-ink)}.gw .gw-ob-class small{margin-left:auto;color:var(--ob-muted)}
-.gw .gw-ob-class[data-picked]{border-color:var(--ob-tone);box-shadow:0 0 0 3px color-mix(in srgb,var(--ob-tone) 14%,transparent);transform:translateX(6px)}
-.gw-ob-time{min-width:44px;font-variant-numeric:tabular-nums;font-weight:700;color:var(--ob-tone)}
-.gw-ob-badge{justify-self:start;display:inline-flex;align-items:center;gap:7px;margin:4px 0 0;padding:9px 14px;border-radius:99px;background:var(--ob-tone);color:#fff;font-size:14px;font-weight:650;animation:gw-ob-pop .4s both,gw-ob-pulse 2.4s 1s ease-in-out infinite}
 @keyframes gw-ob-pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--ob-tone) 14%,transparent)}}
 
 /* Escribir */
@@ -135,8 +126,6 @@
 .gw-ob-page i{display:block;height:8px;border-radius:4px;background:#ebe9f1}.gw-ob-page i.short{width:60%}
 
 /* Calificaciones */
-.gw-ob-grade{display:grid;grid-template-columns:120px 1fr auto;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid var(--ob-line)}
-.gw-ob-grade b{color:var(--ob-ink)}.gw-ob-grade small{color:var(--ob-muted)}.gw-ob-grade strong{font-size:18px;font-variant-numeric:tabular-nums;color:var(--ob-ink)}
 .gw-ob-bar{height:10px;border-radius:99px;background:#efedf4;overflow:hidden}
 .gw-ob-bar i{display:block;height:100%;width:var(--w);border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--ob-tone) 55%,#fff),var(--ob-tone))}
 .gw-ob-stage[data-active=true] .gw-ob-bar i{animation:gw-ob-grow .9s calc(.2s + var(--i) * .12s) cubic-bezier(.2,.8,.2,1) both}
@@ -247,7 +236,6 @@
   .gw-ob-loop{min-height:150px}
   .gw-ob-disciplines{grid-template-columns:repeat(2,minmax(0,1fr))}
   .gw-ob-scene{padding:16px;height:auto;min-height:300px}
-  .gw-ob-grade{grid-template-columns:90px 1fr auto}
   .gw-ob-actions{flex-direction:column-reverse;align-items:stretch}.gw .gw-ob-primary{justify-content:center}
   .gw-ob-hello .gw-ob-actions,.gw-ob-finish .gw-ob-actions{flex-direction:column;align-items:stretch}
   .gw-ob-id{flex-direction:column;align-items:flex-start}
@@ -256,7 +244,10 @@
   .gw-ob-library{grid-template-columns:repeat(2,1fr)}
 }
 @media (prefers-reduced-motion:reduce){.gw-onboarding *,.gw-ob-glow{animation:none!important;transition:none!important}}
-.gw .gw-onboarding p.gw-ob-badge{color:#fff}
 
 /* Beta cerrada: quien entra con su GBA ID sin invitación. */
-.gw-closed-beta .gw-ob-body{max-width:560px}
+.gw-closed-beta .gw-ob-body{max-width:600px}
+.gw-closed-beta .gw-closed-listed{display:flex;align-items:center;gap:6px}
+.gw .gw-closed-actions .gw-ob-back:first-child{margin-left:-8px}
+.gw .gw-closed-error{margin:0;color:#9f2d20;font-size:14px}
+@media(max-width:760px){.gw-closed-beta .gw-closed-actions{flex-direction:column;align-items:stretch}.gw-closed-beta .gw-closed-actions .gw-ob-back{justify-content:center;min-height:44px;margin-left:0}}

@@ -46,6 +46,7 @@ export function accountArtistStore(client) {
       item: (key, id) => call('gba_cloud_trash_item', { p_key: key, p_id: id }),
       restoreDesign: id => call('gba_cloud_restore_design', { p_id: id }),
       restorePersonal: id => call('gba_cloud_restore_personal', { p_id: id }),
+      restoreTalk: id => call('gba_cloud_restore_talk', { p_id: id }),
       forget: ids => call('gba_cloud_forget', { p_ids: ids }),
     },
     // Piezas en Ultramar: los datos van por la cuenta, no por el enlace.

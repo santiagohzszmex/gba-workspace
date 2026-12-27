@@ -1,6 +1,6 @@
 /* La nube de GBA dentro de Grana: medidor, papelera, «Traer de…» y los diseños en miniatura. Cada app con su pigmento. */
 .gw { --cl-trash: #b4b4be; }
-[data-app=grana] { --cl-app: var(--cl-grana); } [data-app=ultramar] { --cl-app: var(--cl-ultramar); } [data-app=trash] { --cl-app: var(--cl-trash); }
+[data-app=grana] { --cl-app: var(--cl-grana); } [data-app=ultramar] { --cl-app: var(--cl-ultramar); } [data-app=mentis] { --cl-app: #111; } [data-app=trash] { --cl-app: var(--cl-trash); }
 
 .cl-panel { display: grid; gap: 26px; }
 .cl-total { display: flex; align-items: baseline; gap: 8px; margin: 0; color: var(--ar-ink); }

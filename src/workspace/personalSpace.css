@@ -30,12 +30,6 @@
 /* Aviso */
 
 /* Agregar rápido */
-.gw-ps-quick { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0 0 14px; padding: 5px 5px 5px 12px; border: 1px solid var(--edu-line); border-radius: 10px; background: var(--edu-panel, #fff); color: var(--edu-blue); }
-.gw-ps-quick:focus-within { border-color: var(--edu-rim, #a9bfe6); box-shadow: 0 0 0 3px var(--edu-tint, #e3ecfc); }
-.gw .gw-ps-quick input { flex: 1; min-width: 0; min-height: 40px; margin: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--edu-ink); font: inherit; }
-.gw-ps-quick-hint { padding: 3px 8px; border-radius: 99px; background: var(--edu-soft); color: var(--edu-blue); font-size: 12px; font-weight: 650; white-space: nowrap; }
-.gw .gw-ps-quick button { min-height: 38px; padding: 6px 12px; border: 0; border-radius: 7px; background: var(--edu-blue); color: var(--edu-on, #fff); font-weight: 650; }
-.gw .gw-ps-quick button:disabled { background: var(--edu-off, #c9d3e3); cursor: default; }
 
 /* Lista de tareas */
 .gw-ps-tasks-layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; }
@@ -55,7 +49,7 @@
 .gw-ps-task[data-done=true] .gw-ps-check { color: #3d7a5c; }
 .gw .gw-ps-task-open { display: grid; flex: 1; gap: 2px; min-width: 0; min-height: 46px; padding: 6px 8px 6px 2px; border: 0; border-radius: 8px; background: transparent; color: var(--edu-ink); text-align: left; }
 .gw .gw-ps-task-open:hover .gw-ps-task-title { color: var(--edu-blue); }
-.gw-ps-task-title { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.gw-ps-task-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-weight: 600; line-height: 1.35; overflow: hidden; overflow-wrap: anywhere; }
 .gw-ps-task[data-done=true] .gw-ps-task-title { color: var(--edu-muted); text-decoration: line-through; font-weight: 500; }
 .gw-ps-task-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; color: var(--edu-muted); font-size: 12px; }
 .gw-ps-task-meta:empty { display: none; }
@@ -66,7 +60,7 @@
 
 /* Filtro por materia */
 .gw-ps-subjects { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
-.gw .gw-ps-subjects button { min-height: 32px; padding: 4px 11px; border: 1px solid var(--edu-line); border-radius: 99px; background: var(--edu-panel, #fff); color: var(--edu-muted); font-size: 13px; }
+.gw .gw-ps-subjects button { max-width: 17em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 32px; padding: 4px 11px; border: 1px solid var(--edu-line); border-radius: 99px; background: var(--edu-panel, #fff); color: var(--edu-muted); font-size: 13px; }
 .gw .gw-ps-subjects button[aria-pressed=true] { border-color: var(--edu-rim, #b8ccef); background: var(--edu-soft); color: var(--edu-blue); font-weight: 650; }
 
 /* Detalle de la tarea */
@@ -106,12 +100,10 @@
 /* Inicio */
 .gw-ps-home { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(250px, 1fr); gap: 15px; }
 .gw-ps-home-quick { grid-column: 1 / -1; }
-.gw-ps-home-quick .gw-ps-quick { margin: 0; }
 .gw-ps-home-docs { grid-column: 1 / -1; }
 
 /* Primeros pasos */
 .gw-ps-first { display: grid; gap: 14px; }
-.gw-ps-first .gw-ps-quick { margin: 0; }
 .gw-ps-first ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .gw .gw-ps-first li button { display: grid; align-content: start; gap: 6px; width: 100%; height: 100%; padding: 16px; border: 1px solid var(--edu-line); border-radius: 12px; background: var(--edu-panel, #fff); color: var(--edu-ink); text-align: left; }
 .gw .gw-ps-first li button:hover { border-color: var(--edu-rim, #b8ccef); background: var(--edu-tint, #f8faff); }
@@ -147,7 +139,6 @@
   .gw .gw-sections-bar:has(.gw-ps-search) { flex-wrap: wrap; padding-top: 4px; padding-bottom: 10px; row-gap: 4px; }
   .gw .gw-ps-search { order: 3; flex: 1 1 100%; }
   .gw-ps-search kbd { display: none; }
-  .gw-ps-quick-hint { display: none; }
   .gw-ps-fields { grid-template-columns: minmax(0, 1fr); }
   }
 @media (max-width: 440px) {
@@ -158,10 +149,6 @@
 .gw .gw-ps-team-hint { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 18px 0 0; color: var(--edu-muted); font-size: 13px; }
 
 /* Registro rápido: vista previa y botones de materia y fecha */
-.gw-ps-quick-wrap { margin: 0 0 14px; }
-.gw-ps-quick-wrap .gw-ps-quick { margin: 0; }
-.gw-ps-home-quick .gw-ps-quick-wrap, .gw-ps-first .gw-ps-quick-wrap { margin: 0; }
-.gw-ps-quick-tools { display: grid; gap: 7px; padding: 9px 4px 0; }
 .gw-ps-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .gw .gw-ps-chips button, .gw-ps-chip-date { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 3px 10px; border: 1px solid var(--edu-line); border-radius: 99px; background: var(--edu-panel, #fff); color: var(--edu-muted); font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .gw .gw-ps-chips button:hover, .gw-ps-chip-date:hover { border-color: var(--edu-rim, #b8ccef); color: var(--edu-ink); }
@@ -172,13 +159,9 @@
 .gw-ps-chip-date input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .gw-ps-chip-date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
 .gw .gw-ps-chip-priority[aria-pressed=true] { border-color: #c9785f; background: #fbece6; color: #8a3a22; }
-.gw .gw-ps-quick-preview { margin: 0; color: var(--edu-muted); font-size: 12.5px; }
-.gw-ps-quick-preview strong { color: var(--edu-ink); }
-.gw-ps-quick-preview kbd { padding: 0 5px; border: 1px solid var(--edu-line); border-radius: 4px; background: var(--edu-tint, #f7f9fc); font: 11px/1.6 ui-monospace, monospace; }
-.gw .gw-ps-quick-warn { margin: 0; color: var(--edu-warn, #8a6210); font-size: 12.5px; }
 
 /* Materia y calificación en la lista */
-.gw-ps-task-subject { color: var(--subject, var(--edu-muted)); font-weight: 600; }
+.gw-ps-task-subject { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; color: var(--subject, var(--edu-muted)); font-weight: 600; }
 .gw-ps-grade { padding: 0 7px; border-radius: 99px; background: #eef5f0; color: #1f6b52; font-weight: 650; }
 .gw .gw-ps-grade-field > span { display: flex; align-items: center; gap: 8px; color: var(--edu-muted); font-weight: 500; }
 .gw .gw-ps-grade-field input { width: 110px; }
@@ -195,15 +178,17 @@
 .gw-ps-week-day[data-today] { background: var(--edu-soft); }
 .gw .gw-ps-week-day h3 { display: flex; align-items: baseline; gap: 5px; margin: 0 0 2px; padding: 0 3px; color: var(--edu-muted); font-size: 12px; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
 .gw-ps-week-day h3 small { color: var(--edu-blue); text-transform: none; letter-spacing: 0; }
-.gw .gw-ps-week-day button { display: grid; gap: 1px; padding: 6px 7px; border: 0; border-left: 3px solid var(--subject); border-radius: 6px; background: var(--subject-soft); color: var(--edu-ink); text-align: left; }
+/* Como en el horario: arriba empieza, abajo termina, y todos miden lo mismo. */
+.gw .gw-ps-week-day button { display: grid; grid-template-rows: auto auto 1fr auto; height: 88px; padding: 6px 8px; overflow: hidden; border: 0; border-left: 3px solid var(--subject); border-radius: 6px; background: var(--subject-soft); color: var(--edu-ink); text-align: left; }
 .gw .gw-ps-week-day button:hover { filter: brightness(.97); }
 .gw-ps-week-day button strong { overflow: hidden; font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
-.gw-ps-week-day button span { color: var(--edu-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.gw-ps-week-day button time { color: inherit; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gw-ps-week-day button span { overflow: hidden; color: var(--edu-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .gw .gw-ps-week-day p { margin: 0; padding: 3px; color: var(--edu-muted-2, #a0a9b8); font-size: 12px; }
 .gw-ps-subject-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .gw-ps-subject-cards > li { display: grid; align-content: start; gap: 6px; padding: 14px 14px 10px; border: 1px solid var(--edu-line); border-top: 4px solid var(--subject); border-radius: 12px; background: var(--edu-panel, #fff); }
 .gw-ps-subject-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.gw .gw-ps-subject-top h3 { margin: 0; color: var(--subject); font-size: 17px; }
+.gw .gw-ps-subject-top h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 0; margin: 0; color: var(--subject); font-size: 17px; overflow: hidden; }
 .gw .gw-ps-subject-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; color: var(--edu-muted); font-size: 12.5px; }
 .gw-ps-subject-meta:empty { display: none; }
 .gw-ps-subject-meta span { display: inline-flex; align-items: center; gap: 3px; }
@@ -241,29 +226,16 @@
 .gw-ps-schedule .gw-edu-text-button { display: inline-flex; align-items: center; gap: 4px; }
 
 /* Arma tu semestre (al empezar) */
-.gw-ps-setup { display: grid; gap: 10px; margin: 0 0 18px; padding: 18px 20px; border: 1px solid var(--edu-rim, #c9d6ee); border-radius: 14px; background: var(--edu-panel, linear-gradient(180deg, #f6f9ff, #fff 70%)); }
-.gw-ps-setup-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.gw .gw-ps-setup-step { margin: 0; color: var(--edu-blue); font-size: 12px; font-weight: 750; text-transform: uppercase; letter-spacing: .05em; }
-.gw .gw-ps-setup h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 20px; }
-.gw .gw-ps-setup h2 svg { color: var(--edu-blue); }
-.gw .gw-ps-setup > p { margin: 0; color: var(--edu-muted); }
-.gw-ps-setup .gw-ps-quick { margin: 0; }
-.gw-ps-setup-chosen { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.gw-ps-setup-chosen li { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 11px; border-radius: 99px; background: var(--subject-soft); color: var(--subject); font-size: 13px; font-weight: 650; }
-.gw .gw-ps-setup-chosen button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; }
-.gw .gw-ps-setup-chosen button:hover { background: rgba(0,0,0,.06); }
-.gw-ps-setup-times { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.gw-ps-setup-times li { display: grid; gap: 7px; padding: 10px 12px; border: 1px solid var(--edu-line); border-left: 4px solid var(--subject); border-radius: 10px; background: var(--edu-panel, #fff); }
-.gw-ps-setup-times strong { color: var(--subject); }
-.gw-ps-setup-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 4px; }
 
 @media (max-width: 760px) {
+  /* En una sola fila que se desliza: muchas áreas no empujan tus tareas hacia abajo. */
+  .gw-ps-subjects { flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
+  .gw .gw-ps-subjects button { flex: none; min-height: 40px; padding: 4px 14px; font-size: 14px; }
   .gw-ps-subjects-layout[data-detail=true] { grid-template-columns: minmax(0, 1fr); }
   .gw-ps-subjects-layout[data-detail=true] .gw-ps-detail { position: fixed; z-index: 25; inset: auto 0 0; max-height: 88vh; overflow: auto; padding-bottom: max(16px, env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; }
-  .gw-ps-setup { padding: 14px; }
 }
 /* Los radios ocultos del panel no deben heredar el ancho de los campos (evita desplazamiento horizontal). */
-.gw .gw-ps-detail input.gw-sr-only, .gw .gw-ps-setup input.gw-sr-only { width: 1px; min-width: 0; min-height: 0; padding: 0; border: 0; }
+.gw .gw-ps-detail input.gw-sr-only { width: 1px; min-width: 0; min-height: 0; padding: 0; border: 0; }
 @media (max-width: 620px) {
   /* En el celular la semana va por renglones: el día a la izquierda y sus clases al lado. */
   .gw-ps-week { grid-template-columns: minmax(0, 1fr); gap: 2px; overflow: visible; }
@@ -271,7 +243,13 @@
   .gw-ps-week-day[data-today] { border-radius: 8px; }
   .gw .gw-ps-week-day h3 { grid-row: 1 / span 8; flex-direction: column; gap: 0; padding-top: 5px; }
   .gw .gw-ps-week-day > button, .gw .gw-ps-week-day > p { grid-column: 2; margin-bottom: 4px; }
-  .gw-ps-week-day button { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 8px; }
+  /* A la izquierda, las horas: arriba empieza y abajo termina. A la derecha, qué es y dónde. */
+  .gw .gw-ps-week-day button { grid-template: 1fr 1fr / 42px minmax(0, 1fr); align-items: center; gap: 0 10px; height: 56px; }
+  .gw-ps-week-day button time:first-child { grid-area: 1 / 1; }
+  .gw-ps-week-day button time:last-child { grid-area: 2 / 1; }
+  .gw-ps-week-day button strong { grid-area: 1 / 2; font-size: 14px; }
+  .gw-ps-week-day button strong:has(+ span:empty) { grid-area: 1 / 2 / 3 / 3; }
+  .gw-ps-week-day button span { grid-area: 2 / 2; font-size: 13px; }
 }
 
 /* Áreas con tipo: elegir qué es y separar materias de trabajo, deportes y lo personal. */
@@ -283,3 +261,5 @@
 .gw .gw-ps-detail .gw-ps-kinds input.gw-sr-only{width:1px}
 .gw-ps-area-group+.gw-ps-area-group{margin-top:18px}
 .gw-ps-area-heading{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}.gw-ps-area-heading span{font-size:12px;font-weight:600;color:var(--gw-muted,#5d6170);background:var(--gw-soft,#eef0f4);border-radius:999px;padding:1px 8px}
+
+/* «¿Qué hay en tu semana?»: un grupo por tipo de área. */

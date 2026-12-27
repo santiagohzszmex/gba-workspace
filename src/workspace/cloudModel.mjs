@@ -51,15 +51,15 @@ export function sizeText(bytes) {
 export const demoCloudView = (space, cloud) => ({ usage: cloudUsage(space, cloud), trash: openTrash(cloud) });
 export function accountCloudView(status) {
   const amount = key => Number(status[key]) || 0;
-  const usage = { grana: amount('grana'), ultramar: amount('ultramar'), trash: amount('trash'), limit: Number(status.limit) || FREE_BYTES };
-  usage.used = amount('used') || usage.grana + usage.ultramar + usage.trash; // El total de todo GBA lo da la base.
+  const usage = { grana: amount('grana'), ultramar: amount('ultramar'), mentis: amount('mentis'), trash: amount('trash'), limit: Number(status.limit) || FREE_BYTES };
+  usage.used = amount('used') || usage.grana + usage.ultramar + usage.mentis + usage.trash; // El total de todo GBA lo da la base.
   return { usage: { ...usage, free: Math.max(0, usage.limit - usage.used), share: Math.min(1, usage.used / usage.limit) },
     trash: (status.items || []).map(row => ({ ...row, bytes: Number(row.bytes) || 0, name: rowName(row) })) };
 }
 function rowName({ kind, name }) {
   if (kind === 'cover') return tr('Portada de {title}', { title: name });
   if (kind === 'photo') return tr('Foto de tu espacio');
-  return name || tr({ document: 'Documento sin título', personal: 'Documento sin título', idea: 'Idea', version: 'Versión', design: 'Diseño sin título' }[kind] || 'Archivo');
+  return name || tr({ document: 'Documento sin título', personal: 'Documento sin título', idea: 'Idea', version: 'Versión', design: 'Diseño sin título', talk: 'Plática' }[kind] || 'Archivo');
 }
 // Un archivo suelto no tiene a dónde volver; lo demás regresa a donde estaba.
 export const canRestore = row => row.kind !== 'file' || !row.key;

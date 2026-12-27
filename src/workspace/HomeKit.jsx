@@ -1,10 +1,13 @@
 import { tr } from './i18n.mjs';
 import React from 'react';
 import DeskBoard, { useWideDesk } from './DeskBoard.jsx';
+import PhoneBoard from './PhoneBoard.jsx';
+import { keepPhone, phoneLayout } from './phoneHome.mjs';
+import { useMentis } from './mentisContext.mjs';
 import './homeKit.css';
 
 // Piezas del inicio que comparten los tres espacios: la frase de arriba, las tarjetas y el escritorio.
-// En computadora cada widget va donde quieras y cambia de forma según su tamaño; en el celular el inicio es fijo.
+// En computadora cada widget va donde quieras y cambia de forma según su tamaño; en el teléfono van en orden, chicos o grandes.
 
 export function HomeOpen({ when, title, sub, children, aside }) {
   return <header className="gh-open">
@@ -15,6 +18,12 @@ export function HomeOpen({ when, title, sub, children, aside }) {
 
 export function HomeCard({ id, label, form, children }) {
   return <section className="gh-card" data-card={id} data-form={form} aria-label={label}><div className="gh-in">{children}</div></section>;
+}
+
+// Mentis también le sale a quien acaba de llegar y todavía no tiene un inicio con widgets.
+export function MentisStart() {
+  const mentis = useMentis();
+  return mentis && <div className="gh mx-start"><HomeCard id="mentis" label="Mentis" form="p">{mentis.widget.render('p')}</HomeCard></div>;
 }
 
 // La tarjeta chica o mediana: color propio (`tone`, con `on` encima) y la gráfica de la grande en miniatura (children).
@@ -49,11 +58,14 @@ export function widgetForm(widget, w, h) {
 // widgets: { id: { label, w, forms, pick, narrow, optional, render(form) } } en el orden original.
 // tools: botones propios de ese inicio, junto a «Personalizar inicio».
 // layout: lo que se ve en computadora; natural: todavía es el original, así que cada fila mide lo que necesita.
-export default function HomeDesk({ widgets, rules, available, layout, natural, tools, onChange, onReset }) {
+// phone: lo guardado para el teléfono (null = el original); onPhone lo cambia.
+export default function HomeDesk({ widgets, rules, available, layout, natural, tools, onChange, onReset, phone = null, onPhone }) {
   const wide = useWideDesk();
   const draw = (id, form) => <HomeCard key={id} id={id} label={tr(rules[id].label)} form={form}>{widgets[id].render(form)}</HomeCard>;
-  if (!wide) return <>{tools && <div className="gw-desk-bar">{tools}</div>}<div className="gh-fixed">{Object.keys(widgets).filter(id => available.includes(id) && !widgets[id].optional)
-    .map(id => draw(id, widgets[id].narrow || widgetForm(widgets[id], rules[id].w)))}</div></>;
+  // «fixed»: el que sólo tiene un tamaño en el teléfono (la entrada de Mentis).
+  const shown = available.filter(id => widgets[id]), only = id => widgets[id].narrow === 'p';
+  if (!wide) return <PhoneBoard layout={phoneLayout(phone, shown, Object.keys(widgets).filter(id => !widgets[id].optional))} rules={rules} available={shown} fixed={shown.filter(only)} tools={tools}
+    onChange={next => onPhone(keepPhone(next, phone, shown))} onReset={() => onPhone(null)} render={(id, size) => draw(id, size === 'small' && !only(id) ? 's' : widgets[id].narrow || widgetForm(widgets[id], rules[id].w))} />;
   return <DeskBoard layout={layout} rules={rules} available={available} natural={natural} tools={tools} onChange={onChange} onReset={onReset}
     render={Object.fromEntries(available.map(id => [id, (item, original) => draw(id, widgetForm(widgets[id], item.w, original ? null : item.h))]))} />;
 }

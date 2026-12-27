@@ -8,6 +8,7 @@ import SpacesBar from './SpacesBar';
 import IdeaCapture from './IdeaCapture';
 import { IdeasView } from './ArtistIdeas';
 import ArtistProductionHome from './ArtistProductionHome';
+import { MentisStart } from './HomeKit.jsx';
 import { AccountView, LibraryView, PeopleView, SpaceSettings } from './ArtistSections';
 import { WorkView } from './ArtistTasks';
 import ArtistSharedWork from './ArtistSharedWork';
@@ -33,6 +34,7 @@ import { useAccountSecurity } from './AccountSecurity.jsx';
 import { lightPhoto } from './mediaUpload.js';
 import { LANG, locale, tr } from './i18n.mjs';
 import { BRAND } from './brand.mjs';
+import { artistHere, setMentisHere } from './mentisHere.mjs';
 
 const SECTIONS = [['home', 'Inicio'], ['work', 'Mi trabajo'], ['library', 'Biblioteca'], ['pieces', 'Piezas'], ['people', 'Colaboradores'], ['calendar', 'Calendario']]; // Se traducen al mostrarse.
 const todayIso = () => dateFromDay(calendarDay(new Date()));
@@ -90,7 +92,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   const studentApi = useMemo(() => {
     let storage;
     try { storage = window.localStorage; } catch { /* La demo también funciona en memoria. */ }
-    return demoPersonalSpaceApi(storage, 'gba-workspace-personal-demo-5', () => personalDemoSeed(todayIso()));
+    return demoPersonalSpaceApi(storage, 'gba-workspace-personal-demo-7', () => personalDemoSeed(todayIso()));
   }, []);
 
   async function load() {
@@ -205,6 +207,10 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   const closed = closedProjects(space);
   const list = screen === 'closed' ? closed : open;
   const project = list.find(item => item.id === projectId) || list[0];
+  // Mentis sabe qué obra tienes abierta (y sólo la usa si se lo permitiste).
+  const here = current === 'artist' && ['productions', 'closed'].includes(screen) ? project : null;
+  useEffect(() => { setMentisHere('artist', current === 'artist' ? artistHere(space, here, tr) : undefined); }, [space, here, current]);
+  useEffect(() => () => setMentisHere('artist', undefined), []);
   const loose = looseIdeas(space);
 
   function go(nextScreen, nextProject = projectId, nextSection = 'home') {
@@ -214,7 +220,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
 
   const spaces = [
     { id: 'artist', kind: 'artist', name: space.profile.alias, category: tr('Artista'), imageId: space.profile.imageId },
-    { id: 'student', kind: 'personal', name: tr('Mi espacio'), avatarName: name, category: tr('Estudiante') },
+    { id: 'student', kind: 'personal', name: tr('Mi espacio'), avatarName: name, category: tr('Mi día a día') },
     { id: 'studio', kind: 'studio', name: 'GIMG', category: tr('Estudio') },
   ];
   function switchSpace(id) {
@@ -250,7 +256,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
     const item = { id: crypto.randomUUID(), projectId: project.id, title: '', content: EMPTY_DOCUMENT, updatedAt: now() };
     if (await commit(current => ({ ...current, documents: [item, ...current.documents] }), '')) {
       setSection('library'); setDocId(item.id);
-      setTimeout(() => document.querySelector('.ar-desk .gw-personal-doc-title input')?.focus(), 80);
+      setTimeout(() => document.querySelector('.ar-desk .gw-personal-doc-title textarea')?.focus(), 80);
     }
   }
   async function deleteDocument(item) {
@@ -438,6 +444,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
             <button type="button" className="ar-text-button" onClick={() => commit(patch('projects', project.id, { closedAt: null }), tr('«{title}» volvió a Producciones.', { title: project.title })).then(() => go('productions', project.id))}>{tr('Reabrir')}</button></p>}
           {section === 'home' && <ArtistProductionHome space={space} project={project} busy={busy}
             asking={asking?.kind === 'concept' && asking.projectId === project.id ? asking : null} onDecision={saveDecision} onSkipDecision={() => setAsking(null)} onEditDecision={editDecision} onRemoveDecision={removeDecision}
+            onPhone={next => commit(current => ({ ...current, phoneLayout: next }), '', undefined, { quiet: true })}
             onLayout={next => commit(current => ({ ...current, homeLayout: next }), '', undefined, { quiet: true })}
             onEdit={focus => setDialog(`work:${focus || ''}`)} onNote={note => commit(patch('projects', project.id, { resumeNote: note }), tr('Nota guardada.'))}
             onToggleTask={toggleTask} onSection={openSection} onOpenTask={task => { setSection('work'); setTaskId(task.id); }}
@@ -481,7 +488,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
             <button type="button" className="ar-secondary" onClick={() => setCreating(false)}>{tr('Cancelar')}</button><button type="submit" className="ar-primary" disabled={busy}>{tr('Crear')}</button></form>
             : <div className="gw-actions"><button type="button" className="ar-primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden="true" />{tr('Nueva producción')}</button>
               <button type="button" className="ar-secondary" onClick={() => setDialog('settings')}><Settings size={15} aria-hidden="true" />{tr('Ajustes del espacio')}</button></div>}
-        </section>}</main>)}
+        </section>}{ready && screen === 'productions' && <MentisStart />}</main>)}
 
       <SaveNotice message={notice} action={undo ? { label: tr('Deshacer'), run: () => { const run = undo; setUndo(null); run(); } } : undefined} onDismiss={() => { setNotice(''); setUndo(null); }} />
       {!viewAs && <IdeaCapture projects={open} currentProjectId={screen === 'productions' ? project?.id : ''} busy={busy} onSave={saveIdea} looseCount={loose.length} onOpenIdeas={() => go('ideas')} />}

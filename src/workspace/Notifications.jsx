@@ -11,7 +11,7 @@ import { tr } from './i18n.mjs';
 const titleOf = item => String(item.event_type).startsWith('artist.') ? tr(item.title) : item.ids?.length > 1 ? tr('{n} mensajes nuevos', { n: item.ids.length }) : item.title === 'Nuevo comentario en el trabajo' ? tr('Mensaje nuevo') : String(item.title || '').replace(/^Tu acceso de .+ se actualizó$/, 'Tu acceso se actualizó');
 const isMention = item => ['mention','support.mention'].includes(item.event_type) || item.event_type==='document.received' && Boolean(item.anchor_id);
 
-export default function Notifications({ actorId, previewMode, previewItems = [], onOpen, blocked }) {
+export default function Notifications({ actorId, previewMode, previewItems = [], onOpen, onBell, blocked }) {
   const [open,setOpen]=useState(()=>!previewMode&&new URLSearchParams(location.search).has('device-notifications')), [unreadOnly,setUnreadOnly]=useState(false),[mentionsOnly,setMentionsOnly]=useState(false);
   const [inbox,setInbox]=useState({items:[],unread_count:0,error:'',reading:false}), [previewRead,setPreviewRead]=useState([]);
   const controller=useRef(null), trigger=useRef(null), panel=useRef(null),deepLink=useRef(false);
@@ -53,7 +53,7 @@ export default function Notifications({ actorId, previewMode, previewItems = [],
     setOpen(true);return null;
   },item);}
   return <div className="gw-notifications">
-    <button ref={trigger} type="button" aria-label={`Notificaciones${unread ? `, ${unread} sin leer` : ''}`} aria-expanded={open} aria-controls="workspace-notifications" disabled={blocked} onClick={()=>{setOpen(value=>!value);void controller.current?.refresh();}}><Bell size={17} aria-hidden="true"/>{unread>0 && <span className="gw-notification-badge">{unread>99 ? '99+' : unread}</span>}</button>
+    <button ref={trigger} type="button" aria-label={`Notificaciones${unread ? `, ${unread} sin leer` : ''}`} aria-expanded={open} aria-controls="workspace-notifications" disabled={blocked} onClick={()=>{setOpen(value=>!value);if(!open)onBell?.();void controller.current?.refresh();}}><Bell size={17} aria-hidden="true"/>{unread>0 && <span className="gw-notification-badge">{unread>99 ? '99+' : unread}</span>}</button>
     {open && <aside ref={panel} tabIndex={-1} id="workspace-notifications" className="gw-notification-panel" aria-label="Tus notificaciones" onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();close();}}}>
       <header><div><h2>{tr('Notificaciones')}</h2><p>{unread ? tr('{n} sin leer', { n: unread }) : tr('Estás al día')}</p></div><button type="button" aria-label="Cerrar notificaciones" onClick={close}><X size={18}/></button></header>
       <div className="gw-opal-inbox-tabs" role="group" aria-label="Tipo de notificación"><button type="button" aria-pressed={!mentionsOnly} onClick={()=>setMentionsOnly(false)}>{tr('Todo')}</button><button type="button" aria-pressed={mentionsOnly} onClick={()=>setMentionsOnly(true)}>{tr('Menciones')}</button></div><div className="gw-notification-tools"><label><input type="checkbox" checked={unreadOnly} onChange={event=>setUnreadOnly(event.target.checked)}/>{tr('Sólo sin leer')}</label><button type="button" disabled={reading || !unread || (!previewMode && !inbox.fetched_at)} onClick={()=>void readAll()}><CheckCheck size={15}/>{tr('Marcar todas como leídas')}</button></div>
