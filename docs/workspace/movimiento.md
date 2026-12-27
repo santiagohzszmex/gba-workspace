@@ -1,4 +1,4 @@
-# Cómo se mueve Grana (26 de diciembre de 2026, SIN publicar)
+# Cómo se mueve Grana (26 de diciembre de 2026, publicado en web, `b6f2260`)
 
 Pedido de Santiago: revisar animaciones y transiciones de toda la app. Antes había 15 tiempos distintos y lo que más se usa
 (abrir «Anotar», cambiar de sección, palomear una tarea) cambiaba de golpe. Ahora hay un solo estilo para los tres espacios.

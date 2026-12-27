@@ -2,7 +2,7 @@
 
 Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publicación.
 
-**Última actualización: 26 de diciembre de 2026 (bienvenida cerrada, Mi espacio para toda la semana, editor y PDF, y lista de espera, en web; después, las 12 del día en los horarios y el aviso de versión nueva; y en la noche, vacaciones y festivos, cuadros con dibujo, «Anotar» que reconoce la materia y el horario de un vistazo).**
+**Última actualización: 26 de diciembre de 2026 (bienvenida cerrada, Mi espacio para toda la semana, editor y PDF, y lista de espera, en web; después, las 12 del día en los horarios y el aviso de versión nueva; y en la noche, vacaciones y festivos, cuadros con dibujo, «Anotar» que reconoce la materia y el horario de un vistazo; al final, un solo estilo de movimiento).**
 
 | Pieza | Versión publicada | Dónde | Notas |
 |---|---|---|---|
@@ -10,11 +10,19 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 | App de escritorio · Windows (actualizador) | **2.2.0** Carmín (nativa 2.2.0), publicada el 24 dic | `latest-windows.json` | Antes: 2.1.0.1 (23 dic). Prueba de actualización en Windows de CI ([run 51615871281](https://github.com/santiagohzszmex/gba-workspace/actions/runs/51615871281)): 1.6.6.3 → 2.2.0 conservando datos |
 | Canal compartido (instalaciones antiguas) | 1.6.6.3 puente | `latest.json` (17 oct) | Lleva a las Mac antiguas a Lapislázuli |
 | Página pública de descargas | 1.5.0 base | `gba.software/workspace` (`public/gba/workspace/releases.json`) | Intencionalmente fija; los scripts de publicación exigen que no cambie |
-| Web | **Grana 2.2.0 · Carmín** con lo del 26 de diciembre (`main` `7f6f5de`; antes `3f7614d`) | `workspace.gba.software` (Vercel `gba-workspace`) | Para volver atrás, `dpl_5pzzVjMfee8zPQmKRjT55GUzi16c` (`3f7614d`). La base se puede quedar como está |
+| Web | **Grana 2.2.0 · Carmín** con lo del 26 de diciembre (`main` `b6f2260`; antes `7f6f5de`) | `workspace.gba.software` (Vercel `gba-workspace`) | Para volver atrás, `dpl_HxfoVYQGRFKKMM7XWcFFy8Nqgxnb` (`7f6f5de`). La base se puede quedar como está |
 | Pasarela de archivos (Worker `workspace-originals`) | 1.7.5 · versión `20d761b4` | `workspace-originals.gba-vista.workers.dev` | 11 nov: acepta `workspace.gba.software` (mismo código que `b49b83d0`). Antes: 1.7.0 (`937db032`, 17 oct) |
 | Archivos personales (Worker `grana-files`) | versión `55dfa447` (24 dic) | `grana-files.gba-vista.workers.dev`, almacén privado `grana-files` | Limpieza cada hora (minuto 23). Detener subidas: `update workspace_private.artist_storage_policy set uploads_enabled=false` |
 | Base de datos (Supabase `wgihpztgwsovhykboyru`) | **26 dic, noche**: `workspace_personal_breaks` (vacaciones, con su web) · **26 dic**: `workspace_personal_habits`, `gba_app_waitlist` y `workspace_notifications_speed` (con su web) · **2.1.0 Carmín** (colores de Mi espacio y de producciones, «Marcar todas como leídas», 23 dic) · **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic; acomodo de Mi espacio `workspace_personal_desk`, 22 dic; invitaciones entre artistas `workspace_artist_sharing`, 23 dic; piezas para Ultramar `gba_pieces`, 24 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
+
+## Publicado en web el 26 de diciembre de 2026 (última de la noche): un solo estilo de movimiento
+
+- Autorizado por Santiago. Commit `b6f2260` en `main`, sin migración. Despliegue Vercel `dpl_Bn3xCMGzcNekcwqX2V5boFcZ8AJv`, READY.
+- Trae: secciones, «Anotar», paneles, ventanas, menús, listas y botones con los mismos tiempos en los tres espacios; respeta «reducir movimiento». En el teléfono, el aviso ya no tapa «Anotar» y Tareas ya no se mueve de lado. Detalle en `docs/workspace/movimiento.md`.
+- Probado: 53 de 53 pruebas, `test:desktop` y las dos compilaciones; en una copia limpia, la compilación web y las pruebas de movimiento y de Mi espacio. Revisado cuadro por cuadro en Chrome, en la demo local.
+- En el sitio real, sin cuenta y con Chrome: sirve los estilos nuevos y la bienvenida abre sin errores.
+- Sin verificar: las animaciones en el sitio real con una cuenta, Safari, y iPhone o Android reales (sobre todo «Anotar» con el teclado del iPhone). Escritorio sigue en 2.2.0, sin estos cambios.
 
 ## Publicado en web el 26 de diciembre de 2026 (noche): vacaciones, cuadros con dibujo, «Anotar» y horario
 
