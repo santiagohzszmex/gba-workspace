@@ -6,6 +6,7 @@ import { clockText, dayOfMonth, shortDay } from './homeDates.mjs';
 import { dateChoices, isAutoTitle } from './personalDay.mjs';
 import { areasByToday } from './daySetup.mjs';
 import { subjectStyle } from './PersonalSubjects.jsx';
+import { guessArea } from './subjectTopics.mjs';
 
 // Anotar, en una sola hoja para todo Mi espacio: una línea para escribir y, debajo, lo que Grana ya sabe (dónde estás y
 // para cuándo). Casi nunca hay que tocar nada más. Si ya está guardada (`task`), aquí se completa o se cambia.
@@ -25,21 +26,28 @@ const whereText = where => !where ? tr('¿Qué tienes que hacer?')
 // Para cuándo es algo de esta área si no dices otra cosa: la próxima vez que toca.
 export const usualDay = (area, today) => nextClassDay(area, today);
 
-export default function NoteSheet({ task = null, where = null, start = {}, fresh, registered, school, today, photo, busy, onCreate, onSave, onPhoto, onRemove, onDone, onMore, onRepeat, onDraft, onClose }) {
+export default function NoteSheet({ task = null, where = null, start = {}, fresh, registered, tasks = [], school, today, photo, busy, onCreate, onSave, onPhoto, onRemove, onDone, onMore, onRepeat, onDraft, onClose }) {
   const dialog = useRef(null), input = useRef(null), done = useRef(null);
   // En la escuela, sin saber en cuál clase: se pregunta de qué materia es, con las de hoy primero.
-  const atSchool = where?.kind === 'school' || (task && school && normalize(task.subject) === normalize(school.name)), which = atSchool && registered.some(item => kindOf(item) === 'materia');
+  const atSchool = where?.kind === 'school' || (task && school && normalize(task.subject) === normalize(school.name)), studies = registered.some(item => kindOf(item) === 'materia'), which = atSchool && studies;
   const place = where?.kind === 'school' ? which ? '' : tr('Escuela') : where?.name || '';
-  const [text, setText] = useState(() => task ? isAutoTitle(task.title, task.subject) ? '' : task.title : start.text || '');
+  const [first] = useState(() => task ? isAutoTitle(task.title, task.subject) ? '' : task.title : start.text || ''), [text, setText] = useState(first);
   const [pick, setPick] = useState(() => ({ ...('subject' in start && { subject: start.subject }), ...('day' in start && { day: start.day }) }));
   const [open, setOpen] = useState(which ? 'area' : ''), [file, setFile] = useState(null), [sending, setSending] = useState(false);
 
   // Lo escrito manda sobre lo que se supone («#mate», «viernes», «!»), y lo que tocas manda sobre lo escrito.
   const areas = school ? [...registered, school] : registered;
-  const parsed = task ? { title: text.trim() } : quickTask(text, today, areas, { fallbackSubject: pick.subject ?? place });
-  const subject = pick.subject ?? parsed.subject ?? (task ? task.subject || '' : place);
-  const area = subjectByName(areas, subject), unsaid = which && (!subject || area === school), next = usualDay(unsaid ? school : area, today);
-  const day = 'day' in pick ? pick.day : task ? dayFromDate(task.due_on) : parsed.day ?? next;
+  // De qué habla lo escrito: «investigar qué es la parábola» es de Matemáticas. Un tema claro gana al lugar donde estás; una
+  // palabra suelta de escuela («apuntes»), no. Al completar una tarea sólo se busca si todavía no tenía materia.
+  const home = subjectByName(areas, place), looking = pick.subject == null && (!task || ((!task.subject || which) && text !== first));
+  const about = looking ? guessArea(text, registered, { tasks, here: where?.area, nextDay: item => usualDay(item, today) }) : null;
+  const guess = about && (about.sure || !home || kindOf(home) !== 'materia') ? about : null;
+  const parsed = task ? { title: text.trim() } : quickTask(text, today, areas, { fallbackSubject: pick.subject ?? (guess?.subject || place) });
+  const guessed = !parsed.subject && guess?.subject ? guess.area ? guess.subject : tr(guess.subject) : '';
+  const asks = which || (studies && !parsed.subject && Boolean(guess?.school) && !guessed);
+  const subject = pick.subject ?? parsed.subject ?? (guessed || (task ? task.subject || '' : asks && !which ? '' : place));
+  const area = subjectByName(areas, subject), unsaid = asks && (which ? !subject || area === school : pick.subject == null), next = usualDay(unsaid ? school : area, today);
+  const day = 'day' in pick ? pick.day : task ? fresh && guessed && next != null && dayFromDate(task.due_on) === (usualDay(subjectByName(areas, task.subject), today) ?? today + 1) ? next : dayFromDate(task.due_on) : parsed.day ?? next;
   const priority = pick.priority ?? parsed.priority ?? (task?.priority || 'normal');
   const homework = unsaid || (Boolean(area) && kindOf(area) === 'materia'), auto = !parsed.title;
   const title = parsed.title || (homework || task ? autoTitle(subject) : '');
@@ -89,7 +97,8 @@ export default function NoteSheet({ task = null, where = null, start = {}, fresh
   }
   const dayText = value => value === today ? tr('Hoy') : value === today + 1 ? tr('Mañana') : `${shortDay(value)} ${dayOfMonth(value)}`;
   const nextText = homework ? tr('próxima clase') : tr('próxima vez');
-  const kindWords = homework && (!text.trim() || KINDS.some(word => normalize(text) === normalize(tr(word))));
+  const studying = which || kindOf(subjectByName(areas, pick.subject ?? (task ? task.subject : place)) || { kind: 'personal' }) === 'materia';
+  const kindWords = studying && (!text.trim() || KINDS.some(word => normalize(text) === normalize(tr(word))));
   const days = [...new Set([today, ...dateChoices(area, today, day).days])].sort((a, b) => a - b);
 
   return <dialog ref={dialog} className="gd-pane" data-new={task ? undefined : ''} aria-labelledby="gd-pane-title" style={subjectStyle(area?.color)}
@@ -103,7 +112,7 @@ export default function NoteSheet({ task = null, where = null, start = {}, fresh
       {file && <p className="gd-file"><Check size={16} aria-hidden="true" />{tr('Foto lista')}<button type="button" className="gh-link" onClick={() => setFile(null)}>{tr('Quitar')}</button></p>}
       {photo && <a href={photo} target="_blank" rel="noopener noreferrer"><img className="gd-photo" src={photo} alt={tr('Foto de la tarea')} /></a>}
       <div className="gd-known">
-        {(areas.length > 0 || subject) && <button type="button" data-set={subject && !unsaid ? '' : undefined} aria-expanded={open === 'area'} onClick={() => setOpen(open === 'area' ? '' : 'area')}>{unsaid ? tr('¿De qué materia?') : subject || tr('Sin área')}<ChevronDown size={15} aria-hidden="true" /></button>}
+        {(areas.length > 0 || subject) && <button type="button" data-area="" data-set={subject && !unsaid ? '' : undefined} aria-expanded={open === 'area'} onClick={() => setOpen(open === 'area' ? '' : 'area')}>{unsaid ? tr('¿De qué materia?') : <span>{subject || tr('Sin área')}</span>}{guessed && !unsaid && <small>{tr('por «{word}»', { word: guess.because })}</small>}<ChevronDown size={15} aria-hidden="true" /></button>}
         <button type="button" data-day={day != null ? '' : undefined} aria-expanded={open === 'day'} onClick={() => setOpen(open === 'day' ? '' : 'day')}>{day == null ? tr('Sin fecha') : dayText(day)}{day != null && day === next && !unsaid && <small>{nextText}</small>}<ChevronDown size={15} aria-hidden="true" /></button>
         <button type="button" className="gd-flag" aria-pressed={priority !== 'normal'} aria-label={tr('Importante')} title={tr('Importante')} onClick={() => setPick(current => ({ ...current, priority: priority === 'normal' ? 'high' : 'normal' }))}><Flag size={17} aria-hidden="true" /></button>
       </div>

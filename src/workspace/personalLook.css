@@ -12,14 +12,14 @@
 .gw .gw-personal-space[data-look] .gh .gd-sheet :is(b, span) { color: #2a2726; }
 .gw-personal-space[data-look] .gd-week > li[data-none] .gd-date b { color: var(--mute); }
 .gw .gw-personal-space[data-look] .gw-ps-week-day button { color: #2a2726; }
-.gw .gw-personal-space[data-look] .gw-ps-week-day button span { color: #55504d; }
+.gw .gw-personal-space[data-look] .gw-ps-week-day button :is(time, span) { color: #55504d; }
 .gw .gw-personal-space[data-look] .gw-ps-priority label > span { background: var(--priority-fill); }
 .gw .gw-personal-space[data-look] :is(.gw-ps-quick, .gw-ps-search):focus-within { border-color: var(--lit); }
 
 /* Fondo oscuro: el color de la materia se aclara donde va suelto, para que se lea. */
 .gw-personal-space[data-look=dark] { --edu-late: #ffb3a3; --edu-warn: #f3cd8b; --late: #ffb3a3; --weekend: color-mix(in srgb, var(--panel) 60%, var(--ground)); color-scheme: dark; }
 .gw-personal-space[data-look=dark] :is(dialog, .gw-personal-document) { --edu-late: #a03527; color-scheme: light; }
-.gw .gw-personal-space[data-look=dark] :is(.gw-ps-task-subject, .gw-ps-subject-top h3, .gw-ps-setup-times strong) { color: color-mix(in srgb, var(--subject, var(--mute)) 40%, #fff); }
+.gw .gw-personal-space[data-look=dark] :is(.gw-ps-task-subject, .gw-ps-subject-top h3, .gw-ps-school strong, .gw-ps-setup-times strong) { color: color-mix(in srgb, var(--subject, var(--mute)) 40%, #fff); }
 .gw-personal-space[data-look=dark] :is(.pc-lessons i, .pc-progress i[data-done], .gw-ps-task-subject i, .gw-ps-chips button i, .gw-docs-side li i) { background: color-mix(in srgb, var(--subject, #8792a3) 55%, #fff); }
 .gw-personal-space[data-look=dark] .pc-progress i:not([data-done]) { background: var(--soft); }
 .gw-personal-space[data-look=dark] :is(.pc-classes span, .gw-ps-subject-cards > li, .gw-ps-setup-times li) { border-color: color-mix(in srgb, var(--subject) 55%, #fff); }

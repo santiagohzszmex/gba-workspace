@@ -162,7 +162,7 @@ try{
  // Anotar: una hoja corta que entiende lo escrito y ya sabe dónde estás.
  const sheet=p=>render(m.NoteSheet,{registered:subs,today,onCreate:async()=>true,onRepeat:()=>{},onClose:()=>{},...p});
  const quick=sheet({start:{text:'Cuestionario #bio próxima clase !'}});
- ok(/data-set="" aria-expanded="false">Biología</.test(quick)&&/<small>próxima clase<\/small>/.test(quick)&&/aria-pressed="true" aria-label="Importante"/.test(quick)&&/>Guardar</.test(quick),'materia, fecha e importante salen de lo escrito');
+ ok(/data-set="" aria-expanded="false"><span>Biología</.test(quick)&&/<small>próxima clase<\/small>/.test(quick)&&/aria-pressed="true" aria-label="Importante"/.test(quick)&&/>Guardar</.test(quick),'materia, fecha e importante salen de lo escrito');
  ok(!/role="group" aria-label="Área"|¿Para cuándo\?/.test(quick),'las listas de áreas y fechas sólo salen si las tocas');
  // En clase, la materia viene puesta y se nota; se puede cambiar.
  const minuteOf=text=>m.minutes(text),bioNow=m.whereNow({areas:subs,today:today+1,minute:minuteOf('08:45')});
@@ -172,8 +172,17 @@ try{
  const empty=sheet({where:bioNow,today:today+1});
  ok(/>Guardar así</.test(empty)&&/>Ejercicios</.test(empty),'en clase se puede guardar sin escribir nada');
  const otherSubject=sheet({where:bioNow,start:{text:'Mapa #historia'},today:today+1});
- ok(/>Historia de México</.test(otherSubject)&&!/data-set=\"\"[^>]*>Biología/.test(otherSubject),'«#» manda sobre dónde estás');
+ ok(/>Historia de México</.test(otherSubject)&&!/data-set=\"\"[^>]*><span>Biología/.test(otherSubject),'«#» manda sobre dónde estás');
  eq(m.quickTask('Leer el capítulo 5 para la próxima clase',today+1,subs,{fallbackSubject:'Biología'}),{title:'Leer el capítulo 5',day:today+6,nextClass:true},'«próxima clase» con la materia de la clase de ahora');
+ // Lo escrito dice de qué materia es: un tema claro gana al lugar; una palabra suelta de escuela, no.
+ const temas=[...subs,{id:'pm',name:'Pensamiento Matemático',kind:'materia',color:'jade',schedule:[{day:4,start:'09:00',end:'10:00'}]}],nota=(texto,p={})=>sheet({registered:temas,start:{text:texto},...p}),enArea=html=>html.match(/data-area=""[^>]*>(.*?)<svg/)[1].replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+ eq(enArea(nota('investigar qué es la parábola')),'Pensamiento Matemático por «parábola»');ok(/<small>próxima clase<\/small>/.test(nota('investigar qué es la parábola')),'y queda para su próxima clase');
+ eq(enArea(nota('investigar qué es la parábola',{where:bioNow,today:today+1})),'Pensamiento Matemático por «parábola»','aunque estés en Biología');
+ eq(enArea(nota('mapa conceptual',{where:bioNow,today:today+1})),'Biología');
+ eq([enArea(nota('apuntes')),enArea(nota('comprar leche'))],['¿De qué materia?','Sin área']);
+ eq(enArea(nota('investigar qué es la parábola #bio')),'Biología','«#» manda');
+ eq(enArea(nota('investigar qué es la parábola',{start:{text:'investigar qué es la parábola',subject:'Biología'}})),'Biología','lo que tocas manda');
+ eq(enArea(sheet({registered:temas,task:{id:'t',title:'Investigar la parábola',subject:'',due_on:null,revision:1}})),'Sin área','abrir una tarea guardada no la cambia');
  const outside=sheet({});
  ok(/>Sin área</.test(outside)&&/>Sin fecha</.test(outside)&&/class="gh-btn" disabled=""/.test(outside)&&/¿Qué tienes que hacer\?/.test(outside),'fuera de clase no se adivina nada y hace falta escribir');
  // Dónde estás: la escuela entera cuando no se sabe la clase, y un rato antes y después de cada cosa.
@@ -339,7 +348,7 @@ try{
  ok(/Igual que el lunes/i.test(porDia),'un día vacío se copia de otro');
  const varia=ask({},{step:'breaks',answers:distintas});
  ok(/aria-pressed="true"[^>]*>Varía/.test(varia)&&/aria-pressed="true"[^>]*>10 por hora/.test(varia)&&!/Uno al día/.test(varia));
- ok(/<time>8:00<\/time><strong title="Biología">Biología<\/strong><span><\/span><time>9:30<\/time>/.test(render(m.WeekSchedule,{subjects:[subs[0]],today})),'el horario de la semana, igual');
+ ok(/aria-label="Biología, 8:00–9:30"[^>]*><strong lang="es">Biología<\/strong><time>8:00–9:30<\/time>/.test(render(m.WeekSchedule,{subjects:[subs[0]],today})),'el horario de la semana, igual');
  // Un nombre largo se corta en una palabra completa dentro del saludo.
  eq([m.brief('Fundamentos de Ingeniería Mecatrónica y Robótica'),m.brief('Cálculo')],['Fundamentos de Ingeniería Mecatrónica…','Cálculo']);
  // El teléfono tiene su propio inicio.

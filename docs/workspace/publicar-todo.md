@@ -47,4 +47,5 @@ Sin verificar: cuentas reales, iPhone y Android reales, y cuánto mejoran los av
 ## Lo siguiente por publicar (26 de diciembre, en la noche; SIN publicar)
 
 Cuadros con dibujo, festivos, vacaciones y preguntas por actividad. Orden: 1) aviso de privacidad (chat de GBA: fechas de vacaciones); 2) migración `20261227010000_workspace_personal_breaks`; 3) web.
+También va «Anotar» que reconoce la materia y el horario de un vistazo (sin migración; no guardan nada nuevo).
 Detalle en `espacio-personal.md`.

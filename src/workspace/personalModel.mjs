@@ -1,4 +1,5 @@
 // Workspace · Espacio personal: reglas de la interfaz (fechas, orden, búsqueda y resumen del día).
+import { areaByTopic } from './subjectTopics.mjs';
 import { arrangeDesk, deskFromList, deskSize, keepHidden, welcomeNew } from './deskLayout.mjs';
 import { calendarDate, calendarDay } from './calendarModel.mjs';
 
@@ -305,8 +306,9 @@ export function quickTask(text, today, subjects = [], { fallbackSubject = '' } =
     if (result.subject) return all;
     const key = normalize(tag).replace(/[_.-]/g, ' ');
     const found = (subjects || []).find(s => normalize(s.name) === key) || (subjects || []).find(s => normalize(s.name).startsWith(key)) || (subjects || []).find(s => normalize(s.name).replace(/\s+/g, '').startsWith(key.replace(/\s+/g, '')));
+    const related = found ? null : areaByTopic(key, subjects); // «#mate» también es «Pensamiento Matemático»
     const common = COMMON_SUBJECTS.find(name => normalize(name) === key) || (key.length >= 3 && COMMON_SUBJECTS.find(name => normalize(name).startsWith(key)));
-    result.subject = found ? found.name : common || tag.charAt(0).toUpperCase() + tag.slice(1).replace(/[_]/g, ' ');
+    result.subject = found ? found.name : related ? related.name : common || tag.charAt(0).toUpperCase() + tag.slice(1).replace(/[_]/g, ' ');
     return space;
   }).replace(/\s+/g, ' ').trim();
   // ! importante, !! urgente

@@ -751,4 +751,12 @@ export const common = [
   ['Navidad', 'Christmas', 'Natal'],
   ['Fin de año', 'New Year’s Eve', 'Véspera de Ano-Novo'],
   ['Cambio de gobierno federal', 'Federal government handover', 'Mudança do governo federal'],
+  ['por «{word}»', 'from “{word}”', 'por “{word}”'],
+  ['Aquí van también tus tareas de {topics}.', 'Your {topics} homework goes here too.', 'Suas tarefas de {topics} também ficam aqui.'],
+  ['Filosofía', 'Philosophy', 'Filosofia'],
+  ['Economía', 'Economics', 'Economia'],
+  ['Administración', 'Business', 'Administração'],
+  ['Ciencias Sociales', 'Social Studies', 'Ciências Sociais'],
+  ['Derecho', 'Law', 'Direito'],
+  ['Psicología', 'Psychology', 'Psicologia'],
 ];

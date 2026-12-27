@@ -158,9 +158,14 @@
 .gd-camera[data-busy] { opacity: .5; }
 .gw .gd-pane .gd-file { display: flex; align-items: center; gap: 7px; font-size: 15px; color: #1f6b52; }
 .gd-photo { display: block; width: 100%; max-height: 190px; border-radius: 12px; object-fit: cover; }
+/* La materia va en su propio renglón: la hoja mide lo mismo aunque cambie mientras escribes. */
 .gd-known { display: flex; flex-wrap: wrap; gap: 7px; }
+.gd-known:has([data-area])::before { content: ''; order: 1; flex-basis: 100%; margin-top: -7px; }
+.gd-known > button:not([data-area]) { order: 2; }
 .gw.gw-editions .gd-known button { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; max-width: 100%; padding: 0 12px 0 14px; border: 0; border-radius: 21px; background: #f1efec; color: #2a2726; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
-.gw .gd-known small { color: inherit; font-size: 13px; font-weight: 500; opacity: .85; }
+.gd-known button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gw .gd-known small { white-space: nowrap; color: inherit; font-size: 13px; font-weight: 500; opacity: .85; }
+.gw .gd-known [data-area] small { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
 .gw.gw-editions .gd-known button[data-set] { background: var(--subject, #2a2726); color: #fff; }
 .gw.gw-editions .gd-known button[data-day] { background: var(--subject-soft, #f1efec); color: var(--subject, #2a2726); }
 .gd-known button[aria-expanded=true] svg { rotate: 180deg; }

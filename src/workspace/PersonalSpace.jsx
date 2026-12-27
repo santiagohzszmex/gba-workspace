@@ -421,7 +421,7 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
           }} />}
         {!hasTeam && onTeam && <p className="gw-ps-team-hint">{tr("¿Trabajas con un equipo o en un proyecto compartido?")} <button type="button" className="gh-link" onClick={onTeam}>{tr("Cómo unirte")}</button></p>}
       </div>}
-      {noted && <NoteSheet key={noted.id} task={noted} fresh={noting.fresh} registered={areas} school={block} today={today} photo={photos[noted.id]} onPhoto={api.addPhoto ? addPhoto : undefined} onSave={(item, changes) => saveTask(item, changes, true)}
+      {noted && <NoteSheet key={noted.id} task={noted} fresh={noting.fresh} registered={areas} tasks={tasks} school={block} today={today} photo={photos[noted.id]} onPhoto={api.addPhoto ? addPhoto : undefined} onSave={(item, changes) => saveTask(item, changes, true)}
         onDone={toggleFromHome} onRemove={item => { const area = subjectByName(registered, item.subject); void removeTask(item); if (area) answerNo(area.id, false); }} onMore={item => { setNoting(null); showTask(item); }} onClose={() => setNoting(null)} />}
 
       {section === 'tasks' && <div className="gw-ps-tasks-layout" data-detail={task ? 'true' : undefined}>
@@ -444,7 +444,7 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
     </>}
     {/* El botón de siempre, en todas las secciones. Se quita mientras contestas las preguntas y, en el celular, mientras escribes. */}
     {!asking && !(section === 'documents' && !wide && (openDoc || documents.length > 0)) && !(section === 'subjects' && editingSubject && !wide) && <NoteButton where={where} busy={busy} onClick={() => noteRef.current()} />}
-    {composing && <NoteSheet where={composing.where} start={composing.start} registered={areas} school={block} today={today} busy={busy} onPhoto={api.addPhoto ? addPhoto : undefined} onCreate={compose} onRepeat={repeat}
+    {composing && <NoteSheet where={composing.where} start={composing.start} registered={areas} tasks={tasks} school={block} today={today} busy={busy} onPhoto={api.addPhoto ? addPhoto : undefined} onCreate={compose} onRepeat={repeat}
       onDraft={text => { unsent.current = text; }} onClose={() => setComposing(null)} />}
     </main>
   </>;

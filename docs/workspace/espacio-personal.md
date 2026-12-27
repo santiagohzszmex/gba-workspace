@@ -304,3 +304,21 @@ Prueba nueva: `tests/personal-document.test.mjs`. Falta: un iPhone y un Android 
 - **Migración `20261227010000_workspace_personal_breaks` SIN aplicar.** Agrega la columna `breaks` a las preferencias (null, o hasta 24 periodos de máximo 180 días), con las reglas de acceso que ya tenían. Sin ella la web abre
   igual y no ofrece vacaciones; lo demás funciona. Como se guarda un dato nuevo, hay que avisar al chat de GBA para el aviso de privacidad.
 - Pruebas: `free-days.test.mjs` (39), migración en PGlite (20). Sin verificar: cuenta real y teléfono real.
+
+## Anotar reconoce la materia y horario de un vistazo (26 de diciembre de 2026, sólo demo local)
+
+Pedido de Santiago: «investigar qué es la parábola» debe quedar en Matemáticas aunque la materia se llame «Pensamiento
+Matemático», y el horario crecía demasiado en Áreas y en la bienvenida. Sin migración: no se guarda ni se manda nada nuevo.
+
+- **`subjectTopics.mjs`** (sin IA, en el aparato): 20 temas con los nombres de sus materias (también los de la prepa nueva) y de
+  qué se habla en ellas. `topicsOf(nombre)`, `guessArea(texto, áreas)`, `areaByTopic('mate')` para «#mate».
+- **Quién manda en «Anotar»:** lo que tocas, luego «#», luego un tema claro, luego la clase en la que estás. Una palabra suelta de
+  escuela («apuntes») no quita la clase de ahora; fuera de clase pregunta «¿De qué materia?». El botón dice por qué: «por «parábola»».
+- Si no tienes esa materia, usa el nombre del tema. «Comprar», «pagar» o «cita» piden una pista más fuerte.
+- Entre dos materias del mismo tema: la de esa rama (álgebra, geometría), la que estás tomando o la que toca antes.
+- Aprende de tus tareas guardadas: una palabra usada dos veces en una sola materia ya cuenta para ella.
+- El editor de la materia dice «Aquí van también tus tareas de Matemáticas» cuando el nombre no lo dice.
+- **`weekPlan.mjs`** acomoda «Tu semana»: cada bloque según lo que dura, lo seguido se junta, las horas vacías se encogen y dos
+  cosas a la misma hora van lado a lado. En el teléfono es la misma semana completa. Los cuadros de la bienvenida bajan de 66 a 46 px
+  (62 a 48 en el teléfono) y sus materias van en dos columnas.
+- Pruebas: `tests/subject-topics.test.mjs` y casos nuevos en `personal-space-interface.test.mjs`.

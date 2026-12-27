@@ -6,7 +6,9 @@ import { HabitWhen, WeekMarks, timesText } from './PersonalHabits.jsx';
 import { habitWeek, weeklyGoal } from './personalHabits.mjs';
 import { BRAND } from './brand.mjs';
 import { validSchool } from './daySetup.mjs';
-import { AREA_KINDS, COLOR_ORDER, KIND_ORDER, areasByKind, hasGrades, kindOf, SUBJECT_COLORS, WEEKDAYS, WEEKDAYS_SHORT, classesOn, gradeText, minutes, nextColor, normalize, scheduleText, subjectStats, tidyHours, weekday } from './personalModel.mjs';
+import { topicLabels } from './subjectTopics.mjs';
+import { weekPlan } from './weekPlan.mjs';
+import { AREA_KINDS, COLOR_ORDER, KIND_ORDER, areasByKind, hasGrades, kindOf, SUBJECT_COLORS, WEEKDAYS, WEEKDAYS_SHORT, gradeText, minutes, nextColor, normalize, scheduleText, subjectStats, tidyHours, weekday } from './personalModel.mjs';
 
 // Espacio personal · Materias (y otras áreas: trabajo, deportes, lo personal) con su horario: se capturan al empezar (o después) y alimentan
 // «Hoy tienes clase», «próxima clase» al registrar tareas y el promedio de cada materia.
@@ -61,6 +63,8 @@ export function SubjectEditor({ subject, startName = '', subjects, school = true
   const rename = event => { const name = event.target.value; setDraft(current => ({ ...(chosen ? current : ofKind(current, soundsLikeActivity(name) ? 'actividad' : first)), name })); };
   const duplicate = subjects.some(row => row.id !== subject?.id && normalize(row.name) === normalize(draft.name));
   const kind = AREA_KINDS[draft.kind], materia = draft.kind === 'materia';
+  // Con qué temas se relaciona, cuando el nombre no lo dice igual: «Pensamiento Matemático» es de Matemáticas.
+  const about = topicLabels(draft.name).filter(item => !normalize(draft.name).includes(normalize(item)));
   const title = subject ? tr('Editar {name}', { name: subject.name }) : tr('Nueva área');
   // Un deporte va en días fijos o tantas veces por semana; lo personal (leer, meditar) también puede llevar la cuenta.
   const counts = habits && ['actividad', 'personal'].includes(draft.kind), fixed = kind.schedule && (!counts || draft.fixed);
@@ -70,6 +74,7 @@ export function SubjectEditor({ subject, startName = '', subjects, school = true
     <div className="gw-ps-detail-head"><h2>{title}</h2><button type="button" className="gw-ps-icon" aria-label={tr("Cerrar")} onClick={onClose}><X size={18} aria-hidden="true" /></button></div>
     <fieldset className="gw-ps-kinds"><legend>{tr("¿Qué es?")}</legend>{KIND_ORDER.map(key => <label key={key}><input type="radio" name="gw-ps-kind" value={key} checked={draft.kind === key} onChange={() => { setChosen(true); setDraft(current => ofKind(current, key)); }} className="gw-sr-only" /><span>{tr(AREA_KINDS[key].label)}</span></label>)}</fieldset>
     <label>{tr("Nombre")}<input value={draft.name} onChange={rename} maxLength={80} required autoFocus placeholder={kind.example} /></label>
+    {materia && about.length > 0 && !duplicate && <p className="gw-ps-topic">{tr('Aquí van también tus tareas de {topics}.', { topics: about.map(item => tr(item)).join(', ') })}</p>}
     {duplicate && <p className="gw-ps-field-error" role="alert">{tr("Ya tienes algo con ese nombre.")}</p>}
     <fieldset className="gw-ps-colors"><legend>{tr("Color")}</legend>{COLOR_ORDER.map(key => <label key={key} style={subjectStyle(key)}><input type="radio" name="gw-ps-color" value={key} aria-label={SUBJECT_COLORS[key].label} checked={draft.color === key} onChange={set('color')} className="gw-sr-only" /><span title={SUBJECT_COLORS[key].label}><span className="gw-sr-only">{SUBJECT_COLORS[key].label}</span></span></label>)}</fieldset>
     {(kind.person || kind.place) && <div className="gw-ps-fields">
@@ -88,24 +93,23 @@ export function SubjectEditor({ subject, startName = '', subjects, school = true
   </form>;
 }
 
-// Semana: una columna por día con sus clases (sábado y domingo sólo si se usan).
+// Semana de un vistazo: una columna por día y cada clase a su hora, sin que haya que bajar.
 // Sin `today` ni `onOpen` es sólo una muestra: así se ve al terminar las preguntas.
 export function WeekSchedule({ subjects, today = null, onOpen }) {
-  const todayWd = today == null ? 0 : weekday(today);
-  const used = new Set(subjects.flatMap(subject => (subject.schedule || []).map(slot => slot.day)));
-  const days = [1, 2, 3, 4, 5, ...(used.has(6) || used.has(7) ? [6, 7] : [])];
-  // Clases de cada día de esta semana (lunes a domingo).
-  const monday = (today ?? 0) - (today == null ? weekday(0) : todayWd) + 1;
-  return <div className="gw-ps-week" style={{ '--days': days.length }} aria-label={tr("Horario de la semana")}>
-    {days.map(day => {
-      const classes = classesOn(subjects, monday + day - 1);
-      return <section key={day} className="gw-ps-week-day" aria-label={WEEKDAYS[day - 1]} data-today={day === todayWd || undefined}>
-        <h3>{WEEKDAYS_SHORT[day - 1]}{day === todayWd && <small>{tr("Hoy")}</small>}</h3>
-        {classes.length ? classes.map(item => <button type="button" key={`${item.subject.id}-${item.start}`} style={subjectStyle(item.subject.color)} disabled={!onOpen} onClick={() => onOpen?.(item.subject)}>
-          <time>{hour(item.start)}</time><strong title={item.subject.name}>{item.subject.name}</strong><span>{item.subject.room}</span><time>{hour(item.end)}</time>
-        </button>) : <p>{tr("Libre")}</p>}
-      </section>;
-    })}
+  const todayWd = today == null ? 0 : weekday(today), monday = (today ?? 0) - (today == null ? weekday(0) : todayWd) + 1;
+  const { days, marks, height } = useMemo(() => weekPlan(subjects, monday), [subjects, monday]);
+  return <div className="gw-ps-week" style={{ '--days': days.length }} role="group" aria-label={tr("Horario de la semana")}>
+    <div className="gw-ps-week-hours" aria-hidden="true" style={{ height }}>{marks.map(mark => <time key={mark.time} style={{ top: mark.top }}>{mark.time}</time>)}</div>
+    {days.map(({ day, blocks }) => <section key={day} className="gw-ps-week-day" aria-label={WEEKDAYS[day - 1]} data-today={day === todayWd || undefined}>
+      <h3><abbr title={WEEKDAYS[day - 1]}>{WEEKDAYS_SHORT[day - 1]}</abbr></h3>
+      <div style={{ height }}>
+        {marks.map(mark => <i key={mark.time} aria-hidden="true" style={{ top: mark.top }} />)}
+        {blocks.map(item => { const words = `${item.subject.name}, ${item.start}–${item.end}${item.subject.room ? `, ${item.subject.room}` : ''}`; return <button type="button" key={`${item.subject.id}-${item.start}`} title={words} aria-label={words} disabled={!onOpen} onClick={() => onOpen?.(item.subject)}
+          data-side={item.lanes > 1 || undefined} data-size={item.height >= 58 ? 'l' : item.height >= 36 ? 'm' : 's'} style={{ ...subjectStyle(item.subject.color), top: item.top, height: item.height, left: `${item.lane / item.lanes * 100}%`, width: `${100 / item.lanes}%` }}>
+          <strong lang="es">{item.subject.name}</strong><time>{item.start}–{item.end}</time>{item.subject.room && <span>{item.subject.room}</span>}
+        </button>; })}
+      </div>
+    </section>)}
   </div>;
 }
 
