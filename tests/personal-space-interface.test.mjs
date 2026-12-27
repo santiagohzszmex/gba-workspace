@@ -179,6 +179,8 @@ try{
  eq(enArea(nota('investigar qué es la parábola')),'Pensamiento Matemático por «parábola»');ok(/<small>próxima clase<\/small>/.test(nota('investigar qué es la parábola')),'y queda para su próxima clase');
  eq(enArea(nota('investigar qué es la parábola',{where:bioNow,today:today+1})),'Pensamiento Matemático por «parábola»','aunque estés en Biología');
  eq(enArea(nota('mapa conceptual',{where:bioNow,today:today+1})),'Biología');
+ const sin=temas.filter(item=>!/Historia/.test(item.name)),suya=[...sin,{id:'ch',name:'Conciencia Histórica',kind:'actividad',color:'oro',schedule:[]}],guerra='Investigación sobre la Segunda Guerra Mundial';
+ eq([enArea(nota(guerra,{registered:suya})),enArea(nota(guerra,{registered:sin}))],['Conciencia Histórica por «Guerra Mundial»','¿De qué materia?'],'usa la tuya; si no la tienes, pregunta en vez de inventar «Historia»');
  eq([enArea(nota('apuntes')),enArea(nota('comprar leche'))],['¿De qué materia?','Sin área']);
  eq(enArea(nota('investigar qué es la parábola #bio')),'Biología','«#» manda');
  eq(enArea(nota('investigar qué es la parábola',{start:{text:'investigar qué es la parábola',subject:'Biología'}})),'Biología','lo que tocas manda');

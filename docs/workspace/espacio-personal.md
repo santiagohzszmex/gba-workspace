@@ -314,9 +314,13 @@ Matemático», y el horario crecía demasiado en Áreas y en la bienvenida. Sin 
   qué se habla en ellas. `topicsOf(nombre)`, `guessArea(texto, áreas)`, `areaByTopic('mate')` para «#mate».
 - **Quién manda en «Anotar»:** lo que tocas, luego «#», luego un tema claro, luego la clase en la que estás. Una palabra suelta de
   escuela («apuntes») no quita la clase de ahora; fuera de clase pregunta «¿De qué materia?». El botón dice por qué: «por «parábola»».
-- Si no tienes esa materia, usa el nombre del tema. «Comprar», «pagar» o «cita» piden una pista más fuerte.
+- **Nunca propone una materia que no tienes** (corrección del 26 de diciembre, SIN publicar): a Santiago le puso «Historia» teniendo
+  «Conciencia Histórica». Si ninguna de tus áreas es de ese tema, pregunta «¿De qué materia?». Sólo «#historia», escrito por ti, crea el nombre.
+- El tema se busca en todas las áreas, no sólo en las guardadas como «Materia» (fuera de ellas sólo cuentan las palabras claras), y
+  entiende nombres abreviados («Conciencia Hist.», «Quim») o con un error de dedo. «Comprar», «pagar» o «cita» piden una pista más fuerte.
 - Entre dos materias del mismo tema: la de esa rama (álgebra, geometría), la que estás tomando o la que toca antes.
-- Aprende de tus tareas guardadas: una palabra usada dos veces en una sola materia ya cuenta para ella.
+- Aprende de tus tareas guardadas: una palabra usada dos veces en una sola materia ya cuenta para ella. También el tema: si pusiste algo de
+  historia en «Bloque 3», lo siguiente de historia va ahí, mientras ninguna otra área lo diga en su nombre.
 - El editor de la materia dice «Aquí van también tus tareas de Matemáticas» cuando el nombre no lo dice.
 - **`weekPlan.mjs`** acomoda «Tu semana»: cada bloque según lo que dura, lo seguido se junta, las horas vacías se encogen y dos
   cosas a la misma hora van lado a lado. En el teléfono es la misma semana completa. Los cuadros de la bienvenida bajan de 66 a 46 px

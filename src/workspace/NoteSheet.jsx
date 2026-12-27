@@ -46,7 +46,7 @@ export default function NoteSheet({ task = null, where = null, start = {}, fresh
   const about = looking ? guessArea(text, registered, { tasks, here: where?.area, nextDay: item => usualDay(item, today) }) : null;
   const guess = about && (about.sure || !home || kindOf(home) !== 'materia') ? about : null;
   const parsed = task ? { title: text.trim() } : quickTask(text, today, areas, { fallbackSubject: pick.subject ?? (guess?.subject || place) });
-  const guessed = !parsed.subject && guess?.subject ? guess.area ? guess.subject : tr(guess.subject) : '';
+  const guessed = !parsed.subject && guess?.subject || '';
   const asks = which || (studies && !parsed.subject && Boolean(guess?.school) && !guessed);
   const subject = pick.subject ?? parsed.subject ?? (guessed || (task ? task.subject || '' : asks && !which ? '' : place));
   const area = subjectByName(areas, subject), unsaid = asks && (which ? !subject || area === school : pick.subject == null), next = usualDay(unsaid ? school : area, today);
