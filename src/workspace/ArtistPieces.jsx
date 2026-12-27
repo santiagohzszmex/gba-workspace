@@ -7,6 +7,7 @@ import { dueDate, tr } from './i18n.mjs';
 import { CloudDesign, CloudInvite, CloudPicker, CloudPieceView } from './CloudDesigns';
 import { isCloudPiece, newerDesign } from './cloudModel.mjs';
 import { linkedPiece } from './pieceLink.mjs';
+import { usePanel } from './motion.mjs';
 import './ultramarShore.css';
 
 // La orilla de Ultramar dentro de una obra: aquí se le da forma (portada para redes, cartel, cuadernillo…). El mar,
@@ -70,11 +71,7 @@ function ShapeDialog({ template, project, space, busy, onCreate, onClose }) {
   const ingredients = pieceIngredients(space, project, template);
   // Ultramar es de computadora: desde el celular la pieza queda esperando ahí.
   const [phone] = useState(() => Boolean(window.matchMedia?.('(max-width: 760px)').matches));
-  useEffect(() => {
-    const node = dialog.current;
-    if (node && !node.open) node.showModal?.();
-    return () => { if (node?.open) node.close(); };
-  }, []);
+  usePanel(dialog);
   async function send() {
     const result = await onCreate(template, { open: !phone });
     if (result) setSent(result);
@@ -114,11 +111,7 @@ function ShapeDialog({ template, project, space, busy, onCreate, onClose }) {
 function ViewDialog({ piece, project, space, onReopen, onClose }) {
   const dialog = useRef(null);
   const kind = PIECE_TEMPLATES[piece.template];
-  useEffect(() => {
-    const node = dialog.current;
-    if (node && !node.open) node.showModal?.();
-    return () => { if (node?.open) node.close(); };
-  }, []);
+  usePanel(dialog);
   return <dialog ref={dialog} className="ar-modal up-view" aria-labelledby="up-view-title"
     onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === dialog.current) onClose(); }}>
     <div className="up-view-panel">

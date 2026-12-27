@@ -14,7 +14,7 @@
 .sw[data-invited] { display: flex; flex-direction: column; }
 .sw[data-invited] > * { width: 100%; box-sizing: border-box; }
 .sw-invite { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: clamp(26px, 5vw, 72px); align-items: center; width: 100%; margin-top: auto; margin-bottom: auto; padding: 12px 0 28px; }
-.sw-invite .sw-cover { width: 100%; border-radius: 10px; animation: sw-in .5s cubic-bezier(.2, .8, .2, 1) both; }
+.sw-invite .sw-cover { width: 100%; border-radius: 10px; animation: sw-in var(--mo-move) var(--mo-ease) both; }
 .sw-invite .sw-cover b { padding: 26px; font-size: clamp(28px, 3.2vw, 42px); }
 .gw .gh .sw-invite h1 { font-size: clamp(30px, 4vw, 52px); font-weight: 650; line-height: 1.06; letter-spacing: -.036em; color: var(--ink); text-wrap: balance; overflow-wrap: anywhere; }
 .gw .gh .sw-role { display: inline-block; margin-top: 18px; padding: 5px 13px; border-radius: 99px; background: var(--lit); color: var(--onlit); font-size: 14px; font-weight: 650; }
@@ -52,7 +52,7 @@
 .sw-task-row time[data-late] { color: var(--lit); font-weight: 650; }
 .sw-task-row > .ar-team-avatar { width: 28px; height: 28px; font-size: 11px; }
 .sw-still { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--line); color: var(--mute); }
-.sw-task-open { padding: 0 0 16px 36px; animation: ar-rise .2s both; }
+.sw-task-open { padding: 0 0 16px 36px; animation: ar-rise var(--mo-soft) var(--mo-ease) both; }
 .gw .gh .sw-task-open > p { margin-bottom: 6px; white-space: pre-wrap; color: var(--mute); }
 .sw .ar-talk { padding: 0; }
 
@@ -92,7 +92,7 @@
 .gw .gh .gh-card .sw-version h2 + .gh-say { margin-top: 5px; }
 .gw .gh .sw-version-note { margin-bottom: 14px; font-size: 16px; }
 .sw-older { display: grid; gap: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
-.sw .gh-link[aria-expanded] svg { transition: transform .2s; }
+.sw .gh-link[aria-expanded] svg { transition: transform var(--mo-quick); }
 .sw .gh-link[aria-expanded=true] svg { transform: rotate(180deg); }
 
 /* Documentos: hojas de papel. Aunque la obra sea oscura, se escribe sobre blanco. */
@@ -100,7 +100,7 @@
 .gw .gh .sw-docs h2 { margin: 14px 0 12px; font-size: 19px; font-weight: 650; letter-spacing: -.02em; color: var(--ink); }
 .sw-sheets { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
 .sw-sheet { --ink: #2a2726; --mute: #6b6664; --line: #dfddda; --soft: #f1efec; --lit: var(--paper-accent); --onlit: #fff; --panel: #fff; --ground: #fff; --rim: #cfcbc7; --artist-accent: var(--paper-accent); --ar-ink: #27272b; --ar-muted: #74747c; --ar-line: #dddde3; --ar-soft: #f0f0f3; border-radius: 6px; background: #fff; color: #2a2726; box-shadow: 0 0 0 1px var(--edge), 0 10px 24px -18px rgba(0, 0, 0, .6); overflow: hidden; }
-.gw.gw-editions .sw-sheet > button { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; height: 190px; padding: 20px 20px 16px; border: 0; border-top: 6px solid var(--paper-accent); background: none; color: inherit; text-align: left; cursor: pointer; transition: transform .18s; }
+.gw.gw-editions .sw-sheet > button { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; height: 190px; padding: 20px 20px 16px; border: 0; border-top: 6px solid var(--paper-accent); background: none; color: inherit; text-align: left; cursor: pointer; transition: transform var(--mo-quick); }
 .gw.gw-editions .sw-sheet > button:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .sw-sheet button > strong { font-size: 17px; font-weight: 650; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .sw-sheet button > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; font-size: 14px; line-height: 1.45; color: #5d5856; overflow: hidden; overflow-wrap: anywhere; }

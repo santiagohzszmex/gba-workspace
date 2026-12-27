@@ -28,6 +28,8 @@ import { PERSONAL_ORIGINAL, PERSONAL_PARTS, personalLook, validColors } from './
 import './spacesWorkspacePreview.css';
 import './personalSpace.css';
 import './personalLook.css';
+import { pop, useArrival, useFlow, usePanel } from './motion.mjs';
+import { calm } from './modalMotion.mjs';
 import { BRAND } from './brand.mjs';
 import { SectionBar } from './WorkspaceNavigation';
 import { PROFILES } from './onboardingModel.mjs';
@@ -44,10 +46,13 @@ function PriorityBadge({ priority }) {
 
 function TaskRow({ task, today, onToggle, onOpen, active, registered = [] }) {
   const subjectRow = subjectByName(registered, task.subject);
+  // Se palomea en cuanto la tocas; cuando queda guardada, se va a su lugar.
+  const [ticked, setTicked] = useState(null), done = ticked ?? Boolean(task.done_at);
+  async function tick(event) { if (ticked !== null) return; pop(event.currentTarget); setTicked(!done); await onToggle(task); setTicked(null); }
   const late = !task.done_at && task.day != null && task.day < today;
-  return <li className="gw-ps-task" data-done={task.done_at ? 'true' : undefined} data-active={active || undefined}>
-    <button type="button" className="gw-ps-check" aria-label={task.done_at ? `Volver a pendientes: ${task.title}` : `Marcar como lista: ${task.title}`} aria-pressed={Boolean(task.done_at)} onClick={() => onToggle(task)}>
-      {task.done_at ? <CheckCircle2 size={20} aria-hidden="true" /> : <Circle size={20} aria-hidden="true" />}
+  return <li className="gw-ps-task" data-flow={task.id} data-done={done ? 'true' : undefined} data-active={active || undefined}>
+    <button type="button" className="gw-ps-check" aria-label={task.done_at ? `Volver a pendientes: ${task.title}` : `Marcar como lista: ${task.title}`} aria-pressed={done} onClick={tick}>
+      {done ? <CheckCircle2 size={20} aria-hidden="true" /> : <Circle size={20} aria-hidden="true" />}
     </button>
     <button type="button" className="gw-ps-task-open" onClick={() => onOpen(task)}>
       <span className="gw-ps-task-title">{task.title}</span>
@@ -65,7 +70,8 @@ function TaskRow({ task, today, onToggle, onOpen, active, registered = [] }) {
 function TaskDetail({ task, registered = [], today, busy, onSave, onToggle, onDocument, onDelete, onClose }) {
   const initial = () => ({ title: task.title, subject: task.subject || '', notes: task.notes || '', due_on: task.due_on || '', priority: task.priority || 'normal', grade: task.grade == null ? '' : String(task.grade) });
   const [draft, setDraft] = useState(initial);
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState(false), panel = useRef(null);
+  usePanel(panel);
   useEffect(() => { setDraft(initial()); setConfirm(false); }, [task.id, task.revision]);
   const area = subjectByName(registered, draft.subject);
   const scale = area?.grade_scale || 10;
@@ -75,7 +81,7 @@ function TaskDetail({ task, registered = [], today, busy, onSave, onToggle, onDo
   const gradeOk = grade == null || (Number.isFinite(grade) && grade >= 0 && grade <= scale);
   const changed = draft.title.trim() !== task.title || draft.subject.trim() !== (task.subject || '') || draft.notes !== (task.notes || '') || (draft.due_on || null) !== (task.due_on || null) || draft.priority !== (task.priority || 'normal') || grade !== (task.grade ?? null);
   const set = key => event => setDraft(current => ({ ...current, [key]: event.target.value }));
-  return <aside className="gw-ps-detail" aria-label={`Tarea: ${task.title}`}>
+  return <aside ref={panel} className="gw-ps-detail" aria-label={`Tarea: ${task.title}`}>
     <div className="gw-ps-detail-head"><button type="button" className="gw-edu-text-button" onClick={() => onToggle(task)}>{task.done_at ? <><Circle size={16} aria-hidden="true" />{tr("Volver a pendientes")}</> : <><Check size={16} aria-hidden="true" />{tr("Marcar como lista")}</>}</button>
       <button type="button" className="gw-ps-icon" aria-label={tr("Cerrar la tarea")} onClick={onClose}><X size={18} aria-hidden="true" /></button></div>
     <form onSubmit={event => { event.preventDefault(); if (changed && gradeOk && draft.title.trim()) onSave(task, { ...draft, title: draft.title.trim(), subject: draft.subject.trim(), due_on: draft.due_on || null, grade: grade == null ? null : Math.round(grade * 100) / 100 }); }}>
@@ -336,6 +342,13 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
     const row = await act(() => api.updateTask(item, { done_at: item.done_at ? null : new Date().toISOString() }));
     if (row) { replaceTask(row); if (!quiet) setNotice(row.done_at ? tr("¡Lista! La encuentras en «Listas».") : tr("Volvió a pendientes.")); }
   }
+  // En la lista se alcanza a ver la palomita antes de que la tarea cambie de lugar. Se guarda desde el primer momento.
+  async function toggleRow(item) {
+    const seen = new Promise(done => setTimeout(done, calm() ? 0 : 320)), row = await act(() => api.updateTask(item, { done_at: item.done_at ? null : new Date().toISOString() }));
+    if (!row) return;
+    setNotice(row.done_at ? tr("¡Lista! La encuentras en «Listas».") : tr("Volvió a pendientes."));
+    await seen; replaceTask(row);
+  }
   async function saveTask(item, changes, quiet = false) { const row = await act(() => api.updateTask(item, changes)); if (row) { replaceTask(row); if (!quiet) setNotice(tr("Cambios guardados.")); } return row; }
   async function removeTask(item) { const ok = await act(async () => { await api.deleteTask(item); return true; }); if (ok) { setTasks(list => list.filter(row => row.id !== item.id)); setOpenTask(''); setNotice(tr("Tarea eliminada.")); } }
   async function newDocument(fromTask) {
@@ -351,6 +364,10 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
   function documentFor(item) { if (item.document_id && documents.some(doc => doc.id === item.document_id)) openDocument(item.document_id); else void newDocument(item); }
   function go(next) { setPendingLaunch(null); setQuery(''); setOpenDoc(''); setOpenTask(''); setSubject(''); setEditingSubject(null); setAskBreaks(false); setSection(next); }
   function showTask(item) { setQuery(''); setOpenDoc(''); setSection('tasks'); setOpenTask(item.id); }
+
+  const stage = useRef(null), rows = useRef(null);
+  useArrival(stage, `${state}:${query ? 'buscar' : section}:${section === 'home' && `${answering}${setupSkipped}${registered.length > 0}`}`, { deep: true });
+  useFlow(rows, `${subject}:${Boolean(openTask)}`);
 
   if (state === 'loading') return <main className="gw-personal-space"><p className="gw-edu-empty" role="status">{tr("Abriendo tu espacio…")}</p></main>;
   if (state === 'error') return <main className="gw-personal-space"><div className="gw-edu-card gw-ps-error"><h2>{tr("No pudimos abrir tu espacio personal.")}</h2><p>{notice || tr("Revisa tu conexión.")}</p><button type="button" className="gw-edu-primary" onClick={() => { setState('loading'); void load(); }}>{tr("Volver a intentar")}</button></div></main>;
@@ -369,7 +386,7 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
         <input ref={searchInput} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={tr("Buscar tareas y documentos")} />
         <kbd aria-hidden="true">{/Mac/i.test(globalThis.navigator?.platform || '') ? '⌘K' : 'Ctrl K'}</kbd></label>
     </SectionBar>
-    <main className="gw-personal-space" data-home={section === 'home' && !query ? '' : undefined} data-docs={section === 'documents' && !query ? '' : undefined} data-look={look?.mode} style={look?.style}>
+    <main ref={stage} className="gw-personal-space" data-home={section === 'home' && !query ? '' : undefined} data-docs={section === 'documents' && !query ? '' : undefined} data-look={look?.mode} style={look?.style}>
     {settingsOpen && <ColorsModal title={tr('Ajustes de Mi espacio')} subtitle={tr('Tu equipo no ve este espacio.')} name={tr('Mi espacio')} parts={PERSONAL_PARTS} original={PERSONAL_ORIGINAL} palette={palette}
       hint={tr('Pintan todo tu espacio. Tus materias conservan su color para que las reconozcas.')} label={tr('Así se verá tu espacio')} fieldLabel={tr('Colores de tu espacio')}
       onPreview={setTrying} onSave={saveLook} onDismiss={() => { setTrying(null); setSettingsOpen(false); }}>{leave => <>
@@ -425,11 +442,11 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
         onDone={toggleFromHome} onRemove={item => { const area = subjectByName(registered, item.subject); void removeTask(item); if (area) answerNo(area.id, false); }} onMore={item => { setNoting(null); showTask(item); }} onClose={() => setNoting(null)} />}
 
       {section === 'tasks' && <div className="gw-ps-tasks-layout" data-detail={task ? 'true' : undefined}>
-        <div>
+        <div ref={rows}>
           <SubjectFilter subjects={subjects} value={subject} onChange={setSubject} />
-          {groupTasks(bySubject(tasks), today).filter(group => showDone || group.key !== 'done').map(group => <section key={group.key} className="gw-ps-group" aria-label={group.label}>
+          {groupTasks(bySubject(tasks), today).filter(group => showDone || group.key !== 'done').map(group => <section key={group.key} data-flow={`grupo-${group.key}`} className="gw-ps-group" aria-label={group.label}>
             <h2 data-group={group.key}>{group.label} <span>{group.rows.length}</span></h2>
-            <ul className="gw-ps-tasks">{group.rows.map(item => <TaskRow key={item.id} task={item} today={today} registered={registered} onToggle={toggle} onOpen={row => setOpenTask(row.id)} active={item.id === openTask} />)}</ul>
+            <ul className="gw-ps-tasks">{group.rows.map(item => <TaskRow key={item.id} task={item} today={today} registered={registered} onToggle={toggleRow} onOpen={row => setOpenTask(row.id)} active={item.id === openTask} />)}</ul>
           </section>)}
           {!bySubject(tasks).some(item => !item.done_at) && <p className="gw-edu-empty">{tasks.length ? tr("¡No tienes tareas pendientes!") : tr("Todavía no anotas nada. Toca «Anotar» y escribe la primera.")}</p>}
           {bySubject(tasks).some(item => item.done_at) && <button type="button" className="gw-edu-text-button gw-ps-show-done" onClick={() => setShowDone(value => !value)}>{showDone ? tr("Ocultar las listas") : `Ver las listas (${bySubject(tasks).filter(item => item.done_at).length})`}</button>}

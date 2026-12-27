@@ -16,7 +16,7 @@
 .gw-desk-widget { position: absolute; display: flex; min-width: 0; border-radius: 12px; }
 .gw-desk-body { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: inherit; overflow: auto; scrollbar-width: thin; scrollbar-color: #d5d5db transparent; }
 .gw .gw-desk-body > * { flex: 1 0 auto; margin: 0; min-width: 0; }
-.gw-desk[data-editing] .gw-desk-widget { cursor: grab; touch-action: none; user-select: none; transition: left .18s, top .18s, width .18s, height .18s, transform .18s, box-shadow .18s; outline: 1px solid rgba(60, 60, 70, .16); outline-offset: 3px; }
+.gw-desk[data-editing] .gw-desk-widget { cursor: grab; touch-action: none; user-select: none; transition: left var(--mo-soft) var(--mo-ease), top var(--mo-soft) var(--mo-ease), width var(--mo-soft) var(--mo-ease), height var(--mo-soft) var(--mo-ease), transform var(--mo-soft) var(--mo-ease), box-shadow var(--mo-quick); outline: 1px solid rgba(60, 60, 70, .16); outline-offset: 3px; }
 .gw-desk[data-editing] .gw-desk-body { overflow: hidden; pointer-events: none; }
 .gw-desk[data-editing] .gw-desk-widget:focus-visible, .gw-desk[data-editing] .gw-desk-widget:hover { outline: 2px solid var(--desk-accent); }
 .gw-desk[data-editing] .gw-desk-widget[data-live] { z-index: 8; cursor: grabbing; transition: none; opacity: .94; box-shadow: 0 24px 44px -20px rgba(30, 30, 40, .55); outline: 2px solid var(--desk-accent); }
@@ -28,7 +28,7 @@
 .gw-desk-handle[data-edge=e] { top: 12px; right: -9px; bottom: 22px; width: 16px; cursor: ew-resize; }
 .gw-desk-handle[data-edge=s] { left: 12px; right: 22px; bottom: -9px; height: 16px; cursor: ns-resize; }
 .gw-desk-handle[data-edge=se] { right: -18px; bottom: -18px; width: 48px; height: 48px; cursor: nwse-resize; }
-.gw-desk-handle svg { display: block; width: 48px; height: 48px; overflow: visible; pointer-events: none; transform-origin: 16px 16px; transition: transform .15s; }
+.gw-desk-handle svg { display: block; width: 48px; height: 48px; overflow: visible; pointer-events: none; transform-origin: 16px 16px; transition: transform var(--mo-quick); }
 .gw-desk-handle path { fill: none; stroke: var(--ground, #fff); stroke-width: 12; stroke-linecap: round; }
 .gw-desk-handle path + path { stroke: var(--desk-accent); stroke-width: 8; }
 .gw-desk-handle:hover svg, .gw-desk-widget[data-live*=s] .gw-desk-handle svg { transform: scale(1.1); }

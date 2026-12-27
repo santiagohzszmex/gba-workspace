@@ -1,10 +1,12 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
+import { enter, leave, useBeforePaint } from '../motion.mjs';
+import { lastTouched } from '../modalMotion.mjs';
 import { X } from 'lucide-react';
 export default function PeopleDialog({title,subtitle,size='',busy,onClose,children,footer}){
  const ref=useRef(null);
- useEffect(()=>{const element=ref.current,previous=document.activeElement;const fallback=typeof element.showModal!=='function';if(fallback){element.setAttribute('open','');element.dataset.fallback='true';element.querySelector('input,select,textarea,button')?.focus();}else element.showModal();
+ useBeforePaint(()=>{const element=ref.current,previous=document.activeElement,origin=lastTouched();const fallback=typeof element.showModal!=='function';if(fallback){element.setAttribute('open','');element.dataset.fallback='true';element.querySelector('input,select,textarea,button')?.focus();}else element.showModal();enter(element,origin);
   function keys(event){if(event.key==='Escape'){event.preventDefault();if(!element.dataset.busy)onClose();}if(fallback && event.key==='Tab'){const buttons=[...element.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')].filter(el=>!el.hidden && el.getClientRects().length);const first=buttons[0],last=buttons[buttons.length-1];if(event.shiftKey && (document.activeElement===first || !element.contains(document.activeElement))){event.preventDefault();last?.focus();}else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first?.focus();}}}
-  document.addEventListener('keydown',keys,true);return ()=>{document.removeEventListener('keydown',keys,true);if(element.open && !fallback)element.close();previous?.focus?.();};
+  document.addEventListener('keydown',keys,true);return ()=>{leave(element,origin);document.removeEventListener('keydown',keys,true);if(element.open && !fallback)element.close();previous?.focus?.();};
  },[]);
  return <>{(typeof HTMLDialogElement==='undefined' || typeof HTMLDialogElement.prototype.showModal!=='function') && <div className="people-dialog-backdrop"/>}<dialog ref={ref} className="modal" data-size={size} data-busy={busy || undefined} aria-modal="true" aria-labelledby="people-dialog-title" onCancel={event=>{event.preventDefault();if(!busy)onClose();}}>
  <div className="modal-in"><header className="m-head"><div><h2 id="people-dialog-title">{title}</h2>{subtitle && <p className="sub">{subtitle}</p>}</div><button type="button" className="icon-btn" disabled={busy} onClick={onClose} aria-label="Cerrar diálogo"><X size={18}/></button></header>{children}{footer}</div></dialog></>;

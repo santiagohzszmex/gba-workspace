@@ -1,19 +1,19 @@
 /* La bienvenida de Mi espacio: una pregunta grande sobre el color de lo que se pregunta y, abajo, dónde contestar. */
-.ds { display: grid; grid-template-rows: auto auto 1fr auto; gap: 26px; width: min(980px, 100%); min-height: min(660px, calc(100vh - 220px)); margin: 24px auto; padding: 24px 32px 28px; box-sizing: border-box; border-radius: 22px; background: var(--subject); color: #fff; scroll-margin-top: 16px; transition: background .35s; }
+.ds { display: grid; grid-template-rows: auto auto 1fr auto; gap: 26px; width: min(980px, 100%); min-height: min(660px, calc(100vh - 220px)); margin: 24px auto; padding: 24px 32px 28px; box-sizing: border-box; border-radius: 22px; background: var(--subject); color: #fff; scroll-margin-top: 16px; transition: background var(--mo-move); }
 .ds > * { min-width: 0; }
 .ds-top { display: flex; align-items: center; gap: 24px; }
 .ds-bar { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .28); overflow: hidden; }
-.ds-bar i { display: block; height: 100%; border-radius: 3px; background: #fff; transition: width .35s; }
+.ds-bar i { display: block; height: 100%; border-radius: 3px; background: #fff; transition: width var(--mo-move) var(--mo-ease); }
 .gw.gw-editions .ds :is(.ds-top button, .ds-back) { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
 .gw.gw-editions .ds :is(.ds-top button, .ds-back):hover { text-decoration: underline; text-underline-offset: 4px; }
 .gw .ds-ask h1 { max-width: 18em; margin: 0; color: #fff; font-size: clamp(32px, 4.6vw, 54px); font-weight: 650; line-height: 1.06; letter-spacing: -.035em; text-wrap: balance; outline: none; overflow-wrap: anywhere; }
 .gw .ds-ask p { max-width: 36em; margin: 12px 0 0; color: #fff; font-size: 17px; text-wrap: balance; }
 .ds-yes { display: grid; grid-template-columns: repeat(2, minmax(0, 190px)); gap: 12px; margin-top: 40px; }
-.gw.gw-editions .ds-yes button { min-height: 96px; border: 0; border-radius: 16px; background: #fff; color: var(--subject); font-size: 28px; font-weight: 650; letter-spacing: -.02em; cursor: pointer; transition: transform .15s; }
+.gw.gw-editions .ds-yes button { min-height: 96px; border: 0; border-radius: 16px; background: #fff; color: var(--subject); font-size: 28px; font-weight: 650; letter-spacing: -.02em; cursor: pointer; transition: transform var(--mo-quick); }
 .gw.gw-editions .ds-yes button:hover { transform: translateY(-2px); }
 .gw.gw-editions .ds-yes button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--subject), 0 0 0 6px #fff; }
-.ds-sheet { align-self: start; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 22px; border-radius: 16px; background: #fff; color: #2a2726; animation: ds-in .3s; }
-.ds-ask { animation: ds-in .3s; }
+.ds-sheet { align-self: start; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 22px; border-radius: 16px; background: #fff; color: #2a2726; animation: ds-in var(--mo-soft) var(--mo-ease); }
+.ds-ask { animation: ds-in var(--mo-soft) var(--mo-ease); }
 @keyframes ds-in { from { transform: translateY(8px); opacity: 0; } }
 .ds-foot { display: flex; align-items: center; gap: 16px; }
 .gw.gw-editions .ds .ds-next { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; margin-left: auto; padding: 0 24px; border: 0; border-radius: 26px; background: #fff; color: var(--subject); font-size: 17px; font-weight: 650; cursor: pointer; }

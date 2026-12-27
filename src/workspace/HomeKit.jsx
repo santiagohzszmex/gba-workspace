@@ -1,17 +1,21 @@
 import { tr } from './i18n.mjs';
-import React from 'react';
+import React, { useRef } from 'react';
 import DeskBoard, { useWideDesk } from './DeskBoard.jsx';
 import PhoneBoard from './PhoneBoard.jsx';
 import { keepPhone, phoneLayout } from './phoneHome.mjs';
 import { useMentis } from './mentisContext.mjs';
+import { useArrival } from './motion.mjs';
 import './homeKit.css';
 
 // Piezas del inicio que comparten los tres espacios: la frase de arriba, las tarjetas y el escritorio.
 // En computadora cada widget va donde quieras y cambia de forma según su tamaño; en el teléfono van en orden, chicos o grandes.
 
 export function HomeOpen({ when, title, sub, children, aside }) {
+  // Cuando contestas o terminas algo, la frase nueva entra; el reloj que avanza no la mueve.
+  const words = useRef(null);
+  useArrival(words, typeof title === 'string' ? title : '');
   return <header className="gh-open">
-    <div>{when && <p className="gh-when">{when}</p>}<h1>{title}</h1>{sub && <p className="gh-sub">{sub}</p>}{children}</div>
+    <div ref={words}>{when && <p className="gh-when">{when}</p>}<h1>{title}</h1>{sub && <p className="gh-sub">{sub}</p>}{children}</div>
     {aside && <div className="gh-aside">{aside}</div>}
   </header>;
 }

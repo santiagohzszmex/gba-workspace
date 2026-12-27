@@ -78,7 +78,7 @@
 .gw.gw-editions .gh .gd-due:hover { box-shadow: inset 0 0 0 1px var(--subject); }
 .gw.gw-editions .gh .gd-due[data-exam] { background: var(--subject); color: #fff; }
 .gw.gw-editions .gh .gd-due[data-half] { background: none; box-shadow: inset 0 0 0 1.5px var(--subject); }
-.gd-due[data-fresh] { animation: gd-in .5s; }
+.gd-due[data-fresh] { animation: gd-in var(--mo-move) var(--mo-ease); }
 @keyframes gd-in { from { transform: translateY(-8px); opacity: 0; } }
 .gd-rest { display: flex; flex-wrap: wrap; gap: 0 18px; }
 

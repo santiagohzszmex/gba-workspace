@@ -7,6 +7,7 @@ import { startWorkspacePwa } from './workspace/pwa.mjs';
 import './index.css';
 import './workspace/workspace.css';
 import './workspace/workspaceMobile.css';
+import './workspace/motion.css';
 import { BRAND, isGrana } from './workspace/brand.mjs';
 
 if (isGrana) import('./workspace/grana/grana.css');

@@ -1,0 +1,26 @@
+/* Grana · Tiempos y frenos de toda la app. Úsalos en vez de escribir otros; lo que se mueve con código está en motion.mjs.
+   quick: responde a tu toque · soft: aparece algo chico o cambia la sección · move: algo cambia de lugar o de tamaño. */
+:root { --mo-quick: 140ms; --mo-soft: 240ms; --mo-move: 300ms; --mo-ease: cubic-bezier(.2, .8, .2, 1); }
+
+/* Todo lo que se toca responde igual. Sin peso (:where), para que cada botón pueda tener lo suyo. */
+:where(.gw) :where(button, summary, a, [role=button]) { transition: background-color var(--mo-quick), color var(--mo-quick), border-color var(--mo-quick), box-shadow var(--mo-quick), opacity var(--mo-quick), filter var(--mo-quick), scale var(--mo-quick) var(--mo-ease); }
+:where(.gw) :where(button:active:not(:disabled)) { scale: .97; }
+/* Las filas anchas casi no se encogen; la barra de arriba, las que se arrastran y el editor no se mueven. */
+:where(.gw) :where(li > button, .pc-day, .gw-ps-task-open, .gd-offer):where(:active:not(:disabled)) { scale: .99; }
+:where(.gw) :where(.gw-topbar, .gw-sections-bar, .gw-production-bar, .gw-desk-widget, .gw-format-toolbar) :where(button:active) { scale: 1; }
+
+/* La copia que se despide no repite su entrada. */
+.gw [data-ghost], .gw [data-ghost] * { animation: none !important; transition: none !important; }
+
+/* Menús y globos: bajan de donde los abriste. */
+@keyframes gw-drop { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes gw-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes gw-fade { from { opacity: 0; } }
+.gw-bar-menu[open] > .gw-bar-menu-panel, .gw-workspace-menu[open] > ul, .gw-tp-pop[open] > .gw-tp-pop-panel, .gw-notification-panel { animation: gw-drop var(--mo-quick) var(--mo-ease); }
+.gw .gd-pane .gd-chips, .gw .gd-pane .gd-file { animation: gw-fade var(--mo-soft) var(--mo-ease); }
+.gw dialog:modal::backdrop { animation: gw-fade var(--mo-soft); }
+
+@media (max-width: 760px) { .gw-tp-pop[open] > .gw-tp-pop-panel { animation-name: gw-rise; } }
+@media (prefers-reduced-motion: reduce) {
+  .gw *, .gw *::before, .gw *::after, .gw *::backdrop { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+}

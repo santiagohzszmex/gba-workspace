@@ -73,9 +73,9 @@
 .gw .gw-cal-form [role=alert] { margin: 0; color: #883830; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .gw-calendar-arrival { animation: gw-cal-fade-in 180ms ease-out; }
-  .gw-cal-agenda { animation: gw-cal-fade-in 130ms ease-out; }
-  .gw .gw-cal-day { transition: background-color 130ms ease-out, box-shadow 130ms ease-out; }
+  .gw-calendar-arrival { animation: gw-cal-fade-in var(--mo-soft) var(--mo-ease); }
+  .gw-cal-agenda { animation: gw-cal-fade-in var(--mo-quick); }
+  .gw .gw-cal-day { transition: background-color var(--mo-quick), box-shadow var(--mo-quick); }
 }
 @keyframes gw-cal-fade-in {
   from { opacity: .55; }

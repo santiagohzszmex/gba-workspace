@@ -6,6 +6,7 @@ import { shortDay, weekdayName } from './homeDates.mjs';
 import { SUBJECT_COLORS } from './personalModel.mjs';
 import { midSentence } from './activityWords.mjs';
 import { habitsTotal, habitsView } from './personalHabits.mjs';
+import { pop } from './motion.mjs';
 import './personalHabits.css';
 
 // Mi espacio · Actividades de la semana: se marcan con un toque, hoy o un día que ya pasó.
@@ -15,7 +16,7 @@ export const timesText = (done, goal) => tr('{done} de {goal}', { done, goal });
 export function WeekMarks({ row, busy, onMark, tall = false }) {
   return <div className="hb-week" data-tall={tall || undefined} role="group" aria-label={tr('{name}, esta semana', { name: row.area.name })}>{row.days.map(item => <button type="button" key={item.day}
     aria-pressed={item.state === 'done'} data-today={item.today || undefined} data-planned={item.planned || undefined} data-skip={item.state === 'skipped' || undefined} disabled={busy || item.future}
-    aria-label={tr('{name}, {day}', { name: row.area.name, day: item.today ? tr('hoy') : weekdayName(item.day) })} onClick={() => onMark(row.area, item.day, item.state === 'done' ? null : 'done')}>
+    aria-label={tr('{name}, {day}', { name: row.area.name, day: item.today ? tr('hoy') : weekdayName(item.day) })} onClick={event => { pop(event.currentTarget); onMark(row.area, item.day, item.state === 'done' ? null : 'done'); }}>
     {item.state === 'done' ? <Check size={15} strokeWidth={3} aria-hidden="true" /> : <span>{shortDay(item.day)[0].toUpperCase()}</span>}</button>)}</div>;
 }
 

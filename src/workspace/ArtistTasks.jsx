@@ -6,6 +6,7 @@ import { CommentList } from './ArtistMoments';
 import { artistTaskLine } from './personalModel.mjs';
 import { calendarDay } from './calendarModel.mjs';
 import { dueDate as deadlineDate, tr } from './i18n.mjs';
+import { pop, useFlow } from './motion.mjs';
 import './artistTeam.css';
 
 // Pendientes de una obra: una línea para agregar y una fila por pendiente. Quién lo hace, cuándo y lo que se habla de él
@@ -60,9 +61,9 @@ function TaskRow({ space, task, people, live, busy, startOpen, onSave, onDelete,
   const commitNotes = () => { if (notes.trim() !== (task.notes || '')) onSave({ ...task, notes: notes.trim() }, { quiet: true }); };
   // Con una persona elegida o en una obra con equipo hay conversación; si trabajas en solitario, sólo los detalles.
   const talks = people.some(item => isLinked(item, live)) || (task.comments || []).length > 0;
-  return <li ref={row} className="ar-task" data-open={open || undefined}>
+  return <li ref={row} className="ar-task" data-flow={task.id} data-open={open || undefined}>
     <div className="ar-task-row" data-done={task.done || undefined} data-important={task.important || undefined}>
-      <button type="button" className="ar-check-button" aria-pressed={task.done} aria-label={task.done ? tr('Reabrir: {title}', { title: task.title }) : tr('Marcar como listo: {title}', { title: task.title })} disabled={busy} onClick={() => onToggle(task)}>{task.done && <Check size={13} aria-hidden="true" />}</button>
+      <button type="button" className="ar-check-button" aria-pressed={task.done} aria-label={task.done ? tr('Reabrir: {title}', { title: task.title }) : tr('Marcar como listo: {title}', { title: task.title })} disabled={busy} onClick={event => { pop(event.currentTarget); onToggle(task); }}>{task.done && <Check size={13} aria-hidden="true" />}</button>
       <input className="ar-task-title" value={title} maxLength={180} aria-label={tr('Nombre del pendiente')} onChange={event => setTitle(event.target.value)} onBlur={commitTitle}
         onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') { setTitle(task.title); event.currentTarget.blur(); } }} />
       <span className="ar-task-tools">
@@ -117,8 +118,10 @@ export function WorkView({ space, project, live = false, taskId = '', busy, onAd
   const targetDone = done.some(task => task.id === taskId);
   useEffect(() => { if (targetDone) setShowDone(true); }, [targetDone, taskId]);
   const row = task => <TaskRow key={task.id} space={space} task={task} people={people} live={live} busy={busy} startOpen={task.id === taskId} onSave={onSave} onDelete={onDelete} onToggle={onToggle} onComments={onComments} onInvite={onInvite} />;
+  const list = useRef(null);
+  useFlow(list, filter);
   const filters = [['all', tr('Todos')], ['', tr('Tuyos')], ...busyPeople.map(person => [person.id, firstName(person.name)])];
-  return <section className="ar-card ar-work">
+  return <section ref={list} className="ar-card ar-work">
     <div className="ar-quick-wrap">
       <form className="ar-quick" onSubmit={add}>
         <Plus size={17} aria-hidden="true" />

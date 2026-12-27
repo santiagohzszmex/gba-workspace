@@ -22,7 +22,7 @@
 @media (hover: none) { .gw .ar-talk-button[data-empty] { opacity: 1; } }
 
 .gw .ar-task-remove { display: none; }
-.ar-task-open { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 2px 14px 14px 42px; animation: ar-rise .2s both; }
+.ar-task-open { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 2px 14px 14px 42px; animation: ar-rise var(--mo-soft) var(--mo-ease) both; }
 .gw .ar-card textarea.ar-task-notes { width: 100%; min-height: 0; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; box-shadow: none; color: #44444d; font-size: 14px; line-height: 1.5; resize: none; field-sizing: content; }
 .gw .ar-card textarea.ar-task-notes:hover { background: #fff; }
 .gw .ar-card textarea.ar-task-notes:focus { background: #fff; border-color: var(--artist-accent); outline: 0; }

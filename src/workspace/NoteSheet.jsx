@@ -1,5 +1,7 @@
 import { tr } from './i18n.mjs';
 import React, { useEffect, useRef, useState } from 'react';
+import { pop, useBeforePaint, usePanel } from './motion.mjs';
+import { resizeFrom } from './modalMotion.mjs';
 import { Camera, Check, ChevronDown, Flag, Plus, X } from 'lucide-react';
 import { dateFromDay, dayFromDate, kindOf, nextClassDay, normalize, quickTask, subjectByName } from './personalModel.mjs';
 import { clockText, dayOfMonth, shortDay } from './homeDates.mjs';
@@ -27,7 +29,8 @@ const whereText = where => !where ? tr('¿Qué tienes que hacer?')
 export const usualDay = (area, today) => nextClassDay(area, today);
 
 export default function NoteSheet({ task = null, where = null, start = {}, fresh, registered, tasks = [], school, today, photo, busy, onCreate, onSave, onPhoto, onRemove, onDone, onMore, onRepeat, onDraft, onClose }) {
-  const dialog = useRef(null), input = useRef(null), done = useRef(null);
+  const dialog = useRef(null), input = useRef(null), done = useRef(null), height = useRef(0), sizing = useRef(null);
+  usePanel(dialog);
   // En la escuela, sin saber en cuál clase: se pregunta de qué materia es, con las de hoy primero.
   const atSchool = where?.kind === 'school' || (task && school && normalize(task.subject) === normalize(school.name)), studies = registered.some(item => kindOf(item) === 'materia'), which = atSchool && studies;
   const place = where?.kind === 'school' ? which ? '' : tr('Escuela') : where?.name || '';
@@ -68,7 +71,6 @@ export default function NoteSheet({ task = null, where = null, start = {}, fresh
   }
   useEffect(() => {
     const node = dialog.current;
-    if (node && !node.open) node.showModal?.();
     (task ? done : input).current?.focus({ preventScroll: true });
     const hidden = () => { if (document.visibilityState === 'hidden') void commit(); };
     document.addEventListener('visibilitychange', hidden);
@@ -101,6 +103,15 @@ export default function NoteSheet({ task = null, where = null, start = {}, fresh
   const kindWords = studying && (!text.trim() || KINDS.some(word => normalize(text) === normalize(tr(word))));
   const days = [...new Set([today, ...dateChoices(area, today, day).days])].sort((a, b) => a - b);
 
+  // Al abrir una lista de opciones la hoja crece poco a poco en vez de brincar.
+  const shape = `${open}:${Boolean(kindWords)}:${Boolean(file)}`;
+  useBeforePaint(() => {
+    const node = dialog.current;
+    if (!node) return;
+    sizing.current = resizeFrom(node, height.current, sizing.current);
+    height.current = node.offsetHeight;
+  }, [shape]);
+
   return <dialog ref={dialog} className="gd-pane" data-new={task ? undefined : ''} aria-labelledby="gd-pane-title" style={subjectStyle(area?.color)}
     onCancel={event => { event.preventDefault(); close(); }} onClick={event => { if (event.target === dialog.current) close(); }}>
     <form onSubmit={submit}>
@@ -114,7 +125,7 @@ export default function NoteSheet({ task = null, where = null, start = {}, fresh
       <div className="gd-known">
         {(areas.length > 0 || subject) && <button type="button" data-area="" data-set={subject && !unsaid ? '' : undefined} aria-expanded={open === 'area'} onClick={() => setOpen(open === 'area' ? '' : 'area')}>{unsaid ? tr('¿De qué materia?') : <span>{subject || tr('Sin área')}</span>}{guessed && !unsaid && <small>{tr('por «{word}»', { word: guess.because })}</small>}<ChevronDown size={15} aria-hidden="true" /></button>}
         <button type="button" data-day={day != null ? '' : undefined} aria-expanded={open === 'day'} onClick={() => setOpen(open === 'day' ? '' : 'day')}>{day == null ? tr('Sin fecha') : dayText(day)}{day != null && day === next && !unsaid && <small>{nextText}</small>}<ChevronDown size={15} aria-hidden="true" /></button>
-        <button type="button" className="gd-flag" aria-pressed={priority !== 'normal'} aria-label={tr('Importante')} title={tr('Importante')} onClick={() => setPick(current => ({ ...current, priority: priority === 'normal' ? 'high' : 'normal' }))}><Flag size={17} aria-hidden="true" /></button>
+        <button type="button" className="gd-flag" aria-pressed={priority !== 'normal'} aria-label={tr('Importante')} title={tr('Importante')} onClick={event => { pop(event.currentTarget); setPick(current => ({ ...current, priority: priority === 'normal' ? 'high' : 'normal' })); }}><Flag size={17} aria-hidden="true" /></button>
       </div>
       {open === 'area' && <div className="gd-chips" role="group" aria-label={tr('Área')}>{areasByToday(registered, today).map(item => <button type="button" key={item.id} style={subjectStyle(item.color)} aria-pressed={normalize(item.name) === normalize(subject)} onClick={() => pickSubject(item.name)}>{item.name}</button>)}
         <button type="button" style={subjectStyle('')} aria-pressed={!subject && !unsaid} onClick={() => pickSubject('')}>{tr('Sin área')}</button></div>}

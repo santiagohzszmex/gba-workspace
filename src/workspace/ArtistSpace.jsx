@@ -35,6 +35,7 @@ import { lightPhoto } from './mediaUpload.js';
 import { LANG, locale, tr } from './i18n.mjs';
 import { BRAND } from './brand.mjs';
 import { artistHere, setMentisHere } from './mentisHere.mjs';
+import { useArrival } from './motion.mjs';
 
 const SECTIONS = [['home', 'Inicio'], ['work', 'Mi trabajo'], ['library', 'Biblioteca'], ['pieces', 'Piezas'], ['people', 'Colaboradores'], ['calendar', 'Calendario']]; // Se traducen al mostrarse.
 const todayIso = () => dateFromDay(calendarDay(new Date()));
@@ -411,6 +412,8 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
   }
   const accountEntries = [{ id: 'account', label: tr('Tu GBA ID y seguridad') }, { id: 'spaces', label: tr('Tus espacios') }];
 
+  const stage = useRef(null);
+  useArrival(stage, `${screen}:${project?.id}:${section}:${viewAs}`, { deep: true });
   return <div className="gw gw-editions gw-artist" style={{ '--artist-accent': workColor(project) }}>
     {embedded ? renderBar(nav, { refreshing: !ready, onRefresh: () => { setReady(false); load(); } }) : <>
     <SpacesBar spaces={spaces} currentSpace={current} onSpace={switchSpace} nav={nav} notices={notices} refreshing={!ready} security={security} onSecurity={onSecurity}
@@ -439,7 +442,7 @@ export default function ArtistSpace({ artist, name = '', onBack, renderBar = nul
           <input id="ar-new-production" name="title" maxLength={100} autoFocus required placeholder={tr('Próximo sencillo')} />
           <button type="button" className="ar-secondary" onClick={() => setCreating(false)}>{tr('Cancelar')}</button><button type="submit" className="ar-primary" disabled={busy}>{tr('Crear')}</button></form>}
         <SectionBar label={tr('Secciones de la producción')} sections={SECTIONS.map(([id, label]) => [id, tr(label)])} current={section} onSelect={openSection} onSettings={() => setDialog('settings')} />
-        <main className="ar-main" data-home={['home', 'people'].includes(section) || undefined} id="workspace-edition-panel" role="tabpanel" aria-labelledby={`workspace-edition-${project.id}`}>
+        <main ref={stage} className="ar-main" data-home={['home', 'people'].includes(section) || undefined} id="workspace-edition-panel" role="tabpanel" aria-labelledby={`workspace-edition-${project.id}`}>
           {screen === 'closed' && <p className="ar-closed-banner">{tr('Producción cerrada')} {project.closedAt && tr('el {date}', { date: new Date(project.closedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) })}. {tr('Todo su material sigue aquí.')}
             <button type="button" className="ar-text-button" onClick={() => commit(patch('projects', project.id, { closedAt: null }), tr('«{title}» volvió a Producciones.', { title: project.title })).then(() => go('productions', project.id))}>{tr('Reabrir')}</button></p>}
           {section === 'home' && <ArtistProductionHome space={space} project={project} busy={busy}

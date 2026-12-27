@@ -9,15 +9,15 @@
 .gw.gw .gw-save-notice button:hover { background: rgba(255, 255, 255, .12); }
 .gw.gw .gw-save-notice button:focus-visible { outline: 2px solid #ffb3c1; outline-offset: 1px; }
 @media (prefers-reduced-motion: no-preference) {
-  .gw-save-notice { transition: opacity 180ms ease-out, transform 220ms cubic-bezier(.2, .8, .2, 1); }
-  .gw-save-notice[data-show] { animation: gw-notice-in 220ms cubic-bezier(.2, .8, .2, 1); }
+  .gw-save-notice { transition: opacity var(--mo-soft), transform var(--mo-soft) var(--mo-ease); }
+  .gw-save-notice[data-show] { animation: gw-notice-in var(--mo-soft) var(--mo-ease); }
 }
 @keyframes gw-notice-in { from { opacity: 0; transform: translate(-50%, 12px); } }
 /* Con una ventana abierta se levanta para no tapar sus botones. */
 .gw:has(dialog[open]) { --notice-lift: 64px; }
 /* En el celular se levanta donde abajo hay un botón fijo. */
 @media (max-width: 760px) {
-  .gw-personal-space[data-home], .gw-artist, .gw:has(.gw-opal-save-orb) { --notice-lift: 64px; }
+  .gw:has(.gd-note), .gw-artist, .gw:has(.gw-opal-save-orb) { --notice-lift: 64px; }
 }
 /* El aviso de versión nueva vive fuera de los espacios: no ocupa lugar. */
 .gw.gw-new-version { display: contents; }

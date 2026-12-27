@@ -4,7 +4,7 @@
   padding: 1px max(var(--gw-edge-r, 24px), calc((100% - 1132px) / 2)) 72px max(var(--gw-edge-l, 24px), calc((100% - 1132px) / 2)); background: var(--ground); }
 .gw-personal-space[data-look] { --edu-late: #a03527; --late: #a8480f; --edu-warn: #80541b; --edu-off: var(--rim); --edu-muted-2: var(--mute); --weekend: var(--soft); color: var(--ink); }
 .gw-personal-space[data-look] :is(.gh, .pc) { --ground: inherit; --panel: inherit; --ink: inherit; --mute: inherit; --line: inherit; --soft: inherit; --lit: inherit; --onlit: inherit; --edge: inherit; --rim: inherit; --late: inherit; }
-@media (prefers-reduced-motion: no-preference) { .gw .gw-main > .gw-personal-space, .gw-personal-space .gh, .gw-docs { transition: background-color 260ms ease-out; } }
+@media (prefers-reduced-motion: no-preference) { .gw .gw-main > .gw-personal-space, .gw-personal-space .gh, .gw-docs { transition: background-color var(--mo-soft); } }
 
 /* En papel blanco: la hoja donde se escribe, lo que lleva texto oscuro fijo y las ventanas. */
 .gw-personal-space[data-look] :is(dialog, .gw-personal-document) { --edu-ink: #2a2726; --edu-muted: #6b6664; --edu-line: #e4e1dd; --edu-blue: var(--paper-lit); --edu-soft: #f1efec; --edu-panel: #fff; --edu-on: #fff; --edu-tint: #f1efec; --edu-rim: #cfcbc7;

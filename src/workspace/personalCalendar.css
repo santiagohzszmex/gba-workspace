@@ -94,9 +94,9 @@
 .gw .pc-ahead small { font-size: 13px; color: var(--mute); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .pc-grid { animation: pc-in 220ms cubic-bezier(.2, .8, .2, 1); }
-  .pc-leaf { animation: pc-in 200ms cubic-bezier(.2, .8, .2, 1); }
-  .gw.gw-editions .pc-day { transition: box-shadow 130ms ease-out; }
+  .pc-grid { animation: pc-in var(--mo-soft) var(--mo-ease); }
+  .pc-leaf { animation: pc-in var(--mo-soft) var(--mo-ease); }
+  .gw.gw-editions .pc-day { transition: box-shadow var(--mo-quick); }
 }
 @keyframes pc-in { from { opacity: .3; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @container (max-width: 860px) {

@@ -1,5 +1,5 @@
 import { tr } from './i18n.mjs';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, Check, Clock, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { soundsLikeActivity } from './activityWords.mjs';
 import { HabitWhen, WeekMarks, timesText } from './PersonalHabits.jsx';
@@ -8,12 +8,14 @@ import { BRAND } from './brand.mjs';
 import { validSchool } from './daySetup.mjs';
 import { topicLabels } from './subjectTopics.mjs';
 import { weekPlan } from './weekPlan.mjs';
+import { useFlow, usePanel } from './motion.mjs';
 import { AREA_KINDS, COLOR_ORDER, KIND_ORDER, areasByKind, hasGrades, kindOf, SUBJECT_COLORS, WEEKDAYS, WEEKDAYS_SHORT, gradeText, minutes, nextColor, normalize, scheduleText, subjectStats, tidyHours, weekday } from './personalModel.mjs';
 
 // Espacio personal · Materias (y otras áreas: trabajo, deportes, lo personal) con su horario: se capturan al empezar (o después) y alimentan
 // «Hoy tienes clase», «próxima clase» al registrar tareas y el promedio de cada materia.
 
 export const subjectStyle = color => { const c = SUBJECT_COLORS[color] || SUBJECT_COLORS.pizarra; return { '--subject': c.ink, '--subject-soft': c.soft }; };
+function Panel({ children }) { const panel = useRef(null); usePanel(panel); return <aside ref={panel} className="gw-ps-detail">{children}</aside>; }
 export const DAY_KEYS = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
 const hour = time => String(time || '').replace(/^0/, '');
 
@@ -140,19 +142,20 @@ export function SubjectsSection({ subjects, tasks, today, busy, editing, onEdit:
   // editing: null | 'new' | materia
   const groups = useMemo(() => areasByKind(subjects), [subjects]);
   const stats = useMemo(() => Object.fromEntries(subjects.map(subject => [subject.id, subjectStats(subject, tasks, today)])), [subjects, tasks, today]);
-  const close = () => setEditing(null);
+  const close = () => setEditing(null), cards = useRef(null);
+  useFlow(cards);
   async function save(values) { const ok = editing === 'new' ? await onCreate(values) : await onUpdate(editing, values); if (ok) close(); }
   async function remove(subject) { if (await onDelete(subject)) close(); }
   return <div className="gw-ps-subjects-layout" data-detail={editing ? 'true' : undefined}>
-    <div className="gw-ps-subjects-main">
+    <div ref={cards} className="gw-ps-subjects-main">
       {onSchool && (schoolHours || subjects.some(hasGrades)) && <SchoolHours value={schoolHours} busy={busy} onSave={onSchool} />}
       {subjects.length ? <>
         {subjects.some(subject => subject.schedule?.length) && <section className="gw-edu-card"><div className="gw-edu-card-heading"><h2><Clock size={18} aria-hidden="true" />{tr("Tu semana")}</h2></div><WeekSchedule subjects={subjects} today={today} onOpen={setEditing} /></section>}
-        {groups.map(group => <section key={group.kind} className="gw-ps-area-group" aria-label={group.plural}>
+        {groups.map(group => <section key={group.kind} data-flow={`grupo-${group.kind}`} className="gw-ps-area-group" aria-label={group.plural}>
           {groups.length > 1 && <h2 className="gw-ps-area-heading">{tr(group.plural)} <span>{group.rows.length}</span></h2>}
           <ul className="gw-ps-subject-cards">{group.rows.map(subject => {
             const s = stats[subject.id], week = checkins && weeklyGoal(subject) ? habitWeek(subject, checkins, today) : null;
-            return <li key={subject.id} style={subjectStyle(subject.color)}>
+            return <li key={subject.id} data-flow={subject.id} style={subjectStyle(subject.color)}>
               <div className="gw-ps-subject-top"><h3>{subject.name}</h3><button type="button" className="gw-ps-icon" aria-label={`Editar ${subject.name}`} onClick={() => setEditing(subject)}><Pencil size={15} aria-hidden="true" /></button></div>
               <p className="gw-ps-subject-meta">{[subject.teacher, subject.room && <span key="room"><MapPin size={12} aria-hidden="true" />{subject.room}</span>].filter(Boolean).map((item, i) => <span key={i}>{item}</span>)}</p>
               <p className="gw-ps-subject-time">{subject.schedule?.length ? scheduleText(subject.schedule) : checkins && weeklyGoal(subject) ? subject.weekly === 1 ? tr('1 vez por semana') : tr('{n} veces por semana', { n: subject.weekly }) : !AREA_KINDS[kindOf(subject)].schedule ? null : <button type="button" className="gw-edu-text-button" onClick={() => setEditing(subject)}><Plus size={14} aria-hidden="true" />{tr("Agregar horario")}</button>}</p>
@@ -168,6 +171,6 @@ export function SubjectsSection({ subjects, tasks, today, busy, editing, onEdit:
         </section>)}
       </> : <div className="gw-edu-card gw-ps-empty-card"><BookOpen size={28} aria-hidden="true" /><h2>{tr("Agrega tus áreas")}</h2><p>{school ? tr("Tus materias, el gimnasio, tu trabajo: cada área junta sus tareas y documentos, y puede tener horario.") : tr("Trabajo, un proyecto, un deporte o algo personal: cada área junta sus tareas y documentos, y puede tener horario.")}</p><button type="button" className="gw-edu-primary" onClick={() => setEditing('new')}><Plus size={17} aria-hidden="true" />{tr("Nueva área")}</button>{onAsk && <button type="button" className="gw-edu-text-button" onClick={onAsk}>{tr('Prefiero contestar preguntas')}</button>}</div>}
     </div>
-    {editing && <aside className="gw-ps-detail"><SubjectEditor startName={editing === 'new' ? startName : ''} key={editing === 'new' ? 'new' : editing.id} subject={editing === 'new' ? null : editing} subjects={subjects} school={school} habits={Boolean(checkins)} busy={busy} onSave={save} onDelete={remove} onClose={close} /></aside>}
+    {editing && <Panel><SubjectEditor startName={editing === 'new' ? startName : ''} key={editing === 'new' ? 'new' : editing.id} subject={editing === 'new' ? null : editing} subjects={subjects} school={school} habits={Boolean(checkins)} busy={busy} onSave={save} onDelete={remove} onClose={close} /></Panel>}
   </div>;
 }

@@ -57,6 +57,7 @@ import {imageStorageApi} from '../workspace/images/imageApi';
 import {videoStorageApi} from '../workspace/video/videoApi';
 import {productionNoun} from '../workspace/productionKinds.mjs';
 import { chatSync } from '../workspace/chatSync.mjs';
+import { useArrival } from '../workspace/motion.mjs';
 import {clearImageCache} from '../workspace/images/originalCache.mjs';
 import {BRAND} from '../workspace/brand.mjs';
 
@@ -650,6 +651,7 @@ export default function Workspace({ previewMode = false, embeddedPreview = false
   const recommendedSection = initialSection(data, projectId, userId);
   const sections = visibleSections({ canWork, canAssign, canReview, canTeam });
   const visibleSection = section === 'auto' || section === 'assignments' && !canAssign || section === 'reviews' && !canReview ? 'home' : section;
+  useArrival(destination, `${projectId}:${visibleSection}`, { deep: true });
   const accountName = previewMode ? previewAccountName || actor.name : user?.nombre_publico || user?.nombre || 'GBA ID';
   const accountSpaces = workspaceSpaces({ name: accountName, units: context?.units || [], personalProfiles, accountArtist, teamOnly: previewMode && teamOnlyPreview, sharedWorks });
   function openSpaceFromAccount(id) {

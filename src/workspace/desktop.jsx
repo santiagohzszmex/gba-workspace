@@ -6,6 +6,7 @@ import { LicenseGate } from './LicensePanel';
 import DesktopUpdates from './DesktopUpdates';
 import '../index.css';
 import './workspace.css';
+import './motion.css';
 import { BRAND, isGrana } from './brand.mjs';
 if (isGrana) import('./grana/grana.css');
 const DevelopmentFrame=import.meta.env.DEV&&new URLSearchParams(location.search).get('lapis-preview')==='1'?React.Fragment:DesktopUpdates;
