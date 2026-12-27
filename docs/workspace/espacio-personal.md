@@ -291,7 +291,7 @@ fáciles de registrar, que el inicio se personalice también en el teléfono y q
 
 Prueba nueva: `tests/personal-document.test.mjs`. Falta: un iPhone y un Android reales, también con la app instalada.
 
-## Días festivos, vacaciones y cuadros con dibujo en todos los tamaños (26 de diciembre de 2026, sólo demo local)
+## Días festivos, vacaciones y cuadros con dibujo en todos los tamaños (26 de diciembre de 2026, publicado en web ese día)
 
 - **Cuadros:** cada widget de los tres espacios enseña un dibujo en cualquier tamaño, también vacío: tu semana en miniatura, barras por materia, casillas de la semana, una hoja en blanco. En el
   teléfono los grandes ya no se quedan sólo con texto y los chicos muestran los nombres completos. Revisado con fotos en 9 tamaños (Mi espacio) y 7 (artista y estudio), con y sin datos.
@@ -305,7 +305,7 @@ Prueba nueva: `tests/personal-document.test.mjs`. Falta: un iPhone y un Android 
   igual y no ofrece vacaciones; lo demás funciona. Como se guarda un dato nuevo, hay que avisar al chat de GBA para el aviso de privacidad.
 - Pruebas: `free-days.test.mjs` (39), migración en PGlite (20). Sin verificar: cuenta real y teléfono real.
 
-## Anotar reconoce la materia y horario de un vistazo (26 de diciembre de 2026, sólo demo local)
+## Anotar reconoce la materia y horario de un vistazo (26 de diciembre de 2026, publicado en web ese día)
 
 Pedido de Santiago: «investigar qué es la parábola» debe quedar en Matemáticas aunque la materia se llame «Pensamiento
 Matemático», y el horario crecía demasiado en Áreas y en la bienvenida. Sin migración: no se guarda ni se manda nada nuevo.

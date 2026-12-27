@@ -44,7 +44,7 @@ Santiago decidió que los arreglos del editor y del PDF salgan junto con lo dem�
 
 Sin verificar: cuentas reales, iPhone y Android reales, y cuánto mejoran los avisos en producción.
 
-## Lo siguiente por publicar (26 de diciembre, en la noche; SIN publicar)
+## Publicado el 26 de diciembre de 2026 en la noche (`7f6f5de`)
 
 Cuadros con dibujo, festivos, vacaciones y preguntas por actividad. Orden: 1) aviso de privacidad (chat de GBA: fechas de vacaciones); 2) migración `20261227010000_workspace_personal_breaks`; 3) web.
 También va «Anotar» que reconoce la materia y el horario de un vistazo (sin migración; no guardan nada nuevo).
