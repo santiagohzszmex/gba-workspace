@@ -22,14 +22,14 @@ export function schoolBlock(school, areas, name = 'Escuela', said = 'la escuela'
 
 // Dónde estás: en una clase, en el gimnasio, en el trabajo o, sin saber en cuál clase, en la escuela.
 // `state`: «now» (estás), «soon» (está por empezar) o «after» (acabas de salir). null = en ningún lado con horario.
-export function whereNow({ areas = [], school = null, today, minute }) {
+export function whereNow({ areas = [], school = null, today, minute, resting = false }) {
   const area = currentClass(areas, today, minute);
   if (area) {
     const slots = classesOn([area], today).filter(slot => minute >= minutes(slot.start) - 5 && minute <= minutes(slot.end) + 20), slot = slots.at(-1);
     const start = minutes(slot.start), end = minutes(slot.end);
     return { kind: 'area', area, name: area.name, until: end, state: minute < start ? 'soon' : minute < end ? 'now' : 'after' };
   }
-  if (school?.days.includes(weekday(today)) && minute >= minutes(school.start) && minute < minutes(school.end)) return { kind: 'school', area: null, name: '', until: minutes(school.end), state: 'now' };
+  if (!resting && school?.days.includes(weekday(today)) && minute >= minutes(school.start) && minute < minutes(school.end)) return { kind: 'school', area: null, name: '', until: minutes(school.end), state: 'now' };
   return null;
 }
 // Las áreas, con las de hoy primero: es lo que más probablemente vas a elegir.
@@ -127,8 +127,9 @@ export const classesFromCells = (cells, plan, days) => Object.fromEntries(days.m
 export const classSchedule = (classes, days, rule, name) => days.flatMap(day => classDay(classes[day], rule).filter(row => normalize(row.name) === normalize(name)).map(({ start, end }) => ({ day, start, end })));
 
 // Las preguntas que tocan según lo que contestaste.
-export function setupSteps(answers) {
+// `rests`: la cuenta ya puede guardar vacaciones. Se preguntan sólo a quien va a la escuela o trabaja.
+export function setupSteps(answers, rests = false) {
   const { school, subjects, work, more } = answers;
   return ['school', ...(school ? ['hours', 'subjects', ...(subjects.length ? ['breaks', 'timetable', 'people'] : [])] : []),
-    'work', ...(work ? ['shift'] : []), 'more', ...(more.length ? ['when'] : []), 'done'];
+    'work', ...(work ? ['shift'] : []), ...(rests && (school || work) ? ['free'] : []), 'more', ...(more.length ? ['when'] : []), 'done'];
 }

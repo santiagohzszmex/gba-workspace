@@ -80,29 +80,32 @@
 .ga-check time[data-late] { color: var(--lit); font-weight: 600; }
 .ga-links { display: flex; flex-wrap: wrap; gap: 0 18px; }
 
-.gh-solid > div:has(> .ga-wave) { flex: 1 1 92px; min-height: 60px; max-height: 190px; }
+.gh-solid > div:has(> .ga-wave) { flex: 1 1 92px; min-height: 60px; }
+.gh-detail > .ga-lamps { flex: 1 0 auto !important; }
+.gh-solid > .ar-decisions, .gh-solid > .ar-decisions > ul { display: flex; flex: 1 0 auto; flex-direction: column; }
+.gh-solid > .ar-decisions > ul > li { flex: 1 0 auto; }
 .gh-solid .ga-wave { height: 100%; }
 .gh .gw-desk-board[data-measure] .gh-solid .ga-wave { height: 92px; }
 .ga-direction { display: grid; gap: 12px; }
 
 /* En chico: el camino, la canción, la idea, la lista y la paleta en miniatura. */
-.ga-mini-road { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 14px); gap: 0 3px; height: 100%; max-height: 96px; }
+.ga-mini-road { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 3px; height: 100%; min-width: 0; }
 .ga-mini-road span { display: grid; grid-template-rows: repeat(7, minmax(0, 1fr)); gap: 2px; min-height: 0; }
 .ga-mini-road i { border-radius: 3px; background: var(--faint); }
 .ga-mini-road i[data-on] { background: var(--on); }
 .ga-mini-road i[data-gone] { visibility: hidden; }
-.ga-mini-play { display: flex; align-items: center; gap: 12px; height: 100%; max-height: 84px; }
+.ga-mini-play { display: flex; align-items: center; gap: 12px; height: 100%; min-width: 0; }
 .gw.gw-editions .gh .gh-tile .ga-play { width: 40px; min-width: 40px; height: 40px; min-height: 0; background: var(--on); color: var(--tone); }
 .ga-mini-wave { display: flex; flex: 1; align-items: center; gap: 3px; height: 100%; }
 .ga-mini-wave i { flex: 1; border-radius: 2px; background: var(--half); }
 .ga-mini-wave i[data-on] { background: var(--on); }
 .gw.gw-editions .gh .ga-said { align-self: stretch; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; overflow: hidden; cursor: pointer; }
-.ga-said span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 19px; font-weight: 600; line-height: 1.22; letter-spacing: -.02em; overflow: hidden; overflow-wrap: anywhere; }
+.ga-said span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: clamp(19px, 9cqmin, 34px); font-weight: 600; line-height: 1.22; letter-spacing: -.02em; overflow: hidden; overflow-wrap: anywhere; }
 .ga-mini-list { display: flex; flex-flow: column wrap; align-self: stretch; gap: 0; height: 100%; }
-.ga-mini-list span { display: flex; flex: none; align-items: center; gap: 8px; width: 100%; height: 25px; font-size: 14px; }
+.ga-mini-list span { display: flex; flex: 1 0 25px; align-items: center; gap: 8px; width: 100%; max-height: 52px; font-size: 14px; }
 .ga-mini-list i { flex: none; width: 13px; height: 13px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--on); }
 .ga-mini-list em { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ga-swatches { display: flex; height: 100%; max-height: 90px; border-radius: 7px; box-shadow: 0 0 0 1.5px var(--faint); overflow: hidden; }
+.ga-swatches { display: flex; height: 100%; min-width: 0; border-radius: 7px; box-shadow: 0 0 0 1.5px var(--faint); overflow: hidden; }
 .ga-swatches i { flex: 1; }
 
 @container wd (max-width: 640px) { .ga-road, .ga-talk { grid-template-columns: minmax(0, 1fr); } }
@@ -113,3 +116,9 @@
   .ga-parts { display: none; }
   .ga-note-link { width: 100%; margin: 0; }
 }
+/* Una obra nueva: renglones por llenar. */
+.ga-blank { display: grid; flex: 1 1 96px; grid-auto-rows: minmax(0, 1fr); min-height: 84px; }
+.gh-pic > .ga-blank { min-height: 0; height: 100%; }
+.ga-blank span { display: flex; align-items: center; gap: 12px; min-height: 0; border-top: 1px solid var(--faint); }
+.ga-blank i { height: 10px; max-height: 60%; border-radius: 5px; background: var(--faint); }
+.ga-blank[data-dots] span::before { content: ''; flex: none; box-sizing: border-box; width: 20px; height: 20px; border: 1.5px solid var(--half); border-radius: 50%; }

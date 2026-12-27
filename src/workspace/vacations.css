@@ -1,0 +1,30 @@
+/* Mi espacio · Vacaciones: en Calendario y en la bienvenida. */
+.vc { padding: 16px 20px 18px; border-radius: 16px; background: var(--panel, #fff); box-shadow: 0 0 0 1px var(--edge, #e4e1dd); }
+.gw .vc :is(p, ul) { margin: 0; padding: 0; list-style: none; }
+.gw .vc > p { margin-top: 6px; font-size: 14px; line-height: 1.45; color: var(--mute, #6b6664); }
+.vc > ul { display: grid; gap: 6px; margin: 10px 0 !important; }
+.vc li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-radius: 10px; background: #fbf1d8; color: #4a3405; }
+.vc li[data-now] { background: #e2ab3d; color: #2b1d05; }
+.gw.gw-editions .vc .vc-row { min-height: 0; padding: 9px 0 9px 13px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.vc-row strong { display: block; font-size: 15px; font-weight: 650; line-height: 1.3; }
+.gw .vc-row small { color: inherit; font-size: 13px; }
+.gw.gw-editions .vc-x { display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.gw.gw-editions .vc-add { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; margin-top: 10px; padding: 0 15px 0 11px; border: 0; border-radius: 9px; background: #e2ab3d; color: #2b1d05; font-size: 15px; font-weight: 600; cursor: pointer; }
+.vc form { margin-top: 12px; }
+.vc-fields { display: grid; gap: 12px; }
+.vc-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.gw .vc-dates label { display: grid; gap: 5px; margin: 0; min-width: 0; font-size: 14px; color: inherit; }
+.gw.gw-editions .vc-dates input { width: 100%; min-width: 0; min-height: 46px; margin: 0; padding: 0 11px; border: 0; border-radius: 10px; background: #f1efec; color: #2a2726; color-scheme: light; font-size: 16px; }
+.vc-of { display: flex; flex-wrap: wrap; gap: 7px; }
+.gw.gw-editions .vc-of button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: #f1efec; color: #2a2726; font-size: 15px; font-weight: 550; cursor: pointer; }
+.gw.gw-editions .vc-of button[aria-pressed=true] { background: #e2ab3d; color: #2b1d05; font-weight: 650; }
+.gw .vc-fields p { font-size: 14px; color: #8d2c14; }
+.vc-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.gw.gw-editions .vc-actions button { min-height: 42px; padding: 0 16px; border: 0; border-radius: 9px; background: none; color: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.gw.gw-editions .vc-actions button[type=submit] { background: var(--lit, #2a2726); color: var(--onlit, #fff); }
+.gw.gw-editions .vc-actions button:disabled { background: #e4e1dd; color: #6b6664; }
+.vc-ask { display: grid; gap: 18px; justify-items: start; max-width: 520px; }
+.vc-ask > div { position: relative; width: 100%; }
+.vc-ask > div + div { padding-top: 18px; border-top: 1px solid #e4e1dd; }
+.vc-ask .vc-x { position: absolute; right: -6px; bottom: 0; }
+@media (max-width: 380px) { .vc-dates { gap: 7px; } .gw.gw-editions .vc-dates input { padding: 0 7px; font-size: 15px; } }

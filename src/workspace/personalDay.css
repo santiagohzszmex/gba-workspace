@@ -65,7 +65,7 @@
 .gd-offer b { display: block; font-size: 20px; letter-spacing: -.02em; }
 
 /* Lo que viene */
-.gd-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.gd-week { display: grid; flex: 1 0 auto; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .gw .gh .gd-week { margin: 0 -10px; }
 .gd-week > li { min-height: 118px; padding: 2px 10px 4px; border-left: 1px solid var(--line); }
 .gd-week > li:first-child { border: 0; }
@@ -85,28 +85,51 @@
 /* Cómo vas */
 .gd-avg li { display: grid; grid-template-columns: 104px minmax(0, 1fr) 40px; gap: 12px; align-items: center; padding: 6px 0; font-size: 15px; }
 .gd-avg li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gd-avg i { position: relative; display: block; height: 14px; border-radius: 7px; background: var(--faint); }
-.gd-avg i::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--n); border-radius: 7px; background: var(--half); }
+.gd-avg i { position: relative; display: block; height: clamp(14px, 6cqh, 30px); border-radius: 9px; background: var(--faint); }
+.gd-avg i::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--n); border-radius: inherit; background: var(--half); }
 .gd-avg [data-low] i::before { background: var(--on); }
 .gd-avg [data-low] { font-weight: 650; }
-.gw .gh .gd-counts li { grid-template-columns: minmax(0, 1fr) auto; }
-.gd-counts b { font-size: 19px; font-variant-numeric: tabular-nums; }
 .gd-avg b { font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
 
 /* En chico: el día, las calificaciones y la hoja en miniatura. */
-.gd-mini { position: relative; height: 100%; max-height: 44px; border-radius: 7px; background: color-mix(in srgb, var(--on) 13%, var(--tone)); }
-.gd-mini i { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: var(--faint); }
-.gd-mini i[data-on] { background: var(--on); }
-.gd-mini b { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--hot); }
-.gh-tile .gd-ask[data-loose] { align-self: flex-end; margin: 0; }
+/* Tu día dibujado: cada cosa en su hora, con su nombre si cabe; la línea es la hora que es. */
+.gd-strip { display: flex; flex-direction: column; gap: 5px; height: 100%; min-width: 0; }
+.gd-strip > div { position: relative; flex: 1; min-height: 12px; border-radius: 9px; background: color-mix(in srgb, var(--on) 13%, var(--tone)); }
+.gd-strip i { container-type: size; position: absolute; top: 0; bottom: 0; border-radius: 7px; background: var(--faint); font-style: normal; overflow: hidden; }
+.gd-strip i[data-on] { background: var(--on); color: var(--tone); }
+.gd-strip em { display: none; }
+@container (min-width: 46px) and (min-height: 24px) { .gd-strip em { display: block; padding: 5px 7px; font-size: 13px; font-style: normal; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+@container (min-width: 20px) and (max-width: 45.9px) and (min-height: 72px) { .gd-strip em { display: block; max-height: 100%; padding: 7px 0; margin: 0 auto; font-size: 13px; font-style: normal; font-weight: 600; line-height: 1.1; writing-mode: vertical-rl; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+.gd-strip b { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--hot); }
+.gw .gh .gh-tile .gd-strip p { position: relative; flex: none; height: 15px; margin: 0; }
+.gw .gh .gh-tile .gd-strip small { position: absolute; font-size: 12px; line-height: 15px; font-variant-numeric: tabular-nums; translate: -50% 0; }
+.gd-stack { display: flex; flex-direction: column; gap: 12px; height: 100%; min-width: 0; }
+.gd-stack > .gd-strip { flex: 1; height: auto; min-height: 0; }
+/* Un día sin nada: tu semana, cada cosa a la altura de su hora. */
+.gd-grid7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; height: 100%; min-width: 0; }
+.gd-grid7 > div { display: flex; flex-direction: column; gap: 3px; min-height: 0; }
+.gd-grid7 span { position: relative; flex: 1; min-height: 0; border-radius: 6px; background: color-mix(in srgb, var(--on) 13%, var(--tone)); overflow: hidden; }
+.gd-grid7 i { position: absolute; left: 0; right: 0; min-height: 3px; border-radius: 4px; background: var(--half); box-shadow: inset 0 0 0 .5px var(--tone); }
+.gw .gh .gd-grid7 small { font-size: 12px; line-height: 1.2; text-align: center; }
+.gd-grid7 [data-now] small { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.gd-grid7 [data-now] span { box-shadow: inset 0 0 0 1.5px var(--half); }
+.gh-tile .gd-ask[data-loose] { flex: none; gap: 8px; margin: 0; }
 .gw.gw-editions .gh .gh-tile .gd-ask button { min-height: 40px; background: var(--on); color: var(--tone); }
 .gw.gw-editions .gh .gh-tile .gd-ask button + button { background: none; color: var(--on); box-shadow: inset 0 0 0 1.5px var(--half); }
-.gd-bars { display: flex; align-items: flex-end; gap: 6px; height: 100%; max-height: 200px; }
-.gd-bars i { flex: 1; height: var(--n); min-height: 4px; border-radius: 5px 5px 2px 2px; background: var(--half); }
+.gd-bars { display: flex; align-items: flex-end; gap: 6px; height: 100%; min-width: 0; }
+.gd-bars i { container-type: size; flex: 1; height: var(--n); min-height: 4px; border-radius: 6px 6px 3px 3px; background: var(--half); color: var(--tone); font-style: normal; }
 .gd-bars i[data-low] { background: var(--on); }
-.gw.gw-editions .gh .gd-leaf { display: block; align-self: stretch; min-width: 0; min-height: 0; margin: 2px 0 -18px; padding: 12px 14px 0; border: 0; border-radius: 7px 7px 0 0; background: #fffdf8; color: #55504d; font-size: 13px; line-height: 1.5; text-align: left; overflow: hidden; cursor: pointer; }
+.gd-bars em { display: none; }
+@container (min-height: 78px) and (min-width: 17px) { .gd-bars em { display: block; box-sizing: border-box; height: 100%; margin: 0 auto; padding: 8px 0; font-size: 13px; font-style: normal; font-weight: 600; line-height: 1.1; writing-mode: vertical-rl; rotate: 180deg; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+@container (min-height: 34px) and (min-width: 104px) { .gd-bars em { display: block; box-sizing: border-box; height: auto; padding: 9px 11px; font-size: 14px; font-style: normal; font-weight: 600; line-height: 1.2; writing-mode: horizontal-tb; rotate: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+/* Sin calificaciones: tus materias, con su barra esperando. */
+.gd-bars[data-empty] i { height: 100%; background: linear-gradient(to top, var(--faint), color-mix(in srgb, var(--on) 9%, var(--tone))); color: var(--on); }
+.gw.gw-editions .gh .gd-leaf { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; align-self: stretch; min-width: 0; min-height: 0; margin: 2px 0 -18px; padding: 12px 14px 0; border: 0; border-radius: 7px 7px 0 0; background: #fffdf8; color: #55504d; font-size: 13px; line-height: 1.5; text-align: left; overflow: hidden; cursor: pointer; }
 .gd-leaf b { display: block; margin-bottom: 4px; font-size: 16px; line-height: 1.2; letter-spacing: -.02em; color: #2a2726; }
 .gd-leaf span { display: block; }
+/* La hoja en blanco, con sus renglones. */
+.gd-leaf > span:first-child { font-size: 14px; }
+.gd-leaf[data-blank] span { flex: 1; min-height: 0; background: repeating-linear-gradient(transparent 0 25px, #e6dfcf 25px 26px); line-height: 26px; color: #6b6562; }
 .gh-tile > .gh-pic:has(> .gd-leaf) { overflow: visible; }
 
 /* Te quedaste aquí */
@@ -175,8 +198,36 @@
   .gw.gw-editions .gd-known button:not(.gd-flag) { padding: 0 13px; }
   .gd-pane form { padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); }
 }
-.gd-share { display: flex; gap: 3px; height: 16px; }
-.gd-share i { flex: 1 1 0; min-width: 6px; border-radius: 4px; background: var(--faint); }
-.gd-share i[data-k=late] { background: var(--hot); }
-.gd-share i[data-k=today] { background: var(--on); }
-.gd-share i[data-k=week] { background: var(--half); }
+/* Pendientes: cuatro barras, una por cuándo toca. */
+.gd-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; height: 100%; min-width: 0; }
+.gd-four > div { display: flex; flex-direction: column; min-height: 0; text-align: center; }
+.gd-four span { position: relative; flex: 1; min-height: 0; margin-bottom: 4px; border-radius: 8px; background: color-mix(in srgb, var(--on) 13%, var(--tone)); overflow: hidden; }
+.gd-four i { position: absolute; left: 0; bottom: 0; width: 100%; height: var(--part); border-radius: 8px; background: var(--half); }
+.gd-four [data-k=late] i { background: var(--hot); } .gd-four [data-k=today] i { background: var(--on); }
+.gd-four b { font-size: 16px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.gd-four [data-none] b { font-weight: 500; }
+.gw .gh .gh-tile .gd-four small { font-size: 12px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Angosta (dos por fila en el teléfono): barras acostadas, para que quepan los nombres. */
+@container wd (max-width: 215px) {
+  .gd-four { grid-template: repeat(4, minmax(0, 1fr)) / minmax(0, 1fr); gap: 3px; }
+  .gd-four > div { display: grid; grid-template-columns: 52px minmax(0, 1fr) 16px; align-items: center; gap: 6px; text-align: left; }
+  .gd-four small { order: -1; } .gd-four span { height: 9px; margin: 0; border-radius: 5px; } .gd-four i { width: var(--part); height: 100%; border-radius: 5px; }
+  .gd-four b { font-size: 14px; text-align: right; }
+}
+
+/* Lo que viene: lo que tienes con horario, los días festivos y las vacaciones. */
+.gd-lessons { display: grid; gap: 4px; margin: 2px 0 0; padding: 0; list-style: none; }
+.gd-lessons li { display: flex; gap: 6px; padding-left: 7px; border-left: 3px solid var(--subject, transparent); border-radius: 1px; font-size: 13px; line-height: 1.35; color: var(--mute); }
+.gw .gh .gd-lessons time { flex: none; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.gd-lessons span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gw .gh .gd-week .gd-feast { margin: 0 0 6px; font-size: 14px; font-weight: 650; line-height: 1.3; color: #8d2c14; }
+.gw .gh .gd-week .gd-feast[data-off] { padding: 5px 9px; border-radius: 8px; background: #fbf1d8; color: #5d430a; }
+.gh[data-look=dark] .gd-week .gd-feast, [data-look=dark] .gh .gd-week .gd-feast:not([data-off]) { color: var(--ink); }
+
+/* Preguntar por las vacaciones en el inicio. */
+.gw .gh .gd-offer[data-rest] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 24px; margin-bottom: 14px; padding: 16px 20px; border-radius: 14px; background: #e2ab3d; color: #2b1d05; }
+.gd-offer[data-rest] > span { grid-column: 1; line-height: 1.4; }
+.gw .gh .gd-offer[data-rest] > p { color: inherit; display: flex; flex-wrap: wrap; gap: 8px; grid-column: 2; grid-row: 1 / 3; margin: 0; }
+.gw.gw-editions .gh .gd-offer[data-rest] button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 9px; background: #2b1d05; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+.gw.gw-editions .gh .gd-offer[data-rest] button[data-later] { background: none; color: inherit; box-shadow: inset 0 0 0 1.5px #8d6717; }
+@media (max-width: 760px) { .gw .gh .gd-offer[data-rest] { grid-template-columns: minmax(0, 1fr); } .gw .gh .gd-offer[data-rest] > p { grid-column: 1; grid-row: auto; margin-top: 12px; } }

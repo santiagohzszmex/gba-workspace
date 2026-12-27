@@ -44,7 +44,7 @@
 .gh-rows small { display: block; font-size: 13px; color: var(--mute); }
 
 /* Tarjeta chica o mediana: su color y su gráfica en miniatura. --part es lo que falta o está apagado; --hot, lo que va tarde. */
-.gh-card:is([data-form=s], [data-form=m]) > .gh-in { padding: 0; overflow: hidden; }
+.gh-card:is([data-form=s], [data-form=m], :has(> .gh-in > .gh-tile)) > .gh-in { padding: 0; overflow: hidden; }
 .gh-tile { --faint: color-mix(in srgb, var(--on) 24%, var(--tone)); --half: color-mix(in srgb, var(--on) 55%, var(--tone)); --late: var(--hot);
   --ink: var(--on); --mute: var(--on); --lit: var(--on); --onlit: var(--tone); --panel: var(--tone); --ground: var(--tone); --line: var(--faint); --rim: var(--half); --soft: color-mix(in srgb, var(--on) 15%, var(--tone));
   display: flex; flex-direction: column; flex: 1; gap: 8px; min-height: 0; padding: 16px 18px; background: var(--tone); color: var(--on); overflow: hidden; }
@@ -55,15 +55,32 @@
 .gh-fig { display: flex; flex: none; align-items: baseline; gap: 8px; }
 .gh-fig .gh-big { flex: none; font-size: 42px; }
 .gw.gw-editions .gh-fig > .gh-plain { width: auto; flex: none; }
+.gw.gw-editions .gh-fig > .gh-plain:has(.gh-word) { flex: 0 1 auto; }
 .gh-word { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: clamp(16px, 12cqi, 23px); font-weight: 650; line-height: 1.15; letter-spacing: -.03em; overflow: hidden; overflow-wrap: break-word; hyphens: auto; hyphenate-limit-chars: 13 5 4; }
 .gh-fig .gh-word + .gh-say { white-space: nowrap; }
 .gh-pic { display: flex; flex: 1 1 0; align-items: flex-end; min-height: 0; overflow: hidden; }
 .gh-pic > * { flex: 1; }
 .gw .gh .gh-card .gh-foot { flex: none; font-size: 14px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gh-mw { display: grid; min-width: 0; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; height: 100%; max-height: 180px; }
-.gh-mw > div { display: flex; flex-direction: column; gap: 3px; min-height: 0; }
+.gh-mw { display: grid; min-width: 0; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; height: 100%; }
+.gh-mw > div { container-type: inline-size; display: flex; flex-direction: column; gap: 3px; min-height: 0; }
 .gh-mw span { display: flex; flex: 1; flex-direction: column-reverse; gap: 2px; min-height: 0; border-radius: 6px; background: color-mix(in srgb, var(--on) 13%, var(--tone)); overflow: hidden; }
-.gh-mw i { flex: 1; max-height: 34px; background: var(--subject, var(--on)); }
+.gh-mw i { flex: 1 1 0; min-height: 0; max-height: 40px; border-radius: 4px; background: var(--subject, var(--on)); color: var(--tone); overflow: hidden; }
+.gh-mw :is(em, span > b) { display: none; font-style: normal; }
+/* Un punto: día festivo. A rayas: vacaciones. Las rayitas de arriba: lo que tienes con horario. */
+.gh-mw [data-feast] > span::before { content: ''; order: 9; flex: none; align-self: center; width: 7px; height: 7px; margin: 5px 0 auto; border-radius: 50%; background: var(--hot); }
+.gh-mw [data-off] > span { background: repeating-linear-gradient(135deg, var(--faint) 0 5px, color-mix(in srgb, var(--on) 9%, var(--tone)) 5px 11px); }
+.gh-mw u { display: grid; flex: none; order: 8; gap: 3px; padding: 5px 5px 0; text-decoration: none; }
+.gh-mw s { height: 4px; border-radius: 2px; background: var(--subject, var(--half)); }
+.gh-mw small b { display: none; }
+@container (min-width: 58px) {
+  .gh-mw i { flex: none; min-height: 24px; max-height: 44px; margin: 0 4px 2px; padding: 4px 6px; border-radius: 6px; }
+  .gh-mw i:first-child { margin-bottom: 4px; }
+  .gh-mw i em { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 12px; font-weight: 600; line-height: 1.3; overflow: hidden; overflow-wrap: anywhere; }
+  .gh-mw span > b { display: block; order: 9; margin-bottom: auto; padding: 6px 7px 0; font-size: 12px; font-weight: 650; line-height: 1.25; }
+  .gh-mw [data-feast] > span::before { display: none; }
+  .gh-mw small b { display: inline; margin-left: 4px; font-weight: 650; }
+  .gh-mw u { padding: 7px 7px 0; }
+}
 .gw .gh .gh-mw small { color: inherit; font-size: 12px; line-height: 1.2; text-align: center; }
 .gh-mw [data-now] small { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 /* Mediana: el dato y su detalle. */
@@ -71,13 +88,18 @@
 .gh-side { display: flex; flex: none; flex-direction: column; gap: 8px; min-height: 0; }
 .gh-side > .gh-pic { display: none; }
 .gh-detail { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--half) transparent; }
+/* Si la tarjeta es más alta que la lista, sus renglones se reparten el alto. */
+.gh-split > .gh-detail { display: flex; flex-direction: column; }
+.gh-split > .gh-detail > * { flex: none; }
+:is(.gh-split > .gh-detail, .gh-solid) > ul { display: flex; flex: 1 0 auto; flex-direction: column; }
+:is(.gh-split > .gh-detail, .gh-solid) > ul > li { flex: 1 0 auto; align-content: center; }
 .gw .gh .gh-card .gh-tile .gh-chip { justify-self: start; padding: 3px 7px; border-radius: 6px; background: var(--chip, var(--on)); color: var(--tone); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .gh-solid { gap: 14px; padding: 20px 22px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--half) transparent; }
 .gh .gw-desk[data-editing] :is(.gh-detail, .gh-solid) { overflow: hidden; }
 .gh-tile .gh-link { text-decoration: underline; text-decoration-color: var(--half); text-underline-offset: 4px; }
 @container wd (min-width: 430px) {
   .gh-tile.gh-split { display: grid; grid-template: minmax(0, 1fr) / minmax(150px, 34%) minmax(0, 1fr); gap: 0 22px; padding: 20px 22px; }
-  .gh-split > .gh-side > .gh-pic { display: flex; max-height: 150px; margin-top: 6px; }
+  .gh-split > .gh-side > .gh-pic { display: flex; margin-top: 6px; }
   .gw .gh .gh-card .gh-side > .gh-foot { margin-top: auto; white-space: normal; }
   .gh-split > .gh-side > .gh-pic:last-child { margin-top: auto; }
   .gh-split .gh-fig { flex-wrap: wrap; gap: 2px 8px; }
@@ -91,6 +113,7 @@
   .gh-tile > .gh-foot { grid-row: 3; align-self: end; }
   .gh-tile > .gh-pic { grid-column: 2; grid-row: 1 / -1; }
 }
+.gh-rows li[data-quiet] b { font-weight: 500; }
 @container wd (max-height: 130px) { .gh-tile { padding: 12px 16px; gap: 4px 16px; } .gh-tile > .gh-foot { display: none; } .gh-fig .gh-big { font-size: 34px; } .gh-word { font-size: 19px; } }
 
 /* En computadora: escritorio libre. En el teléfono: en orden, los chicos de dos en dos. */
@@ -109,6 +132,8 @@
 .gh-fixed > .gw-phone-widget { min-width: 0; border-radius: 14px; }
 .gh-fixed > .gw-phone-widget[data-wide] { grid-column: span 2; }
 .gh-fixed .gh-card { container: wd / inline-size; }
+/* Los grandes miden lo que traen; al dibujo hay que darle su alto. */
+.gh-fixed .gh-card:not([data-form=s]) .gh-tile > .gh-pic { flex: none; height: 104px; }
 /* Los chicos miden siempre lo mismo, digan lo que digan. */
 .gh-fixed .gh-card[data-form=s] { height: 190px; container: wd / size; }
 

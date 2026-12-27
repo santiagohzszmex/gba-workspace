@@ -290,3 +290,17 @@ fáciles de registrar, que el inicio se personalice también en el teléfono y q
 - Si el teléfono no abre la impresión (dentro de WhatsApp o Instagram), se explica que hay que abrir Grana en Safari o Chrome.
 
 Prueba nueva: `tests/personal-document.test.mjs`. Falta: un iPhone y un Android reales, también con la app instalada.
+
+## Días festivos, vacaciones y cuadros con dibujo en todos los tamaños (26 de diciembre de 2026, sólo demo local)
+
+- **Cuadros:** cada widget de los tres espacios enseña un dibujo en cualquier tamaño, también vacío: tu semana en miniatura, barras por materia, casillas de la semana, una hoja en blanco. En el
+  teléfono los grandes ya no se quedan sólo con texto y los chicos muestran los nombres completos. Revisado con fotos en 9 tamaños (Mi espacio) y 7 (artista y estudio), con y sin datos.
+- **Preguntas según la actividad** (`activityWords.mjs`): «Hoy tocaba futbol. ¿Jugaste?», gimnasio «¿Entrenaste?», leer «¿Leíste?». Si no reconoce el nombre: «¿Fuiste?». Al escribir un deporte en «Nueva área»
+  se marca «Actividad» sola, hasta que elijas otra cosa. Inglés o lectura no se marcan solos: pueden ser materias.
+- **Festivos de México** (`freeDays.mjs`, se calculan, no se guardan): los de ley y los que mucha gente celebra. Salen en Calendario y en «Lo que viene». **No se supone que descansas:** tu horario
+  sigue ahí y ese día se pregunta «Hoy es Navidad. ¿Tienes clases?». La respuesta vale para ese día y se queda en el aparato.
+- **Vacaciones** (`Vacations.jsx`): se preguntan en la bienvenida a quien estudia o trabaja, en el inicio (con «Todavía no sé» vuelve a preguntar en 90 días) y se cambian en Calendario. De la escuela, del trabajo o de todo:
+  sólo descansa eso. «Próxima clase» se salta esos días.
+- **Migración `20261227010000_workspace_personal_breaks` SIN aplicar.** Agrega la columna `breaks` a las preferencias (null, o hasta 24 periodos de máximo 180 días), con las reglas de acceso que ya tenían. Sin ella la web abre
+  igual y no ofrece vacaciones; lo demás funciona. Como se guarda un dato nuevo, hay que avisar al chat de GBA para el aviso de privacidad.
+- Pruebas: `free-days.test.mjs` (39), migración en PGlite (20). Sin verificar: cuenta real y teléfono real.

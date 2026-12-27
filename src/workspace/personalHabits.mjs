@@ -1,6 +1,6 @@
 // Mi espacio · Lo que haces cada semana: gimnasio, correr, leer… Con días y hora fijos, o «3 veces por semana».
 // Sólo reglas, sin interfaz. Una marca es { area_id, day, state }: `done` si lo hiciste, `skipped` si ese día no.
-import { kindOf, weekday } from './personalModel.mjs';
+import { kindOf, resting, weekday } from './personalModel.mjs';
 
 // Sugerencias para empezar, por tipo de área (las materias tienen las suyas en COMMON_SUBJECTS).
 export const COMMON_AREAS = {
@@ -16,7 +16,7 @@ export const markOf = (checkins, area, day) => (checkins || []).find(mark => mar
 // La semana (lunes a domingo) de cada actividad.
 export function habitWeek(area, checkins, today) {
   const monday = today - weekday(today) + 1, on = planned(area);
-  const days = Array.from({ length: 7 }, (_, i) => ({ day: monday + i, state: markOf(checkins, area, monday + i), planned: on.includes(i + 1), today: monday + i === today, future: monday + i > today }));
+  const days = Array.from({ length: 7 }, (_, i) => ({ day: monday + i, state: markOf(checkins, area, monday + i), planned: on.includes(i + 1) && !resting(area, monday + i), today: monday + i === today, future: monday + i > today }));
   return { area, goal: weeklyGoal(area), done: days.filter(row => row.state === 'done').length, days };
 }
 export const habitsView = (areas, checkins, today) => checkins ? (areas || []).filter(weeklyGoal).map(area => habitWeek(area, checkins, today)) : [];

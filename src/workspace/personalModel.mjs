@@ -140,10 +140,12 @@ export function scheduleText(schedule = []) {
   return [...byTime].map(([time, days]) => `${list(days)} · ${time.replace(/^0/, '').replace(/–0/, '–')}`).join(' / ');
 }
 
+// `off`: los días en los que esa área está de vacaciones (ver freeDays.mjs).
+export const resting = (subject, day) => Boolean(subject?.off) && subject.off.some(item => item.from <= day && day <= item.to);
 // Clases de un día, en orden de hora.
 export function classesOn(subjects, day) {
   const wd = weekday(day);
-  return (subjects || []).flatMap(subject => (subject.schedule || []).filter(slot => slot.day === wd).map(slot => ({ subject, start: slot.start, end: slot.end })))
+  return (subjects || []).flatMap(subject => resting(subject, day) ? [] : (subject.schedule || []).filter(slot => slot.day === wd).map(slot => ({ subject, start: slot.start, end: slot.end })))
     .sort((a, b) => minutes(a.start) - minutes(b.start) || a.subject.name.localeCompare(b.subject.name, 'es'));
 }
 
@@ -152,7 +154,7 @@ export function classesOn(subjects, day) {
 export function nextClassDay(subject, today) {
   const days = new Set(subject?.days || (subject?.schedule || []).map(slot => slot.day));
   if (!days.size) return null;
-  for (let offset = 1; offset <= 7; offset++) if (days.has(weekday(today + offset))) return today + offset;
+  for (let offset = 1; offset <= (subject.off ? 200 : 7); offset++) if (days.has(weekday(today + offset)) && !resting(subject, today + offset)) return today + offset;
   return null;
 }
 

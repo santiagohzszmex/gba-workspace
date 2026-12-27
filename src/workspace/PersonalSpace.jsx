@@ -12,11 +12,12 @@ import NoteSheet, { NoteButton, autoTitle } from './NoteSheet.jsx';
 import DaySetup from './DaySetup.jsx';
 import { schoolBlock, whereNow } from './daySetup.mjs';
 import { daySlots, needsDetail, weekAhead } from './personalDay.mjs';
+import { comingBreaks, feastOn, validBreaks, withBreaks } from './freeDays.mjs';
 import { lightPhoto } from './mediaUpload.js';
 import { useWideDesk } from './DeskBoard.jsx';
 import { MentisStart, Tile } from './HomeKit.jsx';
 import { phoneFromHome } from './phoneHome.mjs';
-import { PHONE_WIDGETS, SUBJECT_COLORS, PERSONAL_SECTIONS, currentClass, hasGrades, homeCounts, isOriginalHome, normalizeHome, widgetsAvailable, dateFromDay, dayFromDate, gradeText, groupTasks, mexicoMinutes, nextClassDay, personalSummary, searchPersonal, subjectByName, subjectsOf, withDay, normalize } from './personalModel.mjs';
+import { PHONE_WIDGETS, SUBJECT_COLORS, PERSONAL_SECTIONS, classesOn, currentClass, hasGrades, homeCounts, isOriginalHome, normalizeHome, widgetsAvailable, dateFromDay, dayFromDate, gradeText, groupTasks, mexicoMinutes, nextClassDay, personalSummary, searchPersonal, subjectByName, subjectsOf, withDay, normalize, weekday } from './personalModel.mjs';
 import { HabitsCard } from './PersonalHabits.jsx';
 import { habitWeek, weeklyGoal, withMark } from './personalHabits.mjs';
 import { SubjectsSection, subjectStyle } from './PersonalSubjects.jsx';
@@ -140,6 +141,8 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
   const [composing, setComposing] = useState(null), unsent = useRef('');
   // Tu horario de la escuela y el nombre con el que empieza una actividad que se repite.
   const [schoolHours, setSchoolHours] = useState(null), [areaName, setAreaName] = useState('');
+  // Tus vacaciones (null: la cuenta todavía no puede guardarlas y no se ofrecen) y si el calendario abre preguntándolas.
+  const [breaks, setBreaks] = useState(null), [askBreaks, setAskBreaks] = useState(false);
   const [answering, setAnswering] = useState(false);
   const [justNoted, setJustNoted] = useState('');
   // La hoja para anotar: qué tarea, si se acaba de crear y si hay que preguntar de qué clase es.
@@ -156,6 +159,19 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
     setAnswers(next);
     try { globalThis.localStorage?.setItem(answersKey, JSON.stringify(next)); } catch { /* sin almacenamiento */ }
   }
+  // En un día festivo dijiste si haces lo de siempre. También vale sólo por hoy y en este dispositivo.
+  const feastKey = `gw-ps-festivo:${name || 'cuenta'}`;
+  const [feastSaid, setFeastSaid] = useState(() => { try { return JSON.parse(globalThis.localStorage?.getItem(feastKey) || 'null') || {}; } catch { return {}; } });
+  const feastAnswer = feastSaid.day === today ? feastSaid.usual : undefined;
+  function answerFeast(usual) {
+    const next = { day: today, usual };
+    setFeastSaid(next); if (usual === false) setNotice(tr('Va, hoy descansas.'));
+    try { globalThis.localStorage?.setItem(feastKey, JSON.stringify(next)); } catch { /* sin almacenamiento */ }
+  }
+  // Preguntar por las vacaciones a quien ya tiene su semana. Si dice que después, se vuelve a ofrecer en tres meses.
+  const laterKey = `gw-ps-vacaciones:${name || 'cuenta'}`;
+  const [breaksLater, setBreaksLater] = useState(() => { try { return Number(globalThis.localStorage?.getItem(laterKey)) || 0; } catch { return 0; } });
+  function laterBreaks() { setBreaksLater(today + 90); try { globalThis.localStorage?.setItem(laterKey, String(today + 90)); } catch { /* sin almacenamiento */ } }
   // Inicio personalizable: qué widgets, en qué orden y de qué tamaño. Se guarda en la cuenta, así se ve igual en
   // todos tus dispositivos. Los guardados van en fila para que el último cambio sea el que queda.
   const [home, setHome] = useState(() => normalizeHome(null));
@@ -178,7 +194,7 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
   }
 
   const load = useCallback(async () => {
-    try { const data = await api.load(); setTasks(data.tasks.map(withDay)); setDocuments(data.documents); setRegistered(data.subjects || []); setCheckins(data.checkins ? data.checkins.map(mark => ({ ...mark, day: dayFromDate(mark.day) })) : null); setHome(normalizeHome(data.home)); setPhone(phoneFromHome(data.home, PHONE_WIDGETS)); setPalette(data.palette || []); setSchoolHours(data.school || null); setState('ready'); api.photos?.().then(setPhotos).catch(() => {}); }
+    try { const data = await api.load(); setTasks(data.tasks.map(withDay)); setDocuments(data.documents); setRegistered(data.subjects || []); setCheckins(data.checkins ? data.checkins.map(mark => ({ ...mark, day: dayFromDate(mark.day) })) : null); setHome(normalizeHome(data.home)); setPhone(phoneFromHome(data.home, PHONE_WIDGETS)); setPalette(data.palette || []); setSchoolHours(data.school || null); setBreaks(data.breaks || null); setState('ready'); api.photos?.().then(setPhotos).catch(() => {}); }
     catch (error) { setNotice(error.message); setState('error'); }
   }, [api]);
   useEffect(() => { void load(); }, [load]);
@@ -209,14 +225,18 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
   const sections = Object.entries(PERSONAL_SECTIONS), classes = school && registered.every(hasGrades);
   // Dónde estás ahora: en clase, en el gimnasio, en el trabajo o en la escuela.
   const block = useMemo(() => schoolBlock(schoolHours, registered, tr('Escuela'), tr('la escuela')), [schoolHours, registered]);
-  const where = useMemo(() => whereNow({ areas: registered, school: schoolHours, today, minute }), [registered, schoolHours, today, minute]);
+  // Lo mismo, sin los días en los que descansas: con esto se arma tu día, tu semana y «próxima clase».
+  const pauses = useMemo(() => feastAnswer === false ? [...(breaks || []), { from: dateFromDay(today), to: dateFromDay(today), of: 'all' }] : breaks || [], [breaks, feastAnswer, today]);
+  const areas = useMemo(() => withBreaks(registered, pauses), [registered, pauses]);
+  const week7 = useMemo(() => block ? [...areas, ...withBreaks([block], pauses)] : areas, [areas, block, pauses]);
+  const where = useMemo(() => whereNow({ areas, school: schoolHours, today, minute, resting: Boolean(block) && classesOn(withBreaks([{ ...block, schedule: [{ day: weekday(today), start: '00:00', end: '23:59' }] }], pauses), today).length === 0 }), [areas, schoolHours, block, pauses, today, minute]);
   const summary = useMemo(() => personalSummary(tasks, documents, today), [tasks, documents, today]);
   // Un docente deja tareas, no se las dejan: a esa cuenta no se le pregunta.
-  const day = useMemo(() => ({ tasks, photos, classes, slots: daySlots({ subjects: block ? [...registered, block] : registered, tasks, today, minute, no: noHomework, ask: profile !== 'teacher', checkins }),
+  const day = useMemo(() => ({ tasks, photos, classes, areas: week7, breaks: breaks || [], today, slots: daySlots({ subjects: week7, tasks, today, minute, no: noHomework, ask: profile !== 'teacher', checkins }),
     school: task => { const area = subjectByName(registered, task.subject); return area ? hasGrades(area) : school; },
-    week: area => { const { done, goal } = habitWeek(area, checkins, today); return { done, goal }; } }), [tasks, photos, registered, block, checkins, today, minute, noHomework.join(), profile]);
+    week: area => { const { done, goal } = habitWeek(area, checkins, today); return { done, goal }; } }), [tasks, photos, registered, week7, breaks, checkins, today, minute, noHomework.join(), profile]);
   const habits = Boolean(checkins) && registered.some(weeklyGoal);
-  const week = useMemo(() => weekAhead({ tasks, today, slots: day.slots }), [tasks, today, day]);
+  const week = useMemo(() => weekAhead({ tasks, today, slots: day.slots, areas: week7, breaks: breaks || [] }), [tasks, today, day]);
   const results = useMemo(() => searchPersonal(query, tasks, documents), [query, tasks, documents]);
   const bySubject = list => subject ? list.filter(item => normalize(item.subject) === normalize(subject)) : list;
   const task = tasks.find(item => item.id === openTask);
@@ -246,7 +266,7 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
   // La respuesta «Sí, dejaron»: primero se guarda (de esa materia, para la próxima clase) y luego, si da tiempo, se completa.
   async function note(area) {
     if (busy) return;
-    const next = area ? nextClassDay(area, today) : null;
+    const next = area ? nextClassDay(areas.find(item => item.id === area.id) || area, today) : null;
     const row = await act(() => api.createTask({ title: autoTitle(area?.name || ''), subject: area?.name || '', due_on: dateFromDay(next ?? today + 1) }));
     if (!row) return;
     setTasks(list => [withDay(row), ...list]); setFreshId(row.id); setNoting({ id: row.id, fresh: true });
@@ -295,19 +315,21 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
     return true;
   }
   async function deleteSubject(item) { const ok = await act(async () => { await api.deleteSubject(item); return true; }); if (ok) { setRegistered(list => list.filter(other => other.id !== item.id)); setNotice(`Eliminaste ${item.name}. Sus tareas se quedan.`); } return Boolean(ok); }
-  async function saveSetup({ school: hours, areas: rows }) {
+  async function saveSetup({ school: hours, areas: rows, breaks: off = [] }) {
     window.scrollTo({ top: 0 });
     const created = [];
     setBusy(true);
     if (!rows.length) skipSetup();
     // Si la cuenta todavía no puede guardar el horario de la escuela, lo demás se guarda igual.
     if (hours) { try { setSchoolHours(await api.saveSchool(hours)); } catch { /* falta la migración */ } }
+    if (off.length) { try { setBreaks(await api.saveBreaks(off)); } catch { /* se pueden poner después en Calendario */ } }
     try { for (const values of rows) created.push(await api.createSubject(values)); }
     catch (error) { setNotice(error.message); }
     finally { setBusy(false); }
     if (created.length) { setRegistered(list => sortSubjects([...list, ...created])); setNotice(created.length === rows.length ? tr('Listo. Ya está todo en «Áreas».') : tr('Guardamos una parte; revisa «Áreas».')); }
   }
   async function saveSchool(hours) { const ok = await act(async () => { setSchoolHours(await api.saveSchool(hours)); return true; }); if (ok) setNotice(tr('Cambios guardados.')); return Boolean(ok); }
+  async function saveBreaks(next) { const ok = await act(async () => { setBreaks(await api.saveBreaks(validBreaks(next))); return true; }); if (ok) { setAskBreaks(false); setNotice(tr('Vacaciones guardadas.')); } return Boolean(ok); }
   function skipSetup() { setSetupSkipped(true); try { globalThis.localStorage?.setItem(setupKey, '1'); } catch { /* sin almacenamiento */ } }
   function tasksOf(name) { setQuery(''); setOpenDoc(''); setOpenTask(''); setSection('tasks'); setSubject(name); }
   async function toggle(item, quiet = false) {
@@ -327,7 +349,7 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
   function newDraft(values = {}) { const key = `draft:${++drafts.current}`; setDraft({ ...values, key }); openDocument(key); }
   function openDocument(id) { setQuery(''); setOpenTask(''); setSection('documents'); setOpenDoc(id); }
   function documentFor(item) { if (item.document_id && documents.some(doc => doc.id === item.document_id)) openDocument(item.document_id); else void newDocument(item); }
-  function go(next) { setPendingLaunch(null); setQuery(''); setOpenDoc(''); setOpenTask(''); setSubject(''); setEditingSubject(null); setSection(next); }
+  function go(next) { setPendingLaunch(null); setQuery(''); setOpenDoc(''); setOpenTask(''); setSubject(''); setEditingSubject(null); setAskBreaks(false); setSection(next); }
   function showTask(item) { setQuery(''); setOpenDoc(''); setSection('tasks'); setOpenTask(item.id); }
 
   if (state === 'loading') return <main className="gw-personal-space"><p className="gw-edu-empty" role="status">{tr("Abriendo tu espacio…")}</p></main>;
@@ -338,6 +360,9 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
   const minuteOf = value => ({ day: calendarDay(new Date(value)), minute: mexicoMinutes(new Date(value)) });
   // Las preguntas de tu semana: ocupan la pantalla en un espacio vacío; si ya tienes algo, sólo se ofrecen.
   const canAsk = profile !== 'freelance' && !registered.length && !schoolHours && !setupSkipped, asking = section === 'home' && !query && canAsk && (starting || answering);
+  // De qué descansas: de la escuela, del trabajo o de los dos.
+  const restKinds = [school && 'school', registered.some(area => area.kind === 'trabajo') && 'work'].filter(Boolean);
+  const offerBreaks = !canAsk && !starting && breaks && !comingBreaks(breaks, today).length && restKinds.length > 0 && today >= breaksLater && !(feastOn(today) && feastAnswer === undefined);
   return <>
     <SectionBar label={tr("Secciones de tu espacio personal")} sections={sections.map(([id, label]) => [id, tr(label)])} current={query ? '' : section} onSelect={go} onSettings={settings ? () => setSettingsOpen(true) : undefined}>
       <label className="gw-ps-search"><Search size={16} aria-hidden="true" /><span className="gw-sr-only">{tr("Buscar en tu espacio")}</span>
@@ -366,7 +391,7 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
     </section>
 
     : section === 'documents' ? <DocumentsDesk api={api} all={documents} documents={bySubject(documents)} tasks={tasks} subjects={subjects} registered={registered} today={today} minuteOf={minuteOf} notify={setNotice}
-      current={openDoc} draft={draft} lesson={currentClass(registered, today, minute)} filter={subject} onFilter={value => { setSubject(value); setOpenDoc(''); }} onOpen={openDocument} onNew={newDraft} onTask={showTask}
+      current={openDoc} draft={draft} lesson={currentClass(areas, today, minute)} filter={subject} onFilter={value => { setSubject(value); setOpenDoc(''); }} onOpen={openDocument} onNew={newDraft} onTask={showTask}
       onCreated={(row, key) => { setDocuments(list => [row, ...list]); setOpenDoc(value => !value || value === key ? row.id : value); }}
       onSaved={row => setDocuments(list => [{ ...list.find(d => d.id === row.id), ...row }, ...list.filter(d => d.id !== row.id)])}
       onMissing={id => { setDocuments(list => list.filter(d => d.id !== id)); setOpenDoc(''); }}
@@ -378,23 +403,25 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
         <p>{section === 'tasks' ? tr("Toca el círculo para marcar una tarea como lista.") : tr("Todo lo que hay en tu semana: escuela, trabajo, deporte y lo tuyo.")}</p></div>
         {section === 'subjects' && <button type="button" className="gw-edu-primary" disabled={busy} onClick={() => { setAreaName(''); setEditingSubject('new'); }}><Plus size={17} aria-hidden="true" />{tr("Nueva área")}</button>}</div>}
 
-      {asking && <DaySetup profile={profile} name={name.split(' ')[0]} draftKey={`gw-ps-armar:${name || 'cuenta'}`} habits={Boolean(checkins)} busy={busy} onSave={saveSetup} onSkip={skipSetup} />}
+      {asking && <DaySetup profile={profile} name={name.split(' ')[0]} draftKey={`gw-ps-armar:${name || 'cuenta'}`} habits={Boolean(checkins)} rests={Boolean(breaks)} busy={busy} onSave={saveSetup} onSkip={skipSetup} />}
       {section === 'home' && !asking && <div className="gh">
-        <DayOpen day={day} today={today} minute={minute} name={name.split(' ')[0]} school={school && profile !== 'teacher'} busy={busy} hello={starting} undoTask={tasks.find(item => item.id === undoTask && item.done_at)} onAnswer={answer} onTask={openFromHome} onToggle={toggleFromHome} />
+        <DayOpen day={day} today={today} minute={minute} name={name.split(' ')[0]} school={school && profile !== 'teacher'} busy={busy} hello={starting} undoTask={tasks.find(item => item.id === undoTask && item.done_at)} onAnswer={answer} onTask={openFromHome} onToggle={toggleFromHome} feastAsk={feastAnswer === undefined ? feastOn(today) : null} feastRest={feastAnswer === false} onFeast={answerFeast} />
+        {offerBreaks && <div className="gd-offer" data-rest><b>{tr('¿Cuándo son tus próximas vacaciones?')}</b><span>{tr('Esos días tu horario descansa y no te preguntamos por él.')}</span>
+          <p><button type="button" onClick={() => { go('calendar'); setAskBreaks(true); }}>{tr('Poner mis vacaciones')}</button><button type="button" data-later onClick={laterBreaks}>{tr('Todavía no sé')}</button></p></div>}
         {canAsk && <button type="button" className="gd-offer" onClick={() => setAnswering(true)}><b>{tr('Cuéntanos cómo es tu semana')}</b><span>{tr('Con unas preguntas armamos tu horario y {name} sabrá dónde estás.', { name: BRAND.name })}</span></button>}
         {starting && <MentisStart />}
         {starting ? <FirstSteps profile={profile} artist={artist} onTask={() => noteRef.current()} onDocument={() => newDraft({ focus: true })} onCalendar={() => go('calendar')} />
           : <PersonalHome layout={home} available={widgetsAvailable(registered, habits)} onChange={saveHome} onReset={() => saveHome(normalizeHome(null), true)} phone={phone} onPhone={savePhone} render={{
             classes: form => <DayCard form={form} tint={look?.tints.classes} day={day} minute={minute} busy={busy} onAnswer={answer} onReopen={area => hasGrades(area) ? answerNo(area.id, false) : mark(area, today, null, true)} onTask={openFromHome} onOpen={() => go('subjects')} />,
             upcoming: form => <WeekCard form={form} tint={look?.tints.upcoming} week={week} today={today} registered={registered} photos={photos} freshId={freshId} onTask={openFromHome} onTasks={() => go('tasks')} onCalendar={() => go('calendar')} />,
-            habits: form => <HabitsCard form={form} tint={look?.tints.habits} areas={registered} checkins={checkins} today={today} busy={busy} onMark={mark} onOpen={() => go('subjects')} />,
+            habits: form => <HabitsCard form={form} tint={look?.tints.habits} areas={areas} checkins={checkins} today={today} busy={busy} onMark={mark} onOpen={() => go('subjects')} />,
             grades: form => <GradesCard form={form} tint={look?.tints.grades} registered={registered} tasks={tasks} today={today} onOpen={() => go('subjects')} />,
             docs: form => <WritingCard form={form} tint={look?.tints.docs} api={api} document={summary.recent[0]} tasks={tasks} today={today} minuteOf={minuteOf} onOpen={openDocument} onNew={() => newDraft({ focus: true })} />,
-            counts: form => <CountsCard counts={homeCounts(tasks, today)} form={form} tint={look?.tints.counts} onOpen={() => go('tasks')} />
+            counts: () => <CountsCard counts={homeCounts(tasks, today)} tint={look?.tints.counts} onOpen={() => go('tasks')} />
           }} />}
         {!hasTeam && onTeam && <p className="gw-ps-team-hint">{tr("¿Trabajas con un equipo o en un proyecto compartido?")} <button type="button" className="gh-link" onClick={onTeam}>{tr("Cómo unirte")}</button></p>}
       </div>}
-      {noted && <NoteSheet key={noted.id} task={noted} fresh={noting.fresh} registered={registered} school={block} today={today} photo={photos[noted.id]} onPhoto={api.addPhoto ? addPhoto : undefined} onSave={(item, changes) => saveTask(item, changes, true)}
+      {noted && <NoteSheet key={noted.id} task={noted} fresh={noting.fresh} registered={areas} school={block} today={today} photo={photos[noted.id]} onPhoto={api.addPhoto ? addPhoto : undefined} onSave={(item, changes) => saveTask(item, changes, true)}
         onDone={toggleFromHome} onRemove={item => { const area = subjectByName(registered, item.subject); void removeTask(item); if (area) answerNo(area.id, false); }} onMore={item => { setNoting(null); showTask(item); }} onClose={() => setNoting(null)} />}
 
       {section === 'tasks' && <div className="gw-ps-tasks-layout" data-detail={task ? 'true' : undefined}>
@@ -413,22 +440,22 @@ export default function PersonalSpace({ api, name, previewMode = false, hasTeam 
       {section === 'subjects' && <SubjectsSection school={school} schoolHours={schoolHours} onSchool={saveSchool} startName={areaName} onAsk={setupSkipped && !registered.length ? () => { setSetupSkipped(false); try { globalThis.localStorage?.removeItem(setupKey); } catch { /* sin almacenamiento */ } setAnswering(true); go('home'); } : undefined} checkins={checkins} onMark={mark} subjects={registered} tasks={tasks} today={today} busy={busy} editing={editingSubject} onEdit={setEditingSubject}
         onCreate={createSubject} onUpdate={updateSubject} onDelete={deleteSubject} onTasks={tasksOf} />}
 
-      {section === 'calendar' && <PersonalCalendar tasks={tasks} registered={registered} today={today} busy={busy} onOpen={showTask} onToggle={toggle} onAdd={addTask} />}
+      {section === 'calendar' && <PersonalCalendar tasks={tasks} registered={areas} breaks={breaks} restKinds={restKinds} askBreaks={askBreaks} onBreaks={saveBreaks} today={today} busy={busy} onOpen={showTask} onToggle={toggle} onAdd={addTask} />}
     </>}
     {/* El botón de siempre, en todas las secciones. Se quita mientras contestas las preguntas y, en el celular, mientras escribes. */}
     {!asking && !(section === 'documents' && !wide && (openDoc || documents.length > 0)) && !(section === 'subjects' && editingSubject && !wide) && <NoteButton where={where} busy={busy} onClick={() => noteRef.current()} />}
-    {composing && <NoteSheet where={composing.where} start={composing.start} registered={registered} school={block} today={today} busy={busy} onPhoto={api.addPhoto ? addPhoto : undefined} onCreate={compose} onRepeat={repeat}
+    {composing && <NoteSheet where={composing.where} start={composing.start} registered={areas} school={block} today={today} busy={busy} onPhoto={api.addPhoto ? addPhoto : undefined} onCreate={compose} onRepeat={repeat}
       onDraft={text => { unsent.current = text; }} onClose={() => setComposing(null)} />}
     </main>
   </>;
 }
 
 // Widget «Pendientes»: números grandes, como en el centro de control.
-function CountsCard({ counts, form, tint, onOpen }) {
-  const total = counts.late + counts.today + counts.week + counts.someday, items = [['late', tr('Atrasadas')], ['today', tr('Para hoy')], ['week', tr('Esta semana')], ['someday', tr('Sin fecha')]];
-  const list = form !== 's' && <ul className="gh-rows gd-counts">{items.map(([key, label]) => <li key={key} data-k={key}><span>{label}</span><b>{counts[key]}</b></li>)}</ul>;
-  return <Tile {...(tint || { tone: SUBJECT_COLORS.carmin.ink })} title={tr('Pendientes')} list={list} big={total} onOpen={onOpen} foot={counts.late ? tr('{n} de antes', { n: counts.late }) : tr('Ninguna atrasada')}>
-    {total > 0 && <div className="gd-share" aria-hidden="true">{items.map(([key]) => counts[key] > 0 && <i key={key} data-k={key} style={{ flexGrow: counts[key] }} />)}</div>}</Tile>;
+function CountsCard({ counts, tint, onOpen }) {
+  const total = counts.late + counts.today + counts.week + counts.someday, items = [['late', tr('Antes')], ['today', tr('Hoy')], ['week', tr('Semana')], ['someday', tr('Sin día')]], most = Math.max(1, ...items.map(([key]) => counts[key]));
+  return <Tile {...(tint || { tone: SUBJECT_COLORS.carmin.ink })} title={tr('Pendientes')} {...(total ? { big: total } : { text: tr('Nada pendiente') })} say={total > 0 && tr('por hacer')} onOpen={onOpen}>
+    {/* Cuántas hay de cada una: la barra crece con la que más tiene. */}
+    <div className="gd-four" aria-hidden="true">{items.map(([key, short]) => <div key={key} data-k={key} data-none={counts[key] ? undefined : ''}><span><i style={{ '--part': `${counts[key] / most * 100}%` }} /></span><b>{counts[key]}</b><small>{short}</small></div>)}</div></Tile>;
 }
 
 function DocList({ docs, onOpen }) {

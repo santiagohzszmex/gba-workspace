@@ -47,7 +47,7 @@
 .gs-time { margin-top: auto; }
 
 /* En chico: las mismas gráficas, en miniatura. La gente que no cabe pasa a otra columna y no se ve a medias. */
-.gs-lines { display: grid; grid-auto-rows: minmax(0, 11px); align-content: end; gap: min(5px, 6%); height: 100%; }
+.gs-lines { display: grid; grid-auto-rows: minmax(0, 72px); align-content: end; gap: min(6px, 4%); height: 100%; min-width: 0; }
 .gs-lines i { position: relative; border-radius: 5px; background: var(--faint); overflow: hidden; }
 .gs-lines i::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--n); border-radius: 5px; background: var(--half); }
 .gs-lines i[data-k=mine]::before { background: var(--on); }
@@ -58,7 +58,7 @@
 .gs-mini i { flex: 0 1 22px; height: 14px; border-radius: 4px; background: var(--half); }
 .gs-mini i[data-k=review] { background: var(--on); }
 .gs-mini i[data-k=late] { background: var(--hot); }
-.gh-tile .gs-cal { height: 100%; max-height: 180px; }
+.gh-tile .gs-cal { height: 100%; min-width: 0; }
 .gh-tile .gs-cal i { height: 46%; background: var(--faint); }
 .gh-tile .gs-cal i[data-k=today] { height: 66%; background: var(--half); }
 .gh-tile .gs-cal i[data-k=goal] { height: 100%; background: var(--on); }
@@ -73,6 +73,9 @@
 .gh-tile .gs-load i[data-k=review] { background: var(--on); }
 .gh-tile .gs-load i[data-k=late] { background: var(--hot); }
 .gs-when-out { display: flex; flex-direction: column; gap: 6px; min-height: 100%; }
+.gh-detail > .gs-when-out .gs-time { display: flex; flex: 1; flex-direction: column; }
+.gh-detail > .gs-when-out .gs-cal { flex: 1; min-height: 64px; }
+.gh-fixed .gh-detail > .gs-when-out .gs-cal { flex: none; height: 96px; }
 .gs-when-out .gs-time { padding-top: 14px; }
 .gs-when-out .gs-cal { height: 64px; }
 

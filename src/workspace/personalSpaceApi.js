@@ -3,6 +3,7 @@
 import { EMPTY_DOCUMENT } from './documentModel';
 import { validColors } from './personalLook.mjs';
 import { validSchool } from './daySetup.mjs';
+import { validBreaks } from './freeDays.mjs';
 import { DEFAULT_HOME, PHONE_WIDGETS } from './personalModel.mjs';
 import { isPhoneItem, phoneFromHome, phoneToHome } from './phoneHome.mjs';
 import { accountFileUrl, uploadAccountFile } from './mediaUpload.js';
@@ -63,10 +64,13 @@ export function personalSpaceApi(client, space = 'personal', storage = globalThi
   }
   const writeHome = async home => (await run(client.from('workspace_personal_preferences').upsert({ home: home ?? null, space_kind: space }, { onConflict: 'owner_id,space_kind' }).select('home').single()))?.home ?? null;
   // La columna de los colores necesita la migración 20261223200000. Si la base todavía no la tiene, el espacio abre igual.
+  // Sin la columna de las vacaciones (`breaks: null`), la app no las ofrece.
+  let canRest = true;
   const preferencesRow = async () => {
     const read = fields => inSpace(client.from('workspace_personal_preferences').select(fields)).maybeSingle();
-    // El horario de la escuela llega con la 20261225160000.
-    let full = await read('home,palette,school');
+    // Las vacaciones llegan con la 20261227010000 y el horario de la escuela, con la 20261225160000.
+    let full = await read('home,palette,school,breaks');
+    if (full.error && /breaks/i.test(full.error.message || '')) { canRest = false; full = await read('home,palette,school'); }
     if (full.error && /school/i.test(full.error.message || '')) full = await read('home,palette');
     return full.error && /palette/i.test(full.error.message || '') ? run(read('home')) : run(full);
   };
@@ -89,6 +93,10 @@ export function personalSpaceApi(client, space = 'personal', storage = globalThi
     async saveSchool(school) {
       return validSchool((await run(client.from('workspace_personal_preferences').upsert({ school: validSchool(school), space_kind: space }, { onConflict: 'owner_id,space_kind' }).select('school').single()))?.school);
     },
+    // Tus vacaciones ([] = no dijiste ninguna). No toca lo demás.
+    async saveBreaks(breaks) {
+      return validBreaks((await run(client.from('workspace_personal_preferences').upsert({ breaks: validBreaks(breaks), space_kind: space }, { onConflict: 'owner_id,space_kind' }).select('breaks').single()))?.breaks);
+    },
     async photos() {
       const { data, error } = await client.from('workspace_artist_files').select('id').eq('space_key', PHOTO_KEY);
       if (error) return {};
@@ -105,7 +113,7 @@ export function personalSpaceApi(client, space = 'personal', storage = globalThi
         space === 'personal' ? marks() : null
       ]);
       // home: el inicio con widgets de la cuenta (null = el original).
-      return { tasks: (tasks || []).map(numericGrade), documents: documents || [], subjects: subjects || [], checkins: subjectFields === SUBJECT_FIELDS ? null : checkins, home: placed(preferences?.home), palette: validColors(preferences?.palette), school: validSchool(preferences?.school) };
+      return { tasks: (tasks || []).map(numericGrade), documents: documents || [], subjects: subjects || [], checkins: subjectFields === SUBJECT_FIELDS ? null : checkins, home: placed(preferences?.home), palette: validColors(preferences?.palette), school: validSchool(preferences?.school), breaks: canRest ? validBreaks(preferences?.breaks) : null };
     },
     // Una fila por cuenta y espacio. La base pone el dueño.
     // El inicio de la computadora (desk) y el del teléfono (phone) van en la misma lista. Al cambiar uno, el otro se toma de
@@ -171,7 +179,8 @@ export function demoPersonalSpaceApi(storage, key, seed = () => ({ tasks: [], do
   return {
     async photos() { return { ...pictures }; },
     async addPhoto(task, file) { pictures[task.id] = URL.createObjectURL(file); return pictures[task.id]; },
-    async load() { state = read(); return { tasks: state.tasks.map(t => ({ ...t })), documents: state.documents.map(strip), subjects: state.subjects.map(s => ({ ...s })), checkins: state.checkins.map(row => ({ ...row })), home: Array.isArray(state.home) ? state.home.map(w => ({ ...w })) : null, palette: validColors(state.palette), school: validSchool(state.school) }; },
+    async load() { state = read(); return { tasks: state.tasks.map(t => ({ ...t })), documents: state.documents.map(strip), subjects: state.subjects.map(s => ({ ...s })), checkins: state.checkins.map(row => ({ ...row })), home: Array.isArray(state.home) ? state.home.map(w => ({ ...w })) : null, palette: validColors(state.palette), school: validSchool(state.school), breaks: validBreaks(state.breaks) }; },
+    async saveBreaks(breaks) { state = { ...state, breaks: validBreaks(breaks) }; save(); return state.breaks; },
     async saveSchool(school) { state = { ...state, school: validSchool(school) }; save(); return state.school; },
     async savePalette(palette) { state = { ...state, palette: validColors(palette) }; save(); return state.palette; },
     async saveHome(desk, phone = null) { state = { ...state, home: joinHome(desk, phone) }; save(); return state.home; },

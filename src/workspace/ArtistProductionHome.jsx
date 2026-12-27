@@ -70,7 +70,7 @@ export function RoadCard({ form, tint, project, road, today, guest = false, onOp
   if (form === 's') return <Tile {...tile}>
     <div className="ga-mini-road" aria-hidden="true">{columns.map(column => <span key={column.day}>{column.cells.map(cell => <i key={cell.day} data-on={cell.marks.length > 0 || undefined} data-gone={cell.gone || undefined} />)}</span>)}</div></Tile>;
   const near = picked == null ? [] : marks.filter(mark => mark.day >= picked && mark.day < picked + (byWeek ? 7 : 1));
-  const grid = <div className="ga-lamps" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))`, gridTemplateRows: `auto repeat(${Math.max(...columns.map(column => column.cells.length))}, 34px)` }}>
+  const grid = <div className="ga-lamps" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))`, gridTemplateRows: `auto repeat(${Math.max(...columns.map(column => column.cells.length))}, minmax(34px, 1fr))` }}>
     {columns.map((column, x) => <React.Fragment key={column.day}><span style={{ gridColumn: x + 1, gridRow: 1 }}>{column.label ? monthName(column.day, 'short').toLowerCase() : ''}</span>
       {column.cells.map((cell, y) => cell.marks.length
         ? <button type="button" key={cell.day} style={{ gridColumn: x + 1, gridRow: y + 2 }} data-goal={cell.goal || undefined} aria-pressed={picked === cell.day} aria-label={`${nearDay(cell.marks[0].day, today)}: ${cell.marks.map(label).join(', ')}`} onClick={() => setPicked(picked === cell.day ? null : cell.day)} />
@@ -112,13 +112,16 @@ function ListenCard({ form, tint, space, version, chosen, onComments, onSection 
         : <button type="button" className="gh-link gh-end" onClick={() => onSection('library')}>{tr('Ver versiones y comentarios')}</button>}</Shell>;
 }
 
+// Todavía sin nada: el lugar donde van a quedar las notas o los pendientes.
+const Blank = ({ dots = false }) => <div className="ga-blank" data-dots={dots ? '' : undefined} aria-hidden="true">{[72, 48, 60].map(width => <span key={width}><i style={{ width: `${width}%` }} /></span>)}</div>;
+
 function IdeasCard({ form, tint, space, project, busy, onOpenIdeas, onAssign, onCapture }) {
   const { count, quote, rest, loose } = homeIdeas(space, project.id);
   const said = (title, text, foot, open) => <Tile {...tint} title={title} foot={foot}><button type="button" className="ga-said" onClick={open}><span>{text}</span></button></Tile>;
   if (!count && loose) return form === 's' ? said(tr('Idea suelta'), ideaTitle(loose), null, () => onAssign(loose, project.id))
     : <Tint {...tint}><h2>{tr('Una idea suelta que podría ir aquí')}</h2><p className="ga-quote">{ideaTitle(loose)}</p><button type="button" className="gh-link gh-end" disabled={busy} onClick={() => onAssign(loose, project.id)}>{tr('Traerla a {name}', { name: project.title })}</button></Tint>;
-  if (!count && form === 's') return <Tile {...tint} title={tr('Ideas de esta obra')} text={tr('Anotar una idea')} onOpen={onCapture} />;
-  if (!count) return <Tint {...tint}><h2>{tr('Ideas de esta obra')}</h2><p className="gh-say">{tr('Lo que guardes con el botón «Idea» mientras estás en esta obra aparece aquí.')}</p><button type="button" className="gh-link gh-end" onClick={onCapture}><Plus size={15} aria-hidden="true" />{tr('Idea')}</button></Tint>;
+  if (!count && form === 's') return <Tile {...tint} title={tr('Ideas de esta obra')} text={tr('Anotar una idea')} onOpen={onCapture}><Blank /></Tile>;
+  if (!count) return <Tint {...tint}><h2>{tr('Ideas de esta obra')}</h2><p className="gh-say">{tr('Lo que guardes con el botón «Idea» mientras estás en esta obra aparece aquí.')}</p><Blank /><button type="button" className="gh-link gh-end" onClick={onCapture}><Plus size={15} aria-hidden="true" />{tr('Idea')}</button></Tint>;
   const first = quote || rest[0];
   if (form === 's') return said(tr('Una idea tuya'), ideaTitle(first), count === 1 ? tr('Tienes 1') : tr('Tienes {n}', { n: count }), () => onOpenIdeas(project.id));
   const others = quote ? rest : rest.slice(1);
@@ -136,7 +139,7 @@ function NextCard({ form, tint, space, tasks, today, busy, onToggle, onOpenTask,
   const tile = { ...tint, title: tr('Lo que sigue'), big: pending.length, say: pending.length === 1 ? tr('pendiente') : tr('pendientes'), onOpen: () => onSection('work') };
   if (form === 's') return <Tile {...tile}>
     {pending.length > 0 && <div className="ga-mini-list" aria-hidden="true">{pending.slice(0, 8).map(task => <span key={task.id}><i /><em>{task.title}</em></span>)}</div>}</Tile>;
-  if (!rows.length) return <Tint {...tint}><h2>{tr('Lo que sigue')}</h2><p className="gh-say">{tasks.length ? tr('Terminaste todos los pendientes de esta obra.') : tr('Anota lo que falta para terminar esta obra.')}</p>{link}</Tint>;
+  if (!rows.length) return <Tint {...tint}><h2>{tr('Lo que sigue')}</h2><p className="gh-say">{tasks.length ? tr('Terminaste todos los pendientes de esta obra.') : tr('Anota lo que falta para terminar esta obra.')}</p><Blank dots />{link}</Tint>;
   return <Tile {...tile} list={<><ul className="ga-check">{rows.slice(0, 6).map(task => { const done = Boolean(task.ticked), real = tasks.find(item => item.id === task.id); return <li key={task.id}>
     <button type="button" className="ga-tick" aria-pressed={done} disabled={busy} aria-label={tr(done ? 'Volver a pendiente: {title}' : 'Marcar como listo: {title}', { title: task.title })} onClick={() => { setTicked(list => [...new Set([...list, task.id])]); onToggle(real); }}>{done && <Check size={15} aria-hidden="true" />}</button>
     <button type="button" className="gh-plain" data-done={done || undefined} onClick={() => onOpenTask(real)}>{task.title}{!done && waitsForReply(real) && <small className="ga-waits">{tr('Espera tu respuesta')}</small>}</button>{taskPerson(space, task) && <TeamAvatar name={taskPerson(space, task).name} />}<time data-late={!done && day(task) != null && day(task) < today || undefined}>{when(task)}</time></li>; })}</ul>{pending.length > 6 && link}</>} />;

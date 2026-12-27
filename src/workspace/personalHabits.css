@@ -15,9 +15,14 @@
 .gw .hb-week button:not(:disabled):hover { filter: brightness(1.12); }
 .gw .hb-week button:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
 .hb-light { --on: var(--subject); --tone: #fff; --faint: var(--subject-soft); --half: color-mix(in srgb, var(--subject) 45%, #fff); }
-.hb-pips { display: grid; grid-auto-rows: minmax(0, 9px); gap: 5px; align-content: end; height: 100%; }
-.hb-pips p { display: flex; gap: 5px; min-height: 0; margin: 0; }
-.hb-pips i { flex: 1; max-width: 34px; border-radius: 5px; background: var(--faint); }
+.hb-pips { container-type: inline-size; display: grid; grid-auto-rows: minmax(0, 88px); gap: clamp(4px, 3cqi, 9px); align-content: end; height: 100%; min-width: 0; }
+.gw .gh .hb-pips p { display: flex; align-items: stretch; gap: 5px; min-height: 0; margin: 0; }
+.hb-pips span { display: none; }
+.hb-pips i { flex: 1; border-radius: 7px; background: var(--faint); }
+@container (min-width: 230px) { .hb-pips span { display: block; flex: 0 0 84px; align-self: center; font-size: 14px; font-weight: 600; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+/* Una sola actividad: sus siete días a todo lo alto. */
+.hb-week[data-tall] { height: 100%; min-width: 0; }
+.gw.gw-editions .gh .hb-week[data-tall] button { flex: 1; width: auto; min-width: 0; height: 100%; border-radius: 9px; }
 .hb-pips i[data-on] { background: var(--on); }
 
 .hb-when { display: grid; gap: 10px; }

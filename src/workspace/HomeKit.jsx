@@ -43,9 +43,12 @@ export function Tile({ title, big, text, say, foot, tone, on, onOpen, list, chil
 }
 // Mediana sin dato grande: el contenido de siempre, sobre el color de la tarjeta.
 export const Tint = ({ tone, on, children }) => <div className="gh-tile gh-solid" style={paint(tone, on)}>{children}</div>;
-// Siete días en miniatura: un bloque por entrega. days: [{ key, letter, now, blocks: [color o null] }]
-export const MiniWeek = ({ days }) => <div className="gh-mw" aria-hidden="true">{days.map(day => <div key={day.key} data-now={day.now || undefined}>
-  <span>{day.blocks.slice(0, 3).map((color, index) => <i key={index} style={color ? { '--subject': color } : undefined} />)}</span><small>{day.letter}</small></div>)}</div>;
+// Siete días en miniatura: un bloque por entrega y una rayita por cada cosa con horario. En ancho, el bloque dice qué es.
+// days: [{ key, letter, number, now, feast, off, blocks: [color o null], names: [texto], marks: [color o null] }]
+export const MiniWeek = ({ days }) => <div className="gh-mw" aria-hidden="true">{days.map(day => <div key={day.key} data-now={day.now || undefined} data-off={day.off || undefined} data-feast={day.feast ? '' : undefined}>
+  <span>{day.blocks.slice(0, 3).map((color, index) => <i key={index} style={color ? { '--subject': color } : undefined}>{day.names?.[index] && <em>{day.names[index]}</em>}</i>)}
+    {day.feast && <b>{day.feast}</b>}{day.marks?.length > 0 && <u>{day.marks.slice(0, 5).map((color, index) => <s key={index} style={color ? { '--subject': color } : undefined} />)}</u>}</span>
+  <small>{day.letter}{day.number != null && <b>{day.number}</b>}</small></div>)}</div>;
 
 // s = chico, m = mediano, l = grande (y v = parado). Cada widget dice cuáles tiene; si no tiene ése, usa el más cercano.
 export function widgetForm(widget, w, h) {

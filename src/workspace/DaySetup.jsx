@@ -8,13 +8,15 @@ import { HabitWhen } from './PersonalHabits.jsx';
 import { DAY_KEYS, HoursEditor, ScheduleEditor, WeekSchedule, groupsValid, subjectStyle, toSlots } from './PersonalSubjects.jsx';
 import ClassDays, { lasts, short } from './ClassDays.jsx';
 import { BREAKS, CLASS_LENGTHS, classSchedule, classesFromCells, dayBlocks, paintedSchedule, schoolPeriods, setupSteps, validSchool } from './daySetup.mjs';
+import { BreaksQuestion, breakReady } from './Vacations.jsx';
+import { validBreaks } from './freeDays.mjs';
 import './daySetup.css';
 
 // La bienvenida de Mi espacio: una pregunta por pantalla (escuela, trabajo y lo demás de tu semana). Con las respuestas se
 // arma tu horario, y desde ese momento la app sabe dónde estás. Se puede dejar para después y seguir donde te quedaste.
-const TONES = { school: 'anil', hours: 'anil', subjects: 'anil', breaks: 'anil', timetable: 'anil', people: 'anil', work: 'tierra', shift: 'tierra', more: 'rosa', when: 'rosa', done: 'jade' };
+const TONES = { school: 'anil', hours: 'anil', subjects: 'anil', breaks: 'anil', timetable: 'anil', people: 'anil', work: 'tierra', shift: 'tierra', free: 'oro', more: 'rosa', when: 'rosa', done: 'jade' };
 const EMPTY = { school: null, hours: { days: [1, 2, 3, 4, 5], start: '07:00', end: '14:00' }, subjects: [], length: 50, breaks: null, rest: null, gap: null, after: null, cells: {}, loose: false, classes: {}, between: null,
-  work: null, shift: { name: '', days: [], start: '09:00', end: '18:00' }, more: [] };
+  work: null, shift: { name: '', days: [], start: '09:00', end: '18:00' }, free: [], more: [] };
 const readDraft = key => { try { const value = JSON.parse(globalThis.localStorage?.getItem(key) || 'null'); return value && Array.isArray(value.answers?.subjects) && Array.isArray(value.answers?.more) ? { step: value.step, answers: { ...EMPTY, ...value.answers } } : null; } catch { return null; } };
 const writeDraft = (key, value) => { try { if (value) globalThis.localStorage?.setItem(key, JSON.stringify(value)); else globalThis.localStorage?.removeItem(key); } catch { /* sin almacenamiento */ } };
 
@@ -94,16 +96,16 @@ function Timetable({ answers, change }) {
   </>;
 }
 
-export default function DaySetup({ profile, name, draftKey = '', habits = false, busy, onSave, onSkip, initial }) {
+export default function DaySetup({ profile, name, draftKey = '', habits = false, rests = false, busy, onSave, onSkip, initial }) {
   const saved = useMemo(() => initial || (draftKey && readDraft(draftKey)) || null, []);
   const [answers, setAnswers] = useState(() => ({ ...EMPTY, ...saved?.answers }));
-  const steps = setupSteps(answers), [at, setAt] = useState(saved?.step || 'school'), step = steps.includes(at) ? at : 'school';
+  const steps = setupSteps(answers, rests), [at, setAt] = useState(saved?.step || 'school'), step = steps.includes(at) ? at : 'school';
   const heading = useRef(null), first = useRef(true), teacher = profile === 'teacher';
   const change = changes => setAnswers(current => ({ ...current, ...changes }));
   useEffect(() => { if (draftKey && (answers.school !== null || answers.work !== null)) writeDraft(draftKey, { step, answers }); }, [answers, step]);
   useEffect(() => { if (first.current) { first.current = false; return; } heading.current?.focus({ preventScroll: true }); heading.current?.closest('.ds')?.scrollIntoView({ block: 'start' }); }, [step]);
   // «Sí» y «No» ya son avanzar: la respuesta decide cuál pregunta sigue.
-  const answer = changes => { const next = { ...answers, ...changes }, list = setupSteps(next); setAnswers(next); setAt(list[list.indexOf(step) + 1]); };
+  const answer = changes => { const next = { ...answers, ...changes }, list = setupSteps(next, rests); setAnswers(next); setAt(list[list.indexOf(step) + 1]); };
   // Una hora a medio escribir se guarda antes de cambiar de pregunta: en el teléfono, tocar un botón no la cierra sola.
   const go = move => { globalThis.document?.activeElement?.blur?.(); setAt(steps[steps.indexOf(step) + move]); };
   const taken = [...answers.subjects, ...answers.more];
@@ -113,8 +115,8 @@ export default function DaySetup({ profile, name, draftKey = '', habits = false,
   const edit = (list, item, changes) => change({ [list]: answers[list].map(other => other.name === item.name ? { ...other, ...changes } : other) });
   const areas = useMemo(() => setupAreas(answers, habits), [answers, habits]);
   const counted = item => habits && ['actividad', 'personal'].includes(item.kind);
-  const fine = step === 'hours' ? Boolean(validSchool(answers.hours)) : step === 'shift' ? !answers.shift.days.length || answers.shift.start < answers.shift.end : step === 'when' ? answers.more.every(item => groupsValid(item.groups)) : true;
-  async function finish() { await onSave({ school: answers.school ? validSchool(answers.hours) : null, areas }); if (draftKey) writeDraft(draftKey, null); }
+  const fine = step === 'hours' ? Boolean(validSchool(answers.hours)) : step === 'shift' ? !answers.shift.days.length || answers.shift.start < answers.shift.end : step === 'free' ? answers.free.every(breakReady) : step === 'when' ? answers.more.every(item => groupsValid(item.groups)) : true;
+  async function finish() { await onSave({ school: answers.school ? validSchool(answers.hours) : null, areas, breaks: rests && (answers.school || answers.work) ? validBreaks(answers.free) : [] }); if (draftKey) writeDraft(draftKey, null); }
 
   const yesNo = (key, value) => <div className="ds-yes"><button type="button" aria-pressed={value === true} onClick={() => answer({ [key]: true })}>{tr('Sí')}</button><button type="button" aria-pressed={value === false} onClick={() => answer({ [key]: false })}>{tr('No')}</button></div>;
   const view = {
@@ -134,6 +136,8 @@ export default function DaySetup({ profile, name, draftKey = '', habits = false,
     shift: () => [tr('¿Dónde y a qué hora?'), tr('Si tu horario cambia cada semana, no marques días.'), <>
       <input className="ds-name" value={answers.shift.name} maxLength={80} placeholder={tr('Ej. Cafetería')} aria-label={tr('Nombre de tu trabajo')} onChange={event => change({ shift: { ...answers.shift, name: event.target.value } })} />
       <HoursEditor dawn="00:00" value={answers.shift} onChange={shift => change({ shift })} /></>],
+    free: () => [tr('¿Cuándo son tus próximas vacaciones?'), tr('Esos días no te preguntamos por clases ni trabajo. Si todavía no sabes, sáltalo y ponlas después en «Calendario».'),
+      <BreaksQuestion value={answers.free} kinds={[answers.school && 'school', answers.work && 'work'].filter(Boolean)} onChange={free => change({ free })} />],
     more: () => [tr('¿Qué más haces en la semana?'), tr('Ejercicio, clases por la tarde, leer, lo que sea tuyo.'),
       <Pick chosen={answers.more} label={tr('Actividades')} placeholder={tr('Escribe otra actividad')} options={['actividad', 'personal'].flatMap(kind => COMMON_AREAS[kind].map(item => ({ name: tr(item), kind })))} onAdd={add('more', { kind: 'actividad', groups: [{ days: [], start: '16:00', end: '17:00' }], fixed: true, weekly: 3 })} onRemove={remove('more')} />],
     when: () => [tr('¿Cuándo?'), tr('Ponle días y hora, o cuántas veces por semana.'),
@@ -152,6 +156,6 @@ export default function DaySetup({ profile, name, draftKey = '', habits = false,
     {!asking && body && <div className="ds-sheet" key={`${step}-sheet`}>{body}</div>}
     <div className="ds-foot">{step !== 'school' && <button type="button" className="ds-back" onClick={() => go(-1)}><ArrowLeft size={17} aria-hidden="true" />{tr('Atrás')}</button>}
       {!asking && (step === 'done' ? <button type="button" className="ds-next" disabled={busy} onClick={finish}>{tr('Empezar')}<ArrowRight size={18} aria-hidden="true" /></button>
-        : <button type="button" className="ds-next" disabled={!fine} onClick={() => go(1)}>{(step === 'more' && !answers.more.length) || (step === 'subjects' && !answers.subjects.length) ? tr('Seguir sin poner') : tr('Siguiente')}<ArrowRight size={18} aria-hidden="true" /></button>)}</div>
+        : <button type="button" className="ds-next" disabled={!fine} onClick={() => go(1)}>{(step === 'more' && !answers.more.length) || (step === 'subjects' && !answers.subjects.length) ? tr('Seguir sin poner') : step === 'free' && !answers.free.some(row => row.from || row.to) ? tr('Todavía no sé') : tr('Siguiente')}<ArrowRight size={18} aria-hidden="true" /></button>)}</div>
   </section>;
 }

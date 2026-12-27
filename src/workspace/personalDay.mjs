@@ -1,6 +1,7 @@
 // Mi espacio · El día: qué clase acaba de terminar, cuánto tiempo libre queda, qué se entrega y qué falta por decir.
 // Sólo reglas, sin interfaz. Las horas van en minutos del día (Ciudad de México) y los días, en números de calendario.
 import { calendarDay } from './calendarModel.mjs';
+import { breaksOn, feastOn } from './freeDays.mjs';
 import { markOf, weeklyGoal } from './personalHabits.mjs';
 import { classesOn, compareTasks, hasGrades, kindOf, mexicoMinutes, minutes, nextClassDay, normalize, subjectStats } from './personalModel.mjs';
 
@@ -92,14 +93,30 @@ export function slotLanes(slots) {
 }
 
 // Los siete días que siguen. «Hoy» sale primero sólo si queda algo de hoy que no se ve en una clase, o algo atrasado.
-export function weekAhead({ tasks = [], today, slots = [] }) {
+// Cada día trae también lo que tienes con horario (`lessons`), si es festivo (`feast`) y si estás de vacaciones (`off`).
+export function weekAhead({ tasks = [], today, slots = [], areas = [], breaks = [] }) {
   const open = tasks.filter(task => !task.done_at).sort(compareTasks);
   const shown = new Set(slots.flatMap(slot => slot.due.map(task => task.id)));
   const late = open.filter(task => task.day != null && task.day < today);
   const now = [...late, ...open.filter(task => task.day === today && !shown.has(task.id))];
   const from = now.length ? today : today + 1;
-  const days = Array.from({ length: 7 }, (_, i) => ({ day: from + i, tasks: from + i === today ? now : open.filter(task => task.day === from + i) }));
+  const days = Array.from({ length: 7 }, (_, i) => ({ day: from + i, tasks: from + i === today ? now : open.filter(task => task.day === from + i),
+    lessons: from + i === today ? [] : classesOn(areas, from + i), feast: feastOn(from + i), off: breaksOn(breaks, from + i) }));
   return { days, count: days.reduce((sum, row) => sum + row.tasks.length, 0), someday: open.filter(task => task.day == null).length, after: open.filter(task => task.day > from + 6).length };
+}
+
+// «Lo que viene» en lista: tus pendientes, los días festivos y, si queda lugar, lo próximo que tienes con horario.
+export function weekRows(week, today, room = 5) {
+  const rows = week.days.flatMap(({ day, tasks, feast, lessons }) => [...tasks.map(task => ({ key: task.id, day, task })), ...(feast && day > today ? [{ key: `f-${day}`, day, feast }] : []),
+    ...lessons.map(slot => ({ key: `${slot.subject.id}-${day}-${slot.start}`, day, lesson: slot }))]);
+  let left = room - rows.filter(row => !row.lesson).length;
+  return rows.filter(row => !row.lesson || left-- > 0);
+}
+// Lo próximo que tienes con horario después de hoy: { day, subject, start }.
+export function comingClass(areas, today, most = 200) {
+  if (!(areas || []).some(area => area.schedule?.length)) return null;
+  for (let day = today + 1; day <= today + most; day++) { const [first] = classesOn(areas, day); if (first) return { day, ...first }; }
+  return null;
 }
 
 // Cómo va cada materia, de la que más te necesita a la que mejor va. El promedio general va sobre 10 (o 100 si todas van así).
@@ -121,7 +138,8 @@ export function dateChoices(subject, today, current) {
 }
 
 // La frase grande de arriba: cómo está tu día y qué conviene hacer. Una sola cosa a la vez.
-export function dayOpening({ tasks = [], today, minute, slots = [], photos = {} }) {
+// `feast`: hoy es festivo, tienes algo con horario y todavía no dices si lo haces. Eso se pregunta antes que lo demás.
+export function dayOpening({ tasks = [], today, minute, slots = [], photos = {}, feast = null }) {
   const open = tasks.filter(task => !task.done_at).sort(compareTasks);
   const asking = slots.filter(slot => slot.question === 'ask').sort((a, b) => a.end - b.end);
   const now = slots.find(slot => slot.state === 'now'), next = slots.find(slot => slot.state === 'next');
@@ -130,6 +148,7 @@ export function dayOpening({ tasks = [], today, minute, slots = [], photos = {} 
   const upcoming = open.find(task => task.day != null && task.day > today) || null;
   const follow = late[0] || upcoming;
   const base = { late, follow, followLate: Boolean(late.length) };
+  if (feast && slots.length) return { ...base, kind: 'feast', feast, classes: slots.some(slot => kindOf(slot.subject) === 'materia') };
   if (evening && asking.length > 1) return { ...base, kind: 'sweep', slots: asking };
   if (asking.length) { const slot = asking.at(-1); return { ...base, kind: 'ask', slot, recent: minute - slot.end <= 12, next: nextClassDay(slot.subject, today) }; }
   const went = slots.filter(slot => slot.visit === 'ask');

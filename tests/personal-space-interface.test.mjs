@@ -379,6 +379,10 @@ try{
   eq((await cuenta.load()).checkins,null,'base de hoy: abre sin actividades por semana');
   await cuenta.createSubject({name:'Correr',kind:'actividad',weekly:3});ok(!('weekly' in log.at(-1).ops.find(o=>o[0]==='insert')[1])&&!/weekly/.test(log.at(-1).ops.find(o=>o[0]==='select')[1]),'ni manda ni pide la columna nueva');
   modern=true;const nueva2=m.personalSpaceApi({from:table},'personal',null);eq((await nueva2.load()).checkins,[]);
+  // Vacaciones: sin la columna no se ofrecen y lo demás abre igual; con ella, se guardan solas.
+  eq((await nueva2.load()).breaks,[],'con la migración: todavía ninguna');
+  { const sin=m.personalSpaceApi({from:()=>{let campos='';const q=new Proxy({},{get:(t,k)=>k==='then'?(r=>Promise.resolve(/breaks/.test(campos)?{data:null,error:{message:'column workspace_personal_preferences.breaks does not exist'}}:{data:/palette/.test(campos)?{home:null,palette:[],school:null}:[],error:null}).then(r)):k==='maybeSingle'?()=>{return q;}:(...x)=>{if(k==='select')campos=x[0];return q;}});return q;}},'personal',null);const v=await sin.load();eq([v.breaks,v.school,v.checkins],[null,null,[]],'base de hoy: abre sin vacaciones'); }
+  await nueva2.saveBreaks([{from:'2026-12-19',to:'2027-01-06',of:'school'},{from:'x'}]);eq(log.at(-1).ops[0],['upsert',{breaks:[{from:'2026-12-19',to:'2027-01-06',of:'school'}],space_kind:'personal'},{onConflict:'owner_id,space_kind'}]);
   await nueva2.createSubject({name:'Correr',kind:'actividad',weekly:3});eq(log.at(-1).ops.find(o=>o[0]==='insert')[1].weekly,3);
   await nueva2.checkIn({id:'a'},'2026-12-08','done');eq(log.at(-1).ops[0],['upsert',{area_id:'a',day:'2026-12-08',state:'done'},{onConflict:'area_id,day'}]);
   await nueva2.checkIn({id:'a'},'2026-12-08',null);eq(log.at(-1).ops.map(o=>o[0]),['delete','eq','eq'],'quitar una marca sólo borra la de ese día');

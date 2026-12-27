@@ -6,7 +6,7 @@ import { EDITION_SECTIONS, SECTION_GUIDE } from './homeModel.mjs';
 import { nextStep } from './documentModel';
 import { initials } from './artistModel.mjs';
 import { STAGES, dueDay, studioOpening, studioPeople, studioPieces, studioRelease, submittedAt, toRemind } from './studioDay.mjs';
-import { dayMonth, longDay, nearDay, shortDay } from './homeDates.mjs';
+import { dayMonth, dayOfMonth, longDay, nearDay, shortDay } from './homeDates.mjs';
 import { countWord, tr } from './i18n.mjs';
 import { normalizePhone } from './phoneHome.mjs';
 import { arrangeDesk, isNewcomer, keepHidden } from './deskLayout.mjs';
@@ -119,7 +119,7 @@ function ReleaseCard({ form, tint, project, release }) {
 
 function UpcomingCard({ form, tint, rows, today, area, actorId, onOpen, onCalendar }) {
   const tile = { ...(tint || GOLD), title: tr('Lo que viene'), text: rows.length ? nearDay(dueDay(rows[0]), today) : tr('No hay entregas de hoy en adelante.') };
-  const week = <MiniWeek days={Array.from({ length: 7 }, (_, index) => ({ key: index, now: !index, letter: shortDay(today + index)[0].toUpperCase(), blocks: rows.filter(task => dueDay(task) === today + index).map(() => null) }))} />;
+  const week = <MiniWeek days={Array.from({ length: 7 }, (_, index) => ({ key: index, now: !index, letter: shortDay(today + index)[0].toUpperCase(), blocks: rows.filter(task => dueDay(task) === today + index).map(() => null), number: dayOfMonth(today + index), names: rows.filter(task => dueDay(task) === today + index).map(titleOf) }))} />;
   if (form === 's' || !rows.length) return <Tile {...tile} foot={rows[0] && titleOf(rows[0])}>{week}</Tile>;
   return <Tile {...tile} list={<><ul className="gs-list">{rows.slice(0, 6).map(task => <li key={task.id}><button type="button" className="gs-item" onClick={() => onOpen(task)}>
       <span><b>{titleOf(task)}</b><small>{[task.responsible_id === actorId && tr('Tuya'), area(task)].filter(Boolean).join(', ')}</small></span><time className="gs-when">{nearDay(dueDay(task), today)}</time></button></li>)}</ul>

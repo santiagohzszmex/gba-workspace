@@ -43,3 +43,8 @@ Santiago decidió que los arreglos del editor y del PDF salgan junto con lo dem�
 - Sin errores nuevos de la app en la base. Nadie había abierto los avisos después del cambio, así que falta medir su rapidez.
 
 Sin verificar: cuentas reales, iPhone y Android reales, y cuánto mejoran los avisos en producción.
+
+## Lo siguiente por publicar (26 de diciembre, en la noche; SIN publicar)
+
+Cuadros con dibujo, festivos, vacaciones y preguntas por actividad. Orden: 1) aviso de privacidad (chat de GBA: fechas de vacaciones); 2) migración `20261227010000_workspace_personal_breaks`; 3) web.
+Detalle en `espacio-personal.md`.

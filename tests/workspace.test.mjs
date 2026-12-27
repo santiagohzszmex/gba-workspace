@@ -35,6 +35,7 @@ import { applyStudios, runStudiosAcceptance } from './workspace-studios.test.mjs
 import {applyPersonalDesk, runPersonalDeskAcceptance} from './workspace-personal-desk.test.mjs';
 import {applyProductionPalette, runProductionPaletteAcceptance} from './workspace-production-palette.test.mjs';
 import {applyPersonalHabits, runPersonalHabitsAcceptance} from './workspace-personal-habits.test.mjs';
+import {applyPersonalBreaks, runPersonalBreaksAcceptance} from './workspace-personal-breaks.test.mjs';
 import {applyPersonalPalette, runPersonalPaletteAcceptance} from './workspace-personal-palette.test.mjs';
 import {mandateText} from '../src/workspace/people/model.js';
 import {runNotificationsReadAllAcceptance} from './workspace-notifications-read-all.test.mjs';
@@ -435,6 +436,8 @@ await applyGbaPieces(db);
 checks += await runGbaPiecesAcceptance(db, { id, session });
 await applyPersonalHabits(db);
 checks += await runPersonalHabitsAcceptance(db, { id, session });
+await applyPersonalBreaks(db);
+checks += await runPersonalBreaksAcceptance(db, { id, session });
 await applyAppWaitlist(db);
 checks += await runAppWaitlistAcceptance(db, { id, session });
 await applyNotificationsSpeed(db);

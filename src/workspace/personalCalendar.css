@@ -36,6 +36,18 @@
 .pc-lessons { display: flex; gap: 2px; }
 .pc-lessons i { width: 4px; height: 13px; border-radius: 2px; background: var(--subject); }
 .pc-day[data-past] .pc-lessons { opacity: .4; }
+/* Un día festivo se avisa, sin quitar nada de lo que tienes ese día. */
+.pc-feast { font-size: 12px; font-weight: 600; line-height: 1.25; color: var(--mute); }
+.pc-day[data-feast=rest] .pc-feast, .pc-day[data-feast=rest] .pc-top b { color: var(--feast, #a3341c); }
+.pc-day[data-feast=rest][aria-current=date] .pc-top b { color: var(--onlit, #fff); }
+.gw.gw-editions .pc-day[data-off] { background: color-mix(in srgb, #e2ab3d 20%, var(--panel, #fff)); }
+:is(.gw, .gw *)[data-look=dark] .pc, .pc[data-look=dark] { --feast: #ffb38a; }
+.pc-off { align-self: flex-start; padding: 2px 7px; border-radius: 5px; background: #e2ab3d; color: #2b1d05; font-size: 12px; font-weight: 650; }
+.gw .pc .pc-feasts { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 14px; }
+.gw.gw-editions .pc-feasts button { display: inline-flex; align-items: baseline; gap: 6px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--ink); font-size: 14px; }
+.gw.gw-editions .pc-feasts button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pc-feasts b { font-weight: 680; } .pc-feasts [data-rest] b { color: var(--feast, #a3341c); }
+.gw .pc .pc-note { display: grid; gap: 3px; font-size: 15px; font-weight: 600; color: var(--ink); }
 .pc-items { display: grid; gap: 3px; }
 .pc-chip { overflow: hidden; padding: 2px 6px; border-radius: 5px; background: var(--subject-soft); color: var(--subject); font-size: 12px; line-height: 1.45; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .pc-chip[data-exam] { background: var(--subject); color: #fff; }
@@ -99,6 +111,9 @@
   .pc-week, .pc-grid { gap: 4px; }
   .pc-week span { padding: 0; text-align: center; }
   .gw.gw-editions .pc-day { align-items: center; gap: 4px; min-height: 54px; padding: 4px 2px; }
+  .pc-feast, .pc-off { display: none; }
+  .pc-day[data-feast=rest] .pc-top b { box-shadow: inset 0 -2px 0 var(--feast, #a3341c); border-radius: 0; }
+  .pc-day[aria-current=date] .pc-top b { border-radius: 13px; }
   .pc-lessons { display: none; } .gw .pc .pc-legend { display: none; }
   .pc-items { display: flex; justify-content: center; gap: 3px; }
   .pc-chip { width: 8px; height: 8px; padding: 0; border-radius: 50%; background: var(--subject); font-size: 0; }

@@ -1,6 +1,7 @@
 import { tr } from './i18n.mjs';
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, BookOpen, Check, Clock, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { soundsLikeActivity } from './activityWords.mjs';
 import { HabitWhen, WeekMarks, timesText } from './PersonalHabits.jsx';
 import { habitWeek, weeklyGoal } from './personalHabits.mjs';
 import { BRAND } from './brand.mjs';
@@ -54,6 +55,10 @@ export function SubjectEditor({ subject, startName = '', subjects, school = true
   const [draft, setDraft] = useState(() => ({ name: subject?.name || startName, kind: subject || (school && !startName) ? kindOf(subject) : 'actividad', color: subject?.color || nextColor(subjects), teacher: subject?.teacher || '', room: subject?.room || '', grade_scale: subject?.grade_scale || 10, groups: toGroups(subject?.schedule), weekly: subject ? subject.weekly || null : 3, fixed: Boolean(subject?.schedule?.length) }));
   const [confirm, setConfirm] = useState(false);
   const set = key => event => setDraft(current => ({ ...current, [key]: event.target.value }));
+  // «Futbol» no es una materia: al escribir un deporte se marca «Actividad», hasta que tú elijas otra cosa.
+  const [first] = useState(draft.kind), [chosen, setChosen] = useState(Boolean(subject));
+  const ofKind = (current, key) => key === current.kind ? current : { ...current, kind: key, weekly: subject ? current.weekly : key === 'actividad' ? 3 : null };
+  const rename = event => { const name = event.target.value; setDraft(current => ({ ...(chosen ? current : ofKind(current, soundsLikeActivity(name) ? 'actividad' : first)), name })); };
   const duplicate = subjects.some(row => row.id !== subject?.id && normalize(row.name) === normalize(draft.name));
   const kind = AREA_KINDS[draft.kind], materia = draft.kind === 'materia';
   const title = subject ? tr('Editar {name}', { name: subject.name }) : tr('Nueva área');
@@ -63,8 +68,8 @@ export function SubjectEditor({ subject, startName = '', subjects, school = true
   return <form className="gw-ps-subject-editor" aria-label={title} style={subjectStyle(draft.color)}
     onSubmit={event => { event.preventDefault(); if (ready) onSave({ name: draft.name.trim(), kind: draft.kind, color: draft.color, teacher: kind.person ? draft.teacher.trim() : '', room: kind.place ? draft.room.trim() : '', grade_scale: Number(draft.grade_scale), schedule: fixed ? toSlots(draft.groups) : [], ...(habits && { weekly: counts && !fixed ? draft.weekly : null }) }); }}>
     <div className="gw-ps-detail-head"><h2>{title}</h2><button type="button" className="gw-ps-icon" aria-label={tr("Cerrar")} onClick={onClose}><X size={18} aria-hidden="true" /></button></div>
-    <fieldset className="gw-ps-kinds"><legend>{tr("¿Qué es?")}</legend>{KIND_ORDER.map(key => <label key={key}><input type="radio" name="gw-ps-kind" value={key} checked={draft.kind === key} onChange={() => setDraft(current => ({ ...current, kind: key, weekly: subject ? current.weekly : key === 'actividad' ? 3 : null }))} className="gw-sr-only" /><span>{tr(AREA_KINDS[key].label)}</span></label>)}</fieldset>
-    <label>{tr("Nombre")}<input value={draft.name} onChange={set('name')} maxLength={80} required autoFocus placeholder={kind.example} /></label>
+    <fieldset className="gw-ps-kinds"><legend>{tr("¿Qué es?")}</legend>{KIND_ORDER.map(key => <label key={key}><input type="radio" name="gw-ps-kind" value={key} checked={draft.kind === key} onChange={() => { setChosen(true); setDraft(current => ofKind(current, key)); }} className="gw-sr-only" /><span>{tr(AREA_KINDS[key].label)}</span></label>)}</fieldset>
+    <label>{tr("Nombre")}<input value={draft.name} onChange={rename} maxLength={80} required autoFocus placeholder={kind.example} /></label>
     {duplicate && <p className="gw-ps-field-error" role="alert">{tr("Ya tienes algo con ese nombre.")}</p>}
     <fieldset className="gw-ps-colors"><legend>{tr("Color")}</legend>{COLOR_ORDER.map(key => <label key={key} style={subjectStyle(key)}><input type="radio" name="gw-ps-color" value={key} aria-label={SUBJECT_COLORS[key].label} checked={draft.color === key} onChange={set('color')} className="gw-sr-only" /><span title={SUBJECT_COLORS[key].label}><span className="gw-sr-only">{SUBJECT_COLORS[key].label}</span></span></label>)}</fieldset>
     {(kind.person || kind.place) && <div className="gw-ps-fields">

@@ -12,7 +12,7 @@
 .gw.gw-editions .ds-yes button { min-height: 96px; border: 0; border-radius: 16px; background: #fff; color: var(--subject); font-size: 28px; font-weight: 650; letter-spacing: -.02em; cursor: pointer; transition: transform .15s; }
 .gw.gw-editions .ds-yes button:hover { transform: translateY(-2px); }
 .gw.gw-editions .ds-yes button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--subject), 0 0 0 6px #fff; }
-.ds-sheet { align-self: start; display: grid; gap: 18px; padding: 22px; border-radius: 16px; background: #fff; color: #2a2726; animation: ds-in .3s; }
+.ds-sheet { align-self: start; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 22px; border-radius: 16px; background: #fff; color: #2a2726; animation: ds-in .3s; }
 .ds-ask { animation: ds-in .3s; }
 @keyframes ds-in { from { transform: translateY(8px); opacity: 0; } }
 .ds-foot { display: flex; align-items: center; gap: 16px; }

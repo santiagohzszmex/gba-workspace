@@ -48,7 +48,7 @@ ok(dayHours(range).every(hour => Math.abs(hour - range.now) > 30)); eq(freeGaps(
 eq(Object.values(slotLanes([{ key: 'a', start: 0, end: 60 }, { key: 'b', start: 30, end: 90 }, { key: 'c', start: 90, end: 99 }])), [{ lane: 0, of: 2 }, { lane: 1, of: 2 }, { lane: 0, of: 1 }], 'dos clases a la vez no se tapan');
 const week = weekAhead({ tasks: [task('a', today + 1), task('b', today + 9), task('c', null), due], today, slots: busy.slots });
 eq([week.days[0].day, week.days.length, week.count, week.someday, week.after], [today + 1, 7, 1, 1, 1], 'lo que ya se ve en una clase no se repite');
-eq(weekAhead({ tasks: [task('vieja', today - 3)], today }).days[0], { day: today, tasks: [task('vieja', today - 3)] }, 'lo atrasado sale en «hoy»');
+eq(weekAhead({ tasks: [task('vieja', today - 3)], today }).days[0], { day: today, tasks: [task('vieja', today - 3)], lessons: [], feast: null, off: [] }, 'lo atrasado sale en «hoy»');
 const graded = [task('x', 1, { subject: 'Historia', grade: 9, done_at: 'x' }), task('y', 1, { subject: 'Matemáticas', grade: 7, done_at: 'x' })], grades = gradesView(subjects, graded, today);
 eq([grades.general, grades.lowest.subject.name, grades.rows.length], [8, 'Matemáticas', 2]); eq(gradesView([historia], graded, today).lowest, null, 'con una sola materia no hay «la que más te necesita»');
 eq(dateChoices(historia, today).next, today + 2); ok(dateChoices(null, today, today + 12).days.includes(today + 12));
