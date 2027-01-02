@@ -1,6 +1,6 @@
 # Publicar todo junto (26 de diciembre de 2026)
 
-Santiago decidió que los arreglos del editor y del PDF salgan junto con lo demás. **Base y web publicadas el 26 de diciembre (`9cc89b6`); falta el escritorio.** Cada paso lleva su sí.
+Santiago decidió que los arreglos del editor y del PDF salgan junto con lo demás. **Base y web publicadas el 26 de diciembre (`9cc89b6`); escritorio publicado el 2 de enero de 2027 (2.3.0).** Cada paso lleva su sí.
 
 ## Qué sale
 

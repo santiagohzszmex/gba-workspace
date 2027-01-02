@@ -2,12 +2,12 @@
 
 Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publicación.
 
-**Última actualización: 26 de diciembre de 2026 (bienvenida cerrada, Mi espacio para toda la semana, editor y PDF, y lista de espera, en web; después, las 12 del día en los horarios y el aviso de versión nueva; y en la noche, vacaciones y festivos, cuadros con dibujo, «Anotar» que reconoce la materia y el horario de un vistazo; al final, un solo estilo de movimiento).**
+**Última actualización: 2 de enero de 2027 (Grana 2.3.0 Carmín en escritorio; la web sigue en lo del 26 de diciembre).**
 
 | Pieza | Versión publicada | Dónde | Notas |
 |---|---|---|---|
-| App de escritorio · macOS (actualizador) | **2.2.0** Carmín (nativa 2.2.0), publicada el 24 dic · [release](https://github.com/santiagohzszmex/GBA-VISTA-seeitdifferently/releases/tag/workspace-v2.2.0-beta.1) | `latest-darwin.json` en la release `workspace-updates` | Antes: 2.1.0.1 (23 dic). Canales anteriores en `release-candidates/labradorita-51612484425/previous/` para volver atrás |
-| App de escritorio · Windows (actualizador) | **2.2.0** Carmín (nativa 2.2.0), publicada el 24 dic | `latest-windows.json` | Antes: 2.1.0.1 (23 dic). Prueba de actualización en Windows de CI ([run 51615871281](https://github.com/santiagohzszmex/gba-workspace/actions/runs/51615871281)): 1.6.6.3 → 2.2.0 conservando datos |
+| App de escritorio · macOS (actualizador) | **2.3.0** Carmín (nativa 2.3.0), publicada el 2 ene 2027 · [release](https://github.com/santiagohzszmex/GBA-VISTA-seeitdifferently/releases/tag/workspace-v2.3.0-beta.1) | `latest-darwin.json` en la release `workspace-updates` | Antes: 2.2.0 (24 dic). Canales anteriores en `release-candidates/labradorita-53331165136/previous/` para volver atrás |
+| App de escritorio · Windows (actualizador) | **2.3.0** Carmín (nativa 2.3.0), publicada el 2 ene 2027 | `latest-windows.json` | Antes: 2.2.0 (24 dic). Prueba de actualización en Windows de CI ([run 53332733787](https://github.com/santiagohzszmex/gba-workspace/actions/runs/53332733787)): 1.6.6.3 → 2.3.0 conservando datos |
 | Canal compartido (instalaciones antiguas) | 1.6.6.3 puente | `latest.json` (17 oct) | Lleva a las Mac antiguas a Lapislázuli |
 | Página pública de descargas | 1.5.0 base | `gba.software/workspace` (`public/gba/workspace/releases.json`) | Intencionalmente fija; los scripts de publicación exigen que no cambie |
 | Web | **Grana 2.2.0 · Carmín** con lo del 26 de diciembre (`main` `b6f2260`; antes `7f6f5de`) | `workspace.gba.software` (Vercel `gba-workspace`) | Para volver atrás, `dpl_HxfoVYQGRFKKMM7XWcFFy8Nqgxnb` (`7f6f5de`). La base se puede quedar como está |
@@ -15,6 +15,14 @@ Una sola tabla con lo que está publicado en cada canal. Actualizar en cada publ
 | Archivos personales (Worker `grana-files`) | versión `55dfa447` (24 dic) | `grana-files.gba-vista.workers.dev`, almacén privado `grana-files` | Limpieza cada hora (minuto 23). Detener subidas: `update workspace_private.artist_storage_policy set uploads_enabled=false` |
 | Base de datos (Supabase `wgihpztgwsovhykboyru`) | **26 dic, noche**: `workspace_personal_breaks` (vacaciones, con su web) · **26 dic**: `workspace_personal_habits`, `gba_app_waitlist` y `workspace_notifications_speed` (con su web) · **2.1.0 Carmín** (colores de Mi espacio y de producciones, «Marcar todas como leídas», 23 dic) · **2.0 Carmín** (perfiles, Mi espacio y acceso por invitación, 15 dic; espacio de artista `workspace_artist_spaces`, 16 dic; acomodo de Mi espacio `workspace_personal_desk`, 22 dic; invitaciones entre artistas `workspace_artist_sharing`, 23 dic; piezas para Ultramar `gba_pieces`, 24 dic) · antes **1.8.1** (`workspace_design_productions_and_roles` y `workspace_sepia_license_codes`, 15 nov) | — | Incluye 1.8.0: tipos de producción, video y conversación con imágenes |
 | Puente con Ultramar | **Encendido** (`upload_policy.ultramar_enabled = true`) | — | Límites: 90 MB `.ultramar`, 90 MB PDF, 20 MB vista previa (4096 px). Apagar: `update workspace_private.upload_policy set ultramar_enabled=false` |
+
+## Publicado en escritorio el 2 de enero de 2027: Grana 2.3.0 Carmín
+
+- Pedido por Santiago. Mac (Apple Silicon e Intel) y Windows, nativa 2.3.0. Compilación [53331165136](https://github.com/santiagohzszmex/gba-workspace/actions/runs/53331165136) de `86c0361`. Sin migración.
+- Trae todo lo publicado en web desde 2.2.0: piezas en Ultramar, bienvenida cerrada, Mi espacio para toda la semana, editor y PDF, vacaciones, cuadros con dibujo, horario de un vistazo y un solo estilo de movimiento.
+- **Va adelante de la web en una cosa:** «Anotar» sólo propone materias que tienes (`8c7f9d6`). La web (`b6f2260`) todavía no lo lleva; falta el sí de Santiago.
+- Probado: 52 de 52 pruebas, `test:desktop` y las dos compilaciones en una copia limpia; instalación y arranque en los tres equipos de CI; huellas y firmas contra la llave pública de la app (un archivo alterado se rechaza); actualización en Windows 1.6.6.3 → 2.3.0. Los canales públicos muestran 2.3.0; `latest.json` sigue en 1.6.6.3 y la página de descargas en 1.5.0.
+- Sin verificar: la actualización en una Mac real y las pantallas nuevas dentro de la app de escritorio con una cuenta.
 
 ## Publicado en web el 26 de diciembre de 2026 (última de la noche): un solo estilo de movimiento
 
